@@ -129,6 +129,10 @@ class Outcome:
 	# The actor's zeros, and the other side's (J189).
 	var zeros: int = 0
 	var foe_zeros: int = 0
+	# What the dice of each side added to its base, to tell the roll: the other side's is 0
+	# against a difficulty.
+	var rolled: int = 0
+	var foe_rolled: int = 0
 	# The points of margin of one degree: DEGREE, unless a die says another.
 	var degree: int = DEGREE
 
@@ -157,6 +161,7 @@ static func against(base: int, difficulty: int, rng: RandomNumberGenerator,
 	var dice_roll: Roll = read(rng, dice)
 	var out := Outcome.new()
 	out.margin = base + dice_roll.total - difficulty
+	out.rolled = dice_roll.total
 	out.stars = dice_roll.stars
 	out.zeros = dice_roll.zeros
 	return out
@@ -169,6 +174,8 @@ static func versus(attacker_base: int, defender_base: int, rng: RandomNumberGene
 	var defense: Roll = read(rng, dice)
 	var out := Outcome.new()
 	out.margin = (attacker_base + attack.total) - (defender_base + defense.total)
+	out.rolled = attack.total
+	out.foe_rolled = defense.total
 	out.stars = attack.stars
 	out.foe_stars = defense.stars
 	out.zeros = attack.zeros
