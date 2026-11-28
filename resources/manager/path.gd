@@ -102,8 +102,14 @@ func _index(root: String, found: Dictionary) -> void:
 		if dir.current_is_dir():
 			_index(entry_path, found)
 			continue
-		if not found.has(entry):
-			found[entry] = entry_path
+		# An exported game keeps no source of an imported file: its folder lists
+		# `x.png.import` (or `x.tscn.remap`), and ResourceLoader opens `x.png`.
+		var named: String = entry
+		if entry.ends_with(".import") or entry.ends_with(".remap"):
+			named = entry.get_basename()
+			entry_path = entry_path.get_basename()
+		if not found.has(named):
+			found[named] = entry_path
 	dir.list_dir_end()
 
 # A file of the content by its name: the active module's first, then the

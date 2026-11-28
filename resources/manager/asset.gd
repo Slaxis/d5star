@@ -24,6 +24,10 @@ func _scan_assets(asset_path: String, assets_by_id: Dictionary) -> void:
 		if dir.current_is_dir():
 			_scan_assets(entry_path, assets_by_id)
 			continue
+		# An exported game lists a scene it converted as `x.tscn.remap`.
+		if entry.ends_with(".remap"):
+			entry = entry.get_basename()
+			entry_path = entry_path.get_basename()
 		var ext: String = entry.get_extension().to_lower()
 		if ext != "tscn" and ext != "gd":
 			continue
