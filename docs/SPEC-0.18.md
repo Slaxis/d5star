@@ -247,3 +247,27 @@ Assim o sw1 ganha uma tag para migrar no meio do caminho, em vez de esperar tudo
 |---|---|---|
 | O mundo | "eu acho melhor voltar pra Universe -> World. o Universe é o agregado e o World é uma cena daquele Universe. Fica o nome atual do World e muda pra Universe o macro" | Decidido, e troca a linha 8 da seção 8: a Thing genérica que hospeda as outras se chama **`Universe`**. `World` continua sendo a classe-base da cena de jogo (`scene/world.gd`), sem mudar de nome: é uma cena de um `Universe`. A `Table` herda do `Universe`. |
 | O canal | "Channel. Nao precisa mais ser um autoload? Pq o God vai instanciar nele? como é isso?" | Decidido: o nome é **`Channel`**, no lugar de `Bus`, `Air` e `Radio`. Aberto: o catálogo de canais na própria classe ou num autoload. |
+
+## 11. O plano que vale (2026-12-03)
+
+Troca a seção 5, depois das decisões das seções 7 a 10. O autor aprovou a lista ("bele go") e o `World` como
+`Node` ("E se eu quiser um mapa 3d?").
+
+**O que mudou no princípio:** não há jeito antigo guardado. A prova de cada pack é a suíte da própria lib, com um
+mini-jogo dentro. Os jogos guardam o resultado de hoje (T19) e o conferem depois de refatorados.
+
+| Pack | O que entrega | Pronto quando |
+|---|---|---|
+| P3 A rede | A lib abre como projeto Godot e roda a suíte dela; o mini-jogo; a medida de tempo | A suíte roda sem nenhum jogo; existe o número de tempo da 0.17.1 |
+| P10 O Channel | `Channel.of(nome)`, um método estático sobre um catálogo da própria classe (sem autoload: o canal fica abaixo do `God`); o nome próprio de cada Thing viva; a telemetria; saem `Bus`, `Air` e o `Radio` de som | Nenhuma Thing guarda um canal; um ouvinte vê todo evento de uma partida; a medida não piorou |
+| P11 O host | Uma relação só de hospedagem; qualquer Thing dentro de qualquer Thing; as tags; o id com a cadeia inteira como único formato | Um efeito no host alcança quem está dentro, em qualquer profundidade |
+| P12 O gancho único | `_on_received(e)`, obrigatório na `Mechanic`; enviar no canal de alguém ou num canal público | Uma mecânica se escreve com um gancho só |
+| P13 O Universe | A Thing `Universe`; a `Table` herda dela; o `World` (a cena) é um `Node`; o `Game` é um `Node` e o módulo nomeia o universo | Um jogo sem turno monta um `Universe` sem `Table`; um `World` mostra um mapa 3D sem raiz 2D |
+| P14 A Specie | O campo tipado, a combinação por espécie, os efeitos por cima, as marcas declaradas, a referência quebrada para o boot | Uma espécie nova se escreve num arquivo só; uma marca digitada errado avisa no boot |
+| P15 As Things comuns | O módulo da própria lib e o de um addon (D4); `Stat`, `Box`, `Dice`, `Table` e `Effect` como conteúdo | Um jogo novo usa `Stat` e `Box` sem escrever nenhum; o pf apaga a cópia do módulo da w4v3s |
+| P16 As camadas | A Thing não chama o `God`; o disco só pelo `Drive`; o `The` sem resto de Node | O teste das camadas passa com a lista do autor |
+| P17 A migração | O conversor dos JSON, os guias, os recados, as três libs em cima da 0.18.0, o README, a tag | O pf e o sw1 rodam na `v0.18.0`, com o resultado guardado igual, e o autor testou os dois |
+
+Fora deste major: o kit de UI (janela, lista, botão como Things da lib), o arquivo em `user://` que escolhe o mod
+do boot (resto do `sw1:R6`), o som de um lugar (`sw1:R7`, da w4v3s), a peça do tabuleiro (`sw1:R8`, da h3x4x) e o
+SW4RM, que vem depois, em cima disso.

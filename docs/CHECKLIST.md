@@ -6,18 +6,33 @@
 | D1 | Outcome guarda `rolled` e `foe_rolled` | | dev | em `main` desde `afd3181`; o Pocket Festival e o Scrap Tribes já usam |
 | D2 | PathManager e AssetManager acham o arquivo exportado | | dev | em `main` desde `d58f38e`; o Scrap Tribes já usa |
 | T2 | O clone próprio, o Flow e o `CLAUDE.md` | | dev | `flow.py` abre o cabeçalho; `flow.py --workspace` lista a lib |
-| T3 | [P] O projeto-hospedeiro da suíte | | todo | |
+| T3 | O projeto-hospedeiro: a lib abre como projeto Godot | | todo | |
 | T4 | O pf na D5Star `v0.17.1` (sessão do pf) | | done | pf 0.43.8 (`1627ca6`, T12 do pf): o submódulo em `57d0103` (`v0.17.1`); a suíte inteira (674) e a build exportada, conferidas pela cabeça no git do pf em 2026-12-03 |
 | T5 | O pf com a `w4v3s` como submódulo (sessão do pf) | | done | pf `7ef2e1b` + `1627ca6`: `addons/w4v3s` = Slaxis/w4v3s `f2dbfb8` (`v0.1.0`); `game/modules/w4v3s` = `module/` da lib = `0a3bba25` em 934010f, em HEAD e na lib; `tests/test_w4_copia.gd` vigia a cópia; `uses` com `w4v3s` |
-| T6 | O sw1 no Flow (sessão do sw1) | | todo | |
-| T7 | O sw1 na D5Star `v0.17.1` (sessão do sw1) | T6 | todo | |
+| T6 | O sw1 no Flow (sessão do sw1) | | done | sw1 `e9f8eb7b`: o Flow no sw1, a D5Star e as libs só leitura, os itens do motor como pedidos R1 a R8; conferido pela cabeça em 2026-12-03 |
+| T7 | O sw1 na D5Star `v0.17.1` (sessão do sw1) | T6 | done | sw1 `2eb638b1`: o submódulo em `57d0103` (`v0.17.1`) |
 | T8 | A H3X4X e a C4RD5 no GitHub | T11 | done | 2026-12-03: o autor criou `Slaxis/h3x4x` e `Slaxis/c4rd5`; a cabeça enviou `main`, `dev` e `v0.1.0`; `ls-remote` = local (h3x4x `93964b0f`, c4rd5 `5e5f34a1`) |
-| T9 | O sw1 com a H3X4X e a C4RD5 como submódulos (sessão do sw1) | T8, T6 | todo | |
+| T9 | O sw1 com a H3X4X e a C4RD5 como submódulos (sessão do sw1) | T8, T6 | done | sw1 `930356bf`: `engine/h3x4x` em `93964b0f` e `engine/c4rd5` em `5e5f34a1`, as duas na `v0.1.0`; do commit do sw1: a suíte (750), o boot, o play check, e cinco sementes iguais byte a byte antes e depois |
 | T10 | [P] `Gaming/` como repo git | | done | 2026-12-03: `git init` em `Gaming/` (`0a80e41`), só `CLAUDE.md`, `.claude/`, `.gitignore` e `.gitattributes`; os projetos ficam fora; sem remoto; `flow.py --workspace` igual |
 | T11 | As letras dos ids e a versão inicial das libs | | done | 2026-12-03: mantidas as recomendadas (`D/H/K/A/S`, 0.1.0); o autor criou os repos com esses nomes sobre a proposta |
-| T12 | Apagar o `FLOW-SETUP.md` | T9 | todo | |
-| T13 | O SW4RM, com o histórico do F00LZ | T9 | todo | |
-| D3 | O major das Things (escopo do autor) | T13 | todo | |
-| D4 | A D5Star acha o módulo que uma lib traz (w4v3s:R1) | | todo | |
+| T12 | Apagar o `FLOW-SETUP.md` | T9 | done | 2026-12-03: apagado; o que era duradouro está no `CLAUDE.md` de `Gaming/` |
+| T13 | O SW4RM, escrito em cima das Things da 0.18.0 | T9, T20 | todo | |
+| D3 | O major das Things (escopo do autor) |  | done | 2026-12-03: a spec, a análise e as decisões do autor em `docs/SPEC-0.18.md`; desdobrada nos packs P3 e P10 a P17 |
+| D4 | A D5Star acha o módulo que uma lib traz (w4v3s:R1) |  | todo | |
 | T14 | FlagFootballManager e SugarLoaf no workspace | | todo | |
 | T15 | Os jogos da LXZ no workspace | | todo | |
+| T16 | O corredor de testes e as suítes de módulos, defs e mescla | T3 | todo | |
+| T17 | As suítes do sorteio, do Flow e das camadas | T16 | todo | |
+| T18 | O mini-jogo e a medida de tempo na 0.17.1 | T16 | todo | |
+| T19 | O resultado de hoje do sw1 e do pf, guardado (sessões dos jogos) | | todo | |
+| D5 | A classe `Channel`, o catálogo por nome e a telemetria | T17, T18 | todo | |
+| D6 | O nome próprio de cada Thing viva | D5 | todo | |
+| D7 | As Things falam pelo `Channel`; a `Bus` e o `Air` saem | D6 | todo | |
+| D8 | O tocador de som sai da lib | D7 | todo | |
+| D9 | O host: Things dentro de Things, as tags, o id com a cadeia (a desdobrar) | D7 | todo | |
+| D10 | O gancho único e os dois envios (a desdobrar) | D9 | todo | |
+| D11 | O `Universe`, a `Table` herdeira e o `World` como `Node` (a desdobrar) | D9 | todo | |
+| D12 | A `Specie` (a desdobrar) | D10 | todo | |
+| D13 | As Things comuns como conteúdo da lib (a desdobrar) | D12, D4 | todo | |
+| D14 | As camadas: nada chama a de cima (a desdobrar) | D7 | todo | |
+| T20 | A migração: o conversor, os guias, as libs e a tag (a desdobrar) | D8, D11, D13, D14, T19 | todo | |
