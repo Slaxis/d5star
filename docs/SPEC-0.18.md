@@ -209,3 +209,16 @@ Assim o sw1 ganha uma tag para migrar no meio do caminho, em vez de esperar tudo
    passa a se chamar `World`, ou são duas coisas?
 9. **Dentro ou fora deste major:** o `sw1:R6` (o boot do módulo) e a escrita em disco do `SaveHub` indo para o
    `Drive`.
+
+## 7. As respostas do autor (2026-12-03)
+
+| # | Resposta [D] | O que fica |
+|---|---|---|
+| 1 | "boa [...] god cria e nomeia concatenando, por mim ok" | Decidido: o `God` dá a cada Thing viva um nome próprio, o nome do tipo mais um número (`scrapper#12`), que não muda enquanto ela vive. |
+| 2 | "me da opcoes" | Aberto: a palavra para quem hospeda. |
+| 4 | "sera que é necessario esse acoplamento ou a gente deixa p logar quando precisar? minha questao aqui era garantir que todos os eventos passando no barramento são visiveis, tipo uma telemetria global de eventos de things" | Decidido: a Thing não loga. O Radio mostra todo evento de todo canal a quem quiser ouvir (a telemetria); `_on_received(e)` fica só como o gancho único. |
+| 5 | "Specie é o nosso Variant, é um campo que iterage com outras instancias da 'especie' dele (dai a sugestao de nome) e pode escrever comportamentos especiais na combinação. a thing é o ABC compositor que garante prototipagem e acoplamento via evento global, dai especie eh um campo de dados nessa thing, evento é basicamente uma thing de campos, e mechanic seria analogo a função, e classe seria uma thing com specie e mechanic" | Decidido: o nome é `Specie`, e o que a define é a combinação com outras da mesma espécie. |
+| 6 | "nao entendi" | Aberto: uma tag ou duas. |
+| 8 | "o PF pegou 'Table' Do SW1 pra fazer o composer. Table é um nome dado especifico do SW1 pq é uma mesa de tabuleiro. Qual é o nome pra uma classe que represente o 'mundo' generico criado pra encher de things? esse mundo também é uma thing que pode ter coisas especiais (ex, ser transitado por Flows) e que é onde o player constroi o 'mundo' do game. certamente SW1 e PF fazem isso diferente, entao vai ser parte do trabalho refatora-los pra 0.18.0 que sai com essas definições" | Aberto: o nome. Decidido: existe uma Thing genérica de mundo abaixo da `Table`, e os dois jogos se refatoram para ela na 0.18.0. |
+| 9 | "tudo que vc achar necessario pra deixar consistente nossa arquitetura" | Decidido: entra o que a consistência das camadas pedir, a critério da cabeça. |
+| 3, 7 | sem resposta | Valem as propostas, até o autor dizer outra coisa: ler outra Thing é livre; o tocador de som vai para a w4v3s. |
