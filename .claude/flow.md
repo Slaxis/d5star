@@ -59,12 +59,11 @@ The library runs with no game in the D5Star Demo (`T3`, `README.md`, "A demo"): 
 `tests/game/`. Every change runs, and must leave green:
 
 ```
-python tools/host.py --run res://addons/d5star/tests/smoke.tscn
-python tools/host.py --run res://addons/d5star/tests/match.tscn
+python tools/host.py --run res://addons/d5star/tests/run.tscn
 ```
 
 A script error, a warning, or a scene that does not quit in 120 s is red. A change that alters the match on purpose
-records it again (`--run ... match.tscn record`) and says so in its commit. A change a game reads is still proved in
+records it again (`--run ... run.tscn record`) and says so in its commit. A change a game reads is still proved in
 that game too, by its session or the author: its submodule at the feature branch, its suite and its boot.
 
 ## Version and build
