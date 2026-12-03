@@ -12,7 +12,9 @@ tag. `README.md` is the reference.
 It is changed **only here**, in `Gaming/d5star`, by the session opened in `Gaming/` (the head of the workspace,
 `Gaming/.claude/flow-workspace.json`). A game never edits its `addons/d5star`: it asks with a row `R<n>` of its own
 roadmap, to `d5star`. `flow.py --inbox` shows the requests, and `/roadmap` adopts each as an item whose row carries
-`<game>:R<n>`. The preset is `indie` with `ship: pr`: the author is alone, and the PRs are the history the games read.
+`<game>:R<n>`. The preset is `indie`, `ship: direct` ([D] 2026-12-03, after PR #1: "o fluxo de PR nao faz sentido no /flow indie"):
+the author is alone and no PR has a reviewer, so `/feature` merges each feature into `dev` with a merge commit that
+cites its id, and the author's hand test of `dev` is the gate. The history the games read is those merges and the tags.
 
 ## Where things live
 
@@ -48,7 +50,7 @@ the request it answers.
 - The layout invariants of `README.md` hold: the lib locates itself from `globals/drive/drive.gd` and
   `plugin/d5star_plugin.gd`, and lives exactly at `res://addons/d5star/`.
 - What a game reads is API: a key, a hook, a `class_name`, a native's path. Changing one is a breaking change:
-  it moves `y`, and the PR says what each game has to change.
+  it moves `y`, and its merge commit says what each game has to change.
 
 ## Validation
 
@@ -76,8 +78,9 @@ that game too, by its session or the author: its submodule at the feature branch
 
 In Portuguese, as the history: a sentence that says what the lib does now. They start with the ids
 (`D3: o Drive acha o módulo que uma lib traz`), and one that answers a request names it (`pf:R1`). A release is
-`Versão x.y.z: <o que ela traz>`. Push, PR, merge and tag wait for `--act` or the author's word. `gh` is not
-installed: `/pr` prints the text and the URL for the author to open on the site.
+`Versão x.y.z: <o que ela traz>`. **Pushing a feature branch and `dev` is the author's standing word** ([D] 2026-12-03):
+`/feature` pushes when it closes. The release into `main` and its tag still wait for `/release --close --act` or the
+author's word. `gh` is not installed.
 
 ## Subagents
 

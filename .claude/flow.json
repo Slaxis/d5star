@@ -8,7 +8,7 @@
   "ids": "DT",
   "hand_proof": ["T1"],
   "git": true,
-  "ship": "pr",
+  "ship": "direct",
   "provider": "none",
   "review": 0,
   "tracker": "none",
