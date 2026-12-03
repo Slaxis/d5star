@@ -1,0 +1,82 @@
+# Flow · D5Star
+
+What is this project's, for the Flow skills (`~/.claude/skills/flow/contract.md`). When this file and a skill
+disagree, this file wins here.
+
+## What it is
+
+D5Star is a data-driven game library for Godot 4.7: everything a game defines lives in JSON, and the engine's code
+never knows the name of anything of a game. Games mount it as a git submodule at `res://addons/d5star/`, pinned to a
+tag. `README.md` is the reference.
+
+It is changed **only here**, in `Gaming/d5star`, by the session opened in `Gaming/` (the head of the workspace,
+`Gaming/.claude/flow-workspace.json`). A game never edits its `addons/d5star`: it asks with a row `R<n>` of its own
+roadmap, to `d5star`. `flow.py --inbox` shows the requests, and `/roadmap` adopts each as an item whose row carries
+`<game>:R<n>`. The preset is `indie` with `ship: pr`: the author is alone, and the PRs are the history the games read.
+
+## Where things live
+
+| Path | What |
+|---|---|
+| `plugin.cfg`, `plugin/` | the EditorPlugin: it registers the 7 autoloads; `plugin.cfg` holds the version |
+| `engine.json` | the lib's own layout: parsers, loaders, validators, operators, the natives |
+| `globals/` | the autoloads (`Air`, `Log`, `Drive`, `God`, `The`, `I18n`, `Radio`) and what they own |
+| `thing/` | Thing, Mechanic, Event, Effect, Dice, Table; the operators of the merge |
+| `resources/` | the managers: modules, defs, paths, assets |
+| `scene/`, `game/` | View, ViewHost, the scene flow; `game/game.tscn`, where a game boots |
+| `bus/`, `media/`, `util/` | the bus, chroma and palette, `D5` (the d5*) and `SeedRng` |
+| `README.md` | the reference, in Portuguese |
+| `docs/ROADMAP.md`, `docs/CHECKLIST.md` | the plan |
+
+The longer contract (Thing, Mechanic, Event, Effect, Dice, Table) is still `docs/D5STAR.md` of Scrap Tribes.
+
+## Ids and areas
+
+`D`: the engine. `T`: tools and process. `T1` is the author's hand test. Commits before Flow cite the ids of the
+game that asked (`J204` of Scrap Tribes, `C18` of Pocket Festival); from now on a commit cites this roadmap's id, and
+the request it answers.
+
+## How behavior is written
+
+- Generic or it does not enter: if it would not make sense in an unrelated game, it is the game's. No id, path,
+  number or sentence of a game.
+- Data first: a new capability is read from JSON (`engine.json`, the game's `d5star.json`, a Thing), and a
+  validator warns at boot of what is written wrong, with the Thing and the file.
+- GDScript, Godot official style: tabs, `snake_case`, `PascalCase` classes, type hints everywhere. Autoloads
+  declare no `class_name`.
+- Every `class_name` is global. A new one enters the list **Nomes reservados** of `README.md`, with its count.
+- The layout invariants of `README.md` hold: the lib locates itself from `globals/drive/drive.gd` and
+  `plugin/d5star_plugin.gd`, and lives exactly at `res://addons/d5star/`.
+- What a game reads is API: a key, a hook, a `class_name`, a native's path. Changing one is a breaking change:
+  it moves `y`, and the PR says what each game has to change.
+
+## Validation
+
+The repo has no suite of its own: the tests of the engine live in the games (`tests/` of Scrap Tribes and of
+Pocket Festival). A change is proved in a game: its submodule checked out at the feature branch, then that game's
+suite and boot smoke test. That run is the game's session's, or the author's; this session does not write in a game.
+`T3` of the roadmap proposes a host project at the engine level, so the suite runs with no game.
+
+## Version and build
+
+- The version is `version=` of `plugin.cfg`. A release is the tag `v<version>` on `main`, pushed: the tag is what a
+  game pins and what `flow.py` reads to say a delivery is in use.
+- A batch merged moves `y` and zeroes `z`; one feature alone, or one redone after its test, moves `z`.
+- There is no build: the lib is its source.
+
+## Commits
+
+In Portuguese, as the history: a sentence that says what the lib does now. They start with the ids
+(`D3: o Drive acha o módulo que uma lib traz`), and one that answers a request names it (`pf:R1`). A release is
+`Versão x.y.z: <o que ela traz>`. Push, PR, merge and tag wait for `--act` or the author's word. `gh` is not
+installed: `/pr` prints the text and the URL for the author to open on the site.
+
+## Subagents
+
+No recipe yet: serial, in the main session.
+
+## Closing report
+
+To the author, in Portuguese: what changed, the version and the tag, what breaks (if anything) and, for each game
+of the workspace that uses the lib, the request it closes and the line its session runs to take the delivery:
+`git -C addons/d5star fetch --tags && git -C addons/d5star checkout v<version>`, then `git add addons/d5star`.
