@@ -222,3 +222,12 @@ Assim o sw1 ganha uma tag para migrar no meio do caminho, em vez de esperar tudo
 | 8 | "o PF pegou 'Table' Do SW1 pra fazer o composer. Table é um nome dado especifico do SW1 pq é uma mesa de tabuleiro. Qual é o nome pra uma classe que represente o 'mundo' generico criado pra encher de things? esse mundo também é uma thing que pode ter coisas especiais (ex, ser transitado por Flows) e que é onde o player constroi o 'mundo' do game. certamente SW1 e PF fazem isso diferente, entao vai ser parte do trabalho refatora-los pra 0.18.0 que sai com essas definições" | Aberto: o nome. Decidido: existe uma Thing genérica de mundo abaixo da `Table`, e os dois jogos se refatoram para ela na 0.18.0. |
 | 9 | "tudo que vc achar necessario pra deixar consistente nossa arquitetura" | Decidido: entra o que a consistência das camadas pedir, a critério da cabeça. |
 | 3, 7 | sem resposta | Valem as propostas, até o autor dizer outra coisa: ler outra Thing é livre; o tocador de som vai para a w4v3s. |
+
+## 8. A segunda rodada de respostas (2026-12-03)
+
+| # | Resposta [D] | O que fica |
+|---|---|---|
+| 2 | "host perfeito" | Decidido: `host` é a palavra para quem hospeda, no lugar de `big_thing` e `above`. `ancestor` continua sendo a herança. |
+| 8 | "vamo de world" | Decidido: a Thing genérica de mundo se chama `World`. A classe-base das telas de jogo, que hoje tem esse nome (`scene/world.gd`), muda de nome ([P] `Stage`). A `Table` fica como herdeira do `World`, com o que é de tabuleiro. |
+| Flow | "o Flow é a maneira nativa do D5Star de conectar as cenas. [...] eu acho que ainda nao temos um 'UI' D5Star, um control node nativo nosso. Mas eu sei que a gente tem uma classe pra representar as escolhas em memoria durante o jogo que transitam de um menu para um WORLD, ja pensando agora no nome novo. então The e essa classe de armazenamento servem como estado do jogo, o Flow transita as cenas entre menus e worlds" | Decidido: o `Flow`, o `The` e o `Record` ficam como estão. O `Flow` leva de um menu a um mundo, e o `Record`, no `The.board`, carrega as escolhas. O `The.board` não vira estado de uma Thing. |
+| 6 | sem objeção à leitura da cabeça | Uma tag só, `v0.18.0`, com tudo; construída em packs dentro de `dev`. |
