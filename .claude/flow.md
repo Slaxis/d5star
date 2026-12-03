@@ -52,10 +52,18 @@ the request it answers.
 
 ## Validation
 
-The repo has no suite of its own: the tests of the engine live in the games (`tests/` of Scrap Tribes and of
-Pocket Festival). A change is proved in a game: its submodule checked out at the feature branch, then that game's
-suite and boot smoke test. That run is the game's session's, or the author's; this session does not write in a game.
-`T3` of the roadmap proposes a host project at the engine level, so the suite runs with no game.
+The library runs with no game in the D5Star Demo (`T3`, `README.md`, "A demo"): `python tools/host.py` builds it in
+`Gaming/k3n/D5StarDemo`, with the library mounted at `addons/d5star` by a junction, and its game lives in
+`tests/game/`. Every change runs, and must leave green:
+
+```
+python tools/host.py --run res://addons/d5star/tests/smoke.tscn
+python tools/host.py --run res://addons/d5star/tests/match.tscn
+```
+
+A script error, a warning, or a scene that does not quit in 120 s is red. A change that alters the match on purpose
+records it again (`--run ... match.tscn record`) and says so in its commit. A change a game reads is still proved in
+that game too, by its session or the author: its submodule at the feature branch, its suite and its boot.
 
 ## Version and build
 
