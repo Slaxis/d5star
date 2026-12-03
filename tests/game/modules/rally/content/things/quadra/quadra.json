@@ -1,0 +1,28 @@
+[
+  { "id": "table.quadra", "phases": ["event.tick"], "dice": "dice.rally", "width": 80, "height": 40, "margin": 2,
+    "mechanics": ["mechanic.placar"] },
+  { "id": "dice.rally", "count": 2 },
+
+  { "id": "thing.bola", "x": 40, "y": 20, "vx": 1, "vy": 0, "speed": 2, "mechanics": ["mechanic.voo"] },
+  { "id": "thing.raquete", "abstract": true, "y": 20, "size": 8, "pace": 1, "skill": 4,
+    "mechanics": ["mechanic.maquina"] },
+  { "id": "raquete.esquerda", "side": "esquerda", "x": 2 },
+  { "id": "raquete.direita", "side": "direita", "x": 77 },
+
+  { "id": "mechanic.voo", "hears": ["event.inicio", "event.rebatida", "event.ponto"], "watches": ["event.tick"] },
+  { "id": "mechanic.maquina", "watches": ["event.tick", "event.posicao", "event.chegada"], "spread": 2 },
+  { "id": "mechanic.placar", "watches": ["event.ponto", "effect_over"] },
+
+  { "id": "event.tick" },
+  { "id": "event.inicio" },
+  { "id": "event.posicao" },
+  { "id": "event.chegada" },
+  { "id": "event.rebatida" },
+  { "id": "event.ponto", "effect": "effect.embalo" },
+  { "id": "effect.embalo", "turns": 90, "mods": { "speed": "+1" }, "stack": "renew" },
+
+  { "id": "event.saque", "abstract": true },
+  { "id": "saque.reto", "vy": 0, "weight": 2 },
+  { "id": "saque.alto", "vy": -1 },
+  { "id": "saque.baixo", "vy": 1 }
+]
