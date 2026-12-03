@@ -7,6 +7,7 @@ mounts the library ever sees it.
 
     python tools/host.py                       build (or rebuild) the demo and its class cache
     python tools/host.py --run <scene> [args]  run a scene with no screen; its exit code, and red on a SCRIPT ERROR
+    python tools/host.py --run res://addons/d5star/tests/run.tscn             the library's suites
     python tools/host.py --play [module]       open the demo with a screen, `rally` unless a module is named
 
 The folder is `--dir`, by default `Gaming/k3n/D5StarDemo` when the library sits in `Gaming/d5star`. Godot is
@@ -129,6 +130,8 @@ def run(demo: Path, scene: str, args: list[str]) -> int:
 
 
 def main() -> int:
+    # The runner prints ✓ and ✗: a Windows console piped to a file would refuse them in its own code page.
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dir", type=Path, help="the demo's folder")
     parser.add_argument("--run", metavar="SCENE", help="run a scene with no screen")

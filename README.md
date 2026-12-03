@@ -366,8 +366,8 @@ nunca escrita à mão:
 python tools/host.py                                           # monta (ou remonta) a demo
 python tools/host.py --play                                    # abre com tela: a partida que joga sozinha
 python tools/host.py --play rally_turbo                        # o mesmo, com o mod
-python tools/host.py --run res://addons/d5star/tests/smoke.tscn   # cada módulo boota limpo
-python tools/host.py --run res://addons/d5star/tests/match.tscn   # a mesma semente, o mesmo placar
+python tools/host.py --run res://addons/d5star/tests/run.tscn         # as suítes da lib
+python tools/host.py --run res://addons/d5star/tests/run.tscn only=merge   # só as suítes com "merge" no nome
 ```
 
 - A pasta é `Gaming/k3n/D5StarDemo` (outra com `--dir`): um `project.godot`, um `d5star.json` e a lib montada em
@@ -383,5 +383,8 @@ python tools/host.py --run res://addons/d5star/tests/match.tscn   # a mesma seme
   saque a mais, que entra no sorteio só por existir.
 - A cena da quadra fica no nível do jogo, `tests/game/scene/quadra/`, porque a lib só acha uma cena no módulo ativo
   ou no jogo, não num módulo que o ativo pede.
-- `tests/match.json` guarda o placar de cada módulo em cada semente; `-- record` o escreve de novo, quando uma
-  mudança de regra muda a partida de propósito.
+- As suítes (T16) vieram do Scrap Tribes e rodam no `tests/run.tscn`: `test_rally` (cada módulo boota como um
+  jogo, a mesma semente dá o mesmo placar), `test_modules`, `test_merge`, `test_defs` (só o que a 0.18.0
+  mantém) e `test_mod` (o `rally_turbo` e um mod de usuário escrito em `user://`).
+- `tests/match.json` guarda o placar de cada módulo em cada semente; `record` na linha de comando o escreve
+  de novo, quando uma mudança de regra muda a partida de propósito.
