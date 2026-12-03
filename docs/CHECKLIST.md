@@ -13,7 +13,7 @@
 | T7 | O sw1 na D5Star `v0.17.1` (sessão do sw1) | T6 | todo | |
 | T8 | A H3X4X e a C4RD5 no GitHub | T11 | done | 2026-12-03: o autor criou `Slaxis/h3x4x` e `Slaxis/c4rd5`; a cabeça enviou `main`, `dev` e `v0.1.0`; `ls-remote` = local (h3x4x `93964b0f`, c4rd5 `5e5f34a1`) |
 | T9 | O sw1 com a H3X4X e a C4RD5 como submódulos (sessão do sw1) | T8, T6 | todo | |
-| T10 | [P] `Gaming/` como repo git | | todo | |
+| T10 | [P] `Gaming/` como repo git | | done | 2026-12-03: `git init` em `Gaming/` (`0a80e41`), só `CLAUDE.md`, `.claude/`, `.gitignore` e `.gitattributes`; os projetos ficam fora; sem remoto; `flow.py --workspace` igual |
 | T11 | As letras dos ids e a versão inicial das libs | | done | 2026-12-03: mantidas as recomendadas (`D/H/K/A/S`, 0.1.0); o autor criou os repos com esses nomes sobre a proposta |
 | T12 | Apagar o `FLOW-SETUP.md` | T9 | todo | |
 | T13 | O SW4RM, com o histórico do F00LZ | T9 | todo | |
