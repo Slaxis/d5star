@@ -19,6 +19,7 @@
 | T13 | O SW4RM, escrito em cima das Things da 0.18.0 | T9, T20 | todo | |
 | D3 | O major das Things (escopo do autor) |  | done | 2026-12-03: a spec, a análise e as decisões do autor em `docs/SPEC-0.18.md`; desdobrada nos packs P3 e P10 a P17 |
 | D4 | A D5Star acha o módulo que uma lib traz (w4v3s:R1) |  | todo | |
+| D15 | A cena de um módulo pedido vale para o mod que o pede | D4 | todo | |
 | T14 | FlagFootballManager e SugarLoaf no workspace | | todo | |
 | T15 | Os jogos da LXZ no workspace | | todo | |
 | T16 | O corredor de testes e as suítes de módulos, defs e mescla | T3 | todo | |

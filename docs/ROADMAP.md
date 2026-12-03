@@ -36,7 +36,7 @@ pra frente".
 | P12 | O gancho único | D10 | O major das Things |
 | P13 | O Universe | D11 | O major das Things |
 | P14 | A Specie | D12 | O major das Things |
-| P15 | As Things comuns | D4, D13 | O major das Things |
+| P15 | As Things comuns | D4, D13, D15 | O major das Things |
 | P16 | As camadas | D14 | O major das Things |
 | P17 | A migração | T20 | O major das Things |
 
@@ -75,6 +75,7 @@ pra frente".
 | T20 | a migração: o conversor que reescreve os JSON no formato novo, o guia de cada jogo e de cada lib, os recados nos `handoff`, a h3x4x, a c4rd5 e a w4v3s numa versão em cima da 0.18.0, o README com os nomes reservados, e a tag. O pf religa primeiro, o autor testa nele, e depois o sw1. A desdobrar | O major das Things |
 | D3 | [D] 2026-12-03 "um release major no framework base da lib, as things. mas eu te instruo pra frente": o escopo vem do autor, e se desdobra com `/roadmap unfold`. A spec chegou em 2026-12-03 e está, com a análise e as decisões em aberto, em `docs/SPEC-0.18.md` | O major das Things |
 | D4 | w4v3s:R1 · [P] 2026-12-03 achar o módulo que uma lib traz: hoje o `ModuleManager` só olha `res://game/modules` e `user://modules`, então o `module/` daqui tem que ser copiado para dentro do jogo. Adotado para o major das Things, porque mexe no `ModuleManager` ([D] 2026-12-03); é também o que deixa a própria lib trazer as Things comuns (D13) | O major das Things |
+| D15 | [P] 2026-12-03 (S2 do T3, aceito) a cena de um módulo pedido vale para quem o pede: hoje o `PathManager.scene_path` só olha o módulo ativo e o `scene/` do jogo, então um mod que pede o jogo (`requires`) e só muda números perde as telas dele. Junto com o D4, que também ensina o `ModuleManager` a achar o que outro módulo traz | O major das Things |
 | T14 | o FlagFootballManager (parado, na D5Star 0.4.x) e a SugarLoaf entram no workspace; conferir se `sugar-loaf/engine/` é uma cópia antiga da D5Star | |
 | T15 | os jogos da LXZ entram no workspace quando o autor disser quais | |
 
