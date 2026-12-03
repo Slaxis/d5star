@@ -240,3 +240,10 @@ Assim o sw1 ganha uma tag para migrar no meio do caminho, em vez de esperar tudo
 | Air e Radio | "Tem Air, tem Radio. só fica um certo? Agora pensando em Thing, Event, Mechanic, World, acho que nem Air e nem Radio combinam com esses nomes de abstraçao, parecem off" | Decidido: fica um só. Aberto: o nome, na família de Thing, Event, Mechanic e World. |
 | A tela de jogo | "como assim a tela de jogo, Stage? Ese nome ainda nao me convenceu muito" | Aberto: o nome da classe-base de cena que hoje se chama `World`. |
 | O dado | "no P15 eu acho ate a parte de dice roll é um addon. ou todo jogo tem aleatoriedade? hmmm talvez seja thing comum msm" | Aberto, com tendência a Thing comum. |
+
+## 10. A quarta rodada (2026-12-03)
+
+| Assunto | Resposta [D] | O que fica |
+|---|---|---|
+| O mundo | "eu acho melhor voltar pra Universe -> World. o Universe é o agregado e o World é uma cena daquele Universe. Fica o nome atual do World e muda pra Universe o macro" | Decidido, e troca a linha 8 da seção 8: a Thing genérica que hospeda as outras se chama **`Universe`**. `World` continua sendo a classe-base da cena de jogo (`scene/world.gd`), sem mudar de nome: é uma cena de um `Universe`. A `Table` herda do `Universe`. |
+| O canal | "Channel. Nao precisa mais ser um autoload? Pq o God vai instanciar nele? como é isso?" | Decidido: o nome é **`Channel`**, no lugar de `Bus`, `Air` e `Radio`. Aberto: o catálogo de canais na própria classe ou num autoload. |
