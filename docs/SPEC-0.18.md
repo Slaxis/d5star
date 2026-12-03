@@ -231,3 +231,12 @@ Assim o sw1 ganha uma tag para migrar no meio do caminho, em vez de esperar tudo
 | 8 | "vamo de world" | Decidido: a Thing genérica de mundo se chama `World`. A classe-base das telas de jogo, que hoje tem esse nome (`scene/world.gd`), muda de nome ([P] `Stage`). A `Table` fica como herdeira do `World`, com o que é de tabuleiro. |
 | Flow | "o Flow é a maneira nativa do D5Star de conectar as cenas. [...] eu acho que ainda nao temos um 'UI' D5Star, um control node nativo nosso. Mas eu sei que a gente tem uma classe pra representar as escolhas em memoria durante o jogo que transitam de um menu para um WORLD, ja pensando agora no nome novo. então The e essa classe de armazenamento servem como estado do jogo, o Flow transita as cenas entre menus e worlds" | Decidido: o `Flow`, o `The` e o `Record` ficam como estão. O `Flow` leva de um menu a um mundo, e o `Record`, no `The.board`, carrega as escolhas. O `The.board` não vira estado de uma Thing. |
 | 6 | sem objeção à leitura da cabeça | Uma tag só, `v0.18.0`, com tudo; construída em packs dentro de `dev`. |
+
+## 9. A terceira rodada (2026-12-03)
+
+| Assunto | Resposta [D] | O que fica |
+|---|---|---|
+| A compatibilidade | "big_thing, above kind, etc, tudo some e vira thing nativa. nao tem problema se pf e sw1 tiverm que 'refatorar tudo' pra nova api. NAO SE PREOCUPA COM COMPATIBILIDADE, QUEBRA TUDO DEIXANDO TUDO MELHOR e depois a gente reacopla direitinho nas pontas" | Decidido: a 0.18.0 não guarda nenhum jeito antigo, nem como apelido. O princípio da seção 5 (cada passo com o antigo valendo) cai. Os jogos se refatoram depois, contra a API nova. |
+| Air e Radio | "Tem Air, tem Radio. só fica um certo? Agora pensando em Thing, Event, Mechanic, World, acho que nem Air e nem Radio combinam com esses nomes de abstraçao, parecem off" | Decidido: fica um só. Aberto: o nome, na família de Thing, Event, Mechanic e World. |
+| A tela de jogo | "como assim a tela de jogo, Stage? Ese nome ainda nao me convenceu muito" | Aberto: o nome da classe-base de cena que hoje se chama `World`. |
+| O dado | "no P15 eu acho ate a parte de dice roll é um addon. ou todo jogo tem aleatoriedade? hmmm talvez seja thing comum msm" | Aberto, com tendência a Thing comum. |
