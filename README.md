@@ -368,6 +368,7 @@ python tools/host.py --play                                    # abre com tela: 
 python tools/host.py --play rally_turbo                        # o mesmo, com o mod
 python tools/host.py --run res://addons/d5star/tests/run.tscn         # as suítes da lib
 python tools/host.py --run res://addons/d5star/tests/run.tscn only=merge   # só as suítes com "merge" no nome
+python tools/host.py --run res://addons/d5star/tests/bench.tscn       # o tempo de uma partida, contra o guardado
 ```
 
 - A pasta é `Gaming/k3n/D5StarDemo` (outra com `--dir`): um `project.godot`, um `d5star.json` e a lib montada em
@@ -388,3 +389,6 @@ python tools/host.py --run res://addons/d5star/tests/run.tscn only=merge   # só
   mantém) e `test_mod` (o `rally_turbo` e um mod de usuário escrito em `user://`).
 - `tests/match.json` guarda o placar de cada módulo em cada semente; `record` na linha de comando o escreve
   de novo, quando uma mudança de regra muda a partida de propósito.
+- A medida de tempo (T18), `tests/bench.tscn`: 20.000 turnos do `rally` sem tela (74.230 eventos), a mediana de
+  5 rodadas contra a guardada em `tests/bench.json` (1.961 ms na 0.17.2, no PC do autor). Mais de 1,25 vez mais
+  lenta é vermelho. O tempo é da máquina: `record` guarda de novo, e uma partida que mudou de propósito também.
