@@ -1,0 +1,7 @@
+{
+  "turns": 20000,
+  "events": 74230,
+  "median_ms": 1960.8,
+  "godot": "4.7.2-stable (steam)",
+  "version": "0.17.2"
+}
