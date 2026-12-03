@@ -50,7 +50,7 @@ pra frente".
 | T11 | as letras dos ids (`D`, `H`, `K`, `A`, e `S` para o SW4RM) e a versão inicial 0.1.0 da H3X4X e da C4RD5: confirmar antes do T8, porque a tag enviada não muda | |
 | T12 | apagar `Gaming/FLOW-SETUP.md`, como ele mesmo pede, quando o sw1 estiver liberado | T9 |
 | T13 | [D] 2026-12-03 o SW4RM, "o addon de IA", antes F00LZ: "as tecnicas de swarm intelligence so ficaram no brinquedo e nao foram pra lib. entao pronto, mais trabalho pra ca". `Gaming/libs/sw4rm` com o histórico do F00LZ (`engine/f00lz` do `main` do sw1), o Flow e o roadmap do J399 do sw1. Hoje o enxame vive no brinquedo (`k3n/ScrapWarriorsOne/tools/sw4rm/`) e no conteúdo do sw1 (`mechanic/*_brain`, `thing/ai/`, `mechanic/swarm/`) | |
-| D3 | [D] 2026-12-03 "um release major no framework base da lib, as things. mas eu te instruo pra frente": o escopo vem do autor, e se desdobra com `/roadmap unfold` | |
+| D3 | [D] 2026-12-03 "um release major no framework base da lib, as things. mas eu te instruo pra frente": o escopo vem do autor, e se desdobra com `/roadmap unfold`. A spec chegou em 2026-12-03 e está, com a análise e as decisões em aberto, em `docs/SPEC-0.18.md` | |
 | D4 | w4v3s:R1 · [P] 2026-12-03 achar o módulo que uma lib traz: hoje o `ModuleManager` só olha `res://game/modules` e `user://modules`, então o `module/` daqui tem que ser copiado para dentro do jogo. Adotado para o major das Things, porque mexe no `ModuleManager` ([D] 2026-12-03) | |
 | T14 | o FlagFootballManager (parado, na D5Star 0.4.x) e a SugarLoaf entram no workspace; conferir se `sugar-loaf/engine/` é uma cópia antiga da D5Star | |
 | T15 | os jogos da LXZ entram no workspace quando o autor disser quais | |
