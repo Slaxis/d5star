@@ -1,0 +1,6 @@
+{
+  "id": "rally_turbo",
+  "name": { "pt": "Rally turbo", "en": "Rally turbo" },
+  "order": 2,
+  "requires": ["rally"]
+}
