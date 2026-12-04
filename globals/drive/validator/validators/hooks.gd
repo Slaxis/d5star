@@ -6,8 +6,8 @@
 #   - a method `_on_<name>` that is no hook of the library, in a script whose
 #     library has hooks, as a Mechanic's: a typo such as `_on_thougth`, which
 #     nobody would ever call;
-#   - a method of the library it overrides that is no hook, such as `think`,
-#     `manifest` or `attach`, which the library calls and counts on;
+#   - a method of the library it overrides that is no hook, such as `send`,
+#     `send_to` or `attach`, which the library calls and counts on;
 #   - under a library script that names its hooks, a public method that is none
 #     of them: a typo such as `scroe` for a card's `score`, which nobody would
 #     ever call either. A helper of such a script starts with `_`;

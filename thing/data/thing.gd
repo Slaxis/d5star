@@ -16,23 +16,21 @@
 # its channel, `Channel.of(proper_name)`, born the first time a mechanic plugs
 # in, and closed when the Thing dies (D7: no Thing keeps a channel object).
 #
-# A Thing talks in two ways, and the verb says the way (J189):
+# A Thing sends in two ways, and the verb says the way (D10c, sw1:R5):
 #
-#   - `think(id, marks)` — a thought, from the Thing to its mechanics: they
-#     hear it in `_on_received`, every one, by priority, and nobody else. It
-#     goes on the Thing's own channel; a Thing nobody listens to has none, and
-#     its thought reaches only the telemetry.
-#   - `manifest(id, marks, about)` — a fact the Thing makes happen in the space
-#     it shares with others. The Thing it is about hears it first: those of its
-#     mechanics that `hears` it, in `_on_received`, by priority, which may change
-#     its marks or hold it. Then, if nobody held it, the space: the public
-#     channel named by `space`, the space of its group, such as the Things of
-#     one match, or `air`, the world, when it is in no group; there the
-#     mechanics that `watches` it hear it, with whoever subscribed.
+#   - `send_to(thing, id, marks)` — directed, the Cmd: it goes on the channel
+#     of `thing`, its own, and only who listens there hears it, the mechanics
+#     inside `thing` that listen to `id`, in `_on_received`, by priority. A
+#     Thing nobody listens to has no channel, and it reaches only the
+#     telemetry. `send_to(self, ...)` is a thought.
+#   - `send(id, marks, about)` — public, a fact: the Thing it is about hears it
+#     first, on its own channel, and may change its marks or hold it; then, if
+#     nobody held it, its definition lands; then the space: the public channel
+#     named by `space`, the space of its group, such as the Things of one
+#     match, or `air`, the world, when it is in no group.
 #
 # A mechanic acts directly only on its own Thing; to reach another Thing it
-# manifests a fact, and the other's mechanics hear it. Reading another Thing
-# is free.
+# sends, and the other's mechanics hear it. Reading another Thing is free.
 #
 # Pure RefCounted, no Node. When something needs to be visible in the scene
 # tree, an upstream layer wraps a Thing in a Node-based adapter (e.g. H3X4X's
@@ -230,7 +228,7 @@ func text(key: String, default_value: String = "") -> String:
 	return I18n.text(value, default_value)
 
 ## Its own channel, `Channel.of(proper_name)`, opened if it was not: where
-## its mechanics hear what it thinks.
+## its mechanics hear what is sent to it.
 func own_channel() -> Channel:
 	_own_open = true
 	return Channel.of(proper_name)
@@ -277,21 +275,24 @@ func remove(thing: Thing) -> void:
 	thing._host = null
 	Effect.epoch += 1
 
-## A thought: every mechanic of the Thing hears it, in `_on_received`, by
-## priority, until one holds it; nobody else. With no channel of its own yet,
-## nobody listens, and the thought reaches only the telemetry, without opening
-## one. Returns the event, with the marks as the mechanics left them.
-func think(id: String, marks: Dictionary = {}) -> Event:
-	var thought: Event = Event.make(id, marks, self)
-	Channel.send(proper_name, thought)
-	return thought
+## Sends `id` to `thing`, directed (D10c): on its own channel, where the
+## mechanics inside it that listen to `id` hear it, by priority, until one
+## holds it; nobody else, and nothing lands. With no channel of its own yet,
+## nobody listens, and it reaches only the telemetry, without opening one.
+## Returns the event, with the marks as they were left; null when `thing` is.
+func send_to(thing: Thing, id: String, marks: Dictionary = {}) -> Event:
+	if thing == null:
+		return null
+	var sent: Event = Event.make(id, marks, self, thing)
+	Channel.send(thing.proper_name, sent)
+	return sent
 
-## A fact the Thing makes happen in its space: `about`, the Thing it is about,
-## hears it first, by the mechanics of its own that hear it, which may change
-## its marks or hold it; then, if nobody held it, its space, the public
-## channel of its group or the air. Returns the event, with its marks as they were left, and whether
-## someone held it.
-func manifest(id: String, marks: Dictionary = {}, about: Thing = null) -> Event:
+## Sends `id` in public, a fact (D10c): `about`, the Thing it is about, hears
+## it first, on its own channel, and may change its marks or hold it; then, if
+## nobody held it, its definition lands; then its space, the public channel of
+## its group or the air. Returns the event, with its marks as they were left,
+## and whether someone held it.
+func send(id: String, marks: Dictionary = {}, about: Thing = null) -> Event:
 	var fact: Event = Event.make(id, marks, self, about)
 	fact._happen(space)
 	return fact

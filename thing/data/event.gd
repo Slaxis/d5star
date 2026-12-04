@@ -1,13 +1,13 @@
-# Event — a fact, and the Thing that carries it (J189). One object travels
-# both ways a Thing talks, and the verb says the way:
+# Event — what a Thing sends, and the Thing that carries it (J189). One object
+# travels both ways a Thing sends, and the verb says the way (D10c):
 #
-#   - `think(id, marks)`: a thought, from the Thing to its mechanics, which
-#     only they hear (Mechanic._on_received).
-#   - `manifest(id, marks, target)`: a fact the Thing makes happen in the
-#     space it shares with others. It reaches first its target, whose
-#     mechanics that hear it may change its marks or hold it, as a Caves of
-#     Qud handler returns false; then, if nobody held it, the space, where
-#     whoever watches it hears it (Mechanic._on_received).
+#   - `send_to(thing, id, marks)`: directed, on the channel of `thing`, which
+#     only the mechanics inside it that listen hear (Mechanic._on_received).
+#   - `send(id, marks, target)`: a fact the Thing makes happen in the space it
+#     shares with others. It reaches first its target, on its channel, whose
+#     mechanics that listen may change its marks or hold it, as a Caves of Qud
+#     handler returns false; then, if nobody held it, its definition lands,
+#     and then the space (Mechanic._on_received).
 #
 # An event is a Thing: its id says what happened, `event.born`, or a word of
 # before such as `leader_died`; its data are its marks, the values its text
@@ -42,7 +42,7 @@ const NATIVE := "event"
 
 # --- Data ---
 
-## The Thing that made it happen: the Thing of the mechanic that manifested
+## The Thing that made it happen: the Thing of the mechanic that sent
 ## it, or the Thing that thought it.
 var source: Thing = null
 ## The Thing it is about; null for a fact about nobody, such as a phase of the
