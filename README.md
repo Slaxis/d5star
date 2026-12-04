@@ -249,7 +249,10 @@ campos que a de fora dá a ela, mesclados por cima dos dados dela quando entra:
 a fazenda põe `{ "work": { "dc": 12 } }`, a mina `{ "work": { "dc": "+4" } }`
 sobre o 10 do `work`, e o `mechanic.work` fica como estava. Um campo que a de
 dentro não tem é aviso no boot (`InsideValidator`), menos `priority`, `hears`
-e `watches`, que a lib lê de toda mecânica.
+e `watches`, que a lib lê de toda mecânica. Também é aviso o que não faz
+sentido dentro (D17): uma herdeira de `event`, que acontece e passa, ou de
+`table`, que guarda um jogo e não fica dentro de nada; um efeito chega por um
+evento, e uma coisa vai para a mesa com `Table.put`.
 
 `God.things.create(id)` monta a coisa a partir do script dela, com os dados.
 As pastas de conteúdo vêm da maior prioridade para a menor, então um mod que
