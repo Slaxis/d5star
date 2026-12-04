@@ -75,7 +75,11 @@ func hold() -> void:
 ## its name when it is no event of the content, as the facts of before. Shared:
 ## read it, never change it.
 func lineage() -> Array[StringName]:
-	return God.things.lineage(thing_id if ancestor == "" else ancestor + ID_DOT + thing_id, NATIVE)
+	if _lineage_id != thing_id or _lineage_ancestor != ancestor:
+		_lineage = God.things.lineage(thing_id if ancestor == "" else ancestor + ID_DOT + thing_id, NATIVE)
+		_lineage_id = thing_id
+		_lineage_ancestor = ancestor
+	return _lineage
 
 ## The Thing of the content that defines it, shared by every time it happens;
 ## null for a fact of before.
