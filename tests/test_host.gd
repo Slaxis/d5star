@@ -25,6 +25,8 @@ func tests() -> Array:
 		"test_inside_puts_any_thing_inside_a_thing_when_it_is_made",
 		"test_a_tag_is_a_thing_inside_and_is_a_asks_for_it",
 		"test_an_effect_reaches_only_what_has_its_tag",
+		"test_a_mechanic_finds_its_new_table_once_its_thing_moves",
+		"test_the_kept_lineage_follows_a_new_id",
 	]
 
 func test_any_thing_goes_inside_any_thing(h: TestHelper) -> void:
@@ -168,6 +170,29 @@ func test_an_effect_reaches_only_what_has_its_tag(h: TestHelper) -> void:
 	h.assert_true(racket.effect() == null and court.effect() == null, "and not the racket nor the court, which are not")
 	racket.add(God.things.create("tag.rapida") as Thing)
 	h.assert_true(racket.effect() != null, "a racket made rapida is reached at once")
+
+# The table a mechanic plays on is kept until a Thing goes in or out of another (D16): a move finds the new one.
+func test_a_mechanic_finds_its_new_table_once_its_thing_moves(h: TestHelper) -> void:
+	var one: Table = God.things.create("quadra") as Table
+	var other: Table = God.things.create("quadra") as Table
+	var ball: Thing = God.things.create("bola") as Thing
+	var voo: Mechanic = ball.mechanics[0]
+	h.assert_true(voo.table() == null, "on no table, it plays on none")
+	one.put(ball)
+	h.assert_true(voo.table() == one, "put on one table, it plays on it")
+	other.put(ball)
+	h.assert_true(voo.table() == other, "moved to the other, it plays on the other")
+	other.remove(ball)
+	h.assert_true(voo.table() == null, "and taken out, on none again")
+
+# The lineage an instance keeps is the one of the id it has now (D16).
+func test_the_kept_lineage_follows_a_new_id(h: TestHelper) -> void:
+	var e: Event = Event.new()
+	e.thing_id = "saque"
+	e.ancestor = "event"
+	h.assert_true(e.is_a("event.saque"), "an event is what its id says")
+	e.thing_id = "ponto"
+	h.assert_true(e.is_a("event.ponto") and not e.is_a("event.saque"), "and, given a new id, what the new one says")
 
 func _write(path: String, text: String) -> void:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())

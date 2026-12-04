@@ -103,6 +103,15 @@ var _host: WeakRef = null
 # The union of the effects that reach it, and the epoch it was worked out at.
 var _union: Effect = null
 var _union_epoch: int = -1
+# Its lineage, worked out once for the id and the ancestor it has (D16): an
+# instance keeps the one it was born with, across a change of module too.
+var _lineage: Array[StringName] = []
+var _lineage_id: String = "
+"
+var _lineage_ancestor: String = "
+"
+# The name of each id asked, as `is_a` reads it (D16): a few ids, asked often.
+static var _name_keys: Dictionary = {}
 
 # --- Tools ---
 
@@ -112,6 +121,17 @@ static func name_of(id: String) -> String:
 	var key: String = String(id).strip_edges().to_lower()
 	var at: int = key.rfind(ID_DOT)
 	return key if at < 0 else key.substr(at + ID_DOT.length())
+
+## The name in an id as a StringName, `&"esquerda"`, kept once worked out:
+## what `is_a` and a lineage compare.
+static func key_of(id: String) -> StringName:
+	var known: Variant = _name_keys.get(id)
+	if known != null:
+		return known
+	var key := StringName(name_of(id))
+	if _name_keys.size() < 4096:
+		_name_keys[id] = key
+	return key
 
 ## The name of the parent an id says: `raquete` in `thing.raquete.esquerda`,
 ## `card` in `card.loot`; "" when it has no dot.
@@ -178,7 +198,7 @@ func blocked(id: String) -> bool:
 ## Whether it is `id`: `id` is in its chain, or a tag inside it is `id`, or
 ## one of its heirs (D9d). `coisa.is_a(&"metal")`.
 func is_a(id: String) -> bool:
-	var name := StringName(Thing.name_of(id))
+	var name: StringName = Thing.key_of(id)
 	if lineage().has(name):
 		return true
 	for one: Thing in inside:
@@ -189,7 +209,11 @@ func is_a(id: String) -> bool:
 ## Its name and the names it inherits, the closest first, up to the native at
 ## the root of its chain. Shared: read it, never change it.
 func lineage() -> Array[StringName]:
-	return God.things.lineage(thing_id if ancestor == "" else ancestor + ID_DOT + thing_id)
+	if _lineage_id != thing_id or _lineage_ancestor != ancestor:
+		_lineage = God.things.lineage(thing_id if ancestor == "" else ancestor + ID_DOT + thing_id)
+		_lineage_id = thing_id
+		_lineage_ancestor = ancestor
+	return _lineage
 
 ## Bilingual text resolution: `data[key]` is either a raw string or an
 ## `{ "pt": ..., "en": ... }` dict; I18n picks the active language.
