@@ -11,7 +11,6 @@
 
   { "id": "mechanic.voo", "hears": ["event.inicio", "event.rebatida", "event.ponto"], "watches": ["event.tick"] },
   { "id": "mechanic.maquina", "watches": ["event.tick", "event.posicao", "event.chegada"], "spread": 2 },
-  { "id": "mechanic.placar", "watches": ["event.ponto", "effect_over"] },
 
   { "id": "event.tick" },
   { "id": "event.inicio" },

@@ -24,6 +24,11 @@ func tests() -> Array:
 		"test_the_thing_hub_forgets_the_last_modules_types",
 		"test_the_blackboard_keeps_nothing_of_the_module",
 		"test_an_exported_game_finds_its_images_by_their_import_files",
+		"test_a_library_brings_a_module_by_its_module_folder",
+		"test_a_folder_of_addons_with_no_module_brings_none",
+		"test_a_game_module_of_the_same_id_wins_over_the_library",
+		"test_a_game_requires_a_library_module_and_takes_its_content",
+		"test_a_mod_plays_on_the_scenes_of_the_game_it_requires",
 	]
 
 # Activating a module works out the content roots of it and of the modules it
@@ -37,17 +42,18 @@ func test_the_module_manager_activates_a_module_and_the_ones_it_requires(h: Test
 	var ids: Array[String] = []
 	var roots: Array[String] = []
 	var folders: Array[String] = []
-	modules.module_changed.connect(func(id: String, content_roots: Array[String], module_root: String) -> void:
+	modules.module_changed.connect(func(id: String, content_roots: Array[String], module_roots: Array[String]) -> void:
 		ids.append(id)
 		roots.append_array(content_roots)
-		folders.append(module_root))
+		folders.append_array(module_roots))
 	h.assert_true(modules.activate("mod"), "the mod activates")
 	h.assert_eq(modules.active(), "mod", "and is the active module")
 	var native: String = ROOT + "/native"
 	h.assert_eq(ids, ["mod"] as Array[String], "said once, for the mod")
 	h.assert_eq(roots, [native + "/mod/content", native + "/base/content"] as Array[String],
 		"its content first, then the content of the base it requires")
-	h.assert_eq(folders, [native + "/mod"] as Array[String], "and its own folder")
+	h.assert_eq(folders, [native + "/mod", native + "/base"] as Array[String],
+		"and the folders of the same modules, its own first (D15)")
 	_wipe(ROOT)
 
 # A module that is not there, that requires one that is not, or that has no
@@ -104,7 +110,7 @@ func test_an_exported_game_finds_its_images_by_their_import_files(h: TestHelper)
 	_write(root + "/scene/title.tscn.remap", "[remap]
 ")
 	var paths: PathManager = PathManager.new()
-	paths.set_module_roots([root] as Array[String], ROOT + "/exported")
+	paths.set_module_roots([root] as Array[String], [ROOT + "/exported"] as Array[String])
 	h.assert_eq(paths.call("_find_content_asset_multi", "bush_dog", "png"), root + "/thing/animal/bush_dog.png", "the image by its import file, at the path ResourceLoader opens")
 	h.assert_eq(paths.call("_find_content_asset_multi", "title", "tscn"), root + "/scene/title.tscn", "a scene the export converted, by its remap")
 	h.assert_eq(paths.call("_find_content_asset_multi", "jaguar", "png"), "", "and an image that is not there, nothing")
@@ -185,6 +191,62 @@ func test_the_blackboard_keeps_nothing_of_the_module(h: TestHelper) -> void:
 		h.assert_true(not The.has_method(method), "The has no %s()" % method)
 	h.assert_true(God.rules.current().is_valid(), "the rules are God's, and the game's are valid")
 
+# A library mounted at res://addons/<lib>/ brings a module when it has
+# `module/module.json` (D4): the demo mounts the test library `tests/lib` at
+# `addons/placar`, as a game mounts the w4v3s.
+func test_a_library_brings_a_module_by_its_module_folder(h: TestHelper) -> void:
+	var modules: ModuleManager = ModuleManager.new()
+	var placar: ModuleInfo = modules.get_module("placar")
+	h.assert_true(placar != null, "the library's module is found by its id")
+	h.assert_eq(placar.native_path if placar else "", "res://addons/placar/module", "in the library's module folder")
+	h.assert_eq(modules.get_content_roots("placar"), ["res://addons/placar/module/content"] as Array[String],
+		"and its content is the module's content folder")
+
+# A folder of addons with no module folder, the D5Star itself, brings none.
+func test_a_folder_of_addons_with_no_module_brings_none(h: TestHelper) -> void:
+	_wipe(ROOT)
+	var modules: ModuleManager = _modules()
+	modules.library_root = "res://addons"
+	var ids: Array[String] = []
+	for info: ModuleInfo in modules.list_all():
+		ids.append(info.id)
+	h.assert_eq(ids, ["placar"] as Array[String], "of the two folders of addons, only the one with a module brings one")
+	h.assert_true(modules.get_module("d5star") == null, "the library itself is no module")
+
+# The game's module of the same id is the one that counts: what the author
+# wrote is law, and a game that kept a copy keeps playing it.
+func test_a_game_module_of_the_same_id_wins_over_the_library(h: TestHelper) -> void:
+	_wipe(ROOT)
+	_module("placar", [])
+	var modules: ModuleManager = _modules()
+	modules.library_root = "res://addons"
+	h.assert_eq(modules.get_module("placar").native_path, ROOT + "/native/placar", "the game's placar, not the library's")
+	var count: int = 0
+	for info: ModuleInfo in modules.list_all():
+		count += 1 if info.id == "placar" else 0
+	h.assert_eq(count, 1, "and the list has it once")
+	_wipe(ROOT)
+
+# The rally asks for the placar with `requires`, copying nothing: its content
+# comes after the rally's, and the scoreboard's mechanic is a Thing of the game.
+func test_a_game_requires_a_library_module_and_takes_its_content(h: TestHelper) -> void:
+	h.assert_true(Drive.set_module("rally"), "the rally activates")
+	var roots: Array[String] = (Drive._m(PathManager.ID) as PathManager).content_roots()
+	h.assert_eq(roots, ["res://addons/d5star/tests/game/modules/rally/content", "res://addons/placar/module/content"] as Array[String],
+		"the rally's content first, then the library's it requires")
+	h.assert_true(not God.things.data("mechanic.placar").is_empty(), "the library's mechanic is a Thing of the game")
+
+# A mod that only changes numbers plays on the screens of the game it asks
+# for (D15): a scene is looked for in the active module, then in each module
+# it requires, nearest first, then in the game.
+func test_a_mod_plays_on_the_scenes_of_the_game_it_requires(h: TestHelper) -> void:
+	h.assert_true(Drive.set_module("rally_turbo"), "the turbo activates")
+	var paths: PathManager = Drive._m(PathManager.ID) as PathManager
+	h.assert_eq(paths.scene_path("quadra", Drive.directories()), "res://addons/d5star/tests/game/modules/rally/scene/quadra/quadra.tscn",
+		"the turbo has no court of its own, and plays on the rally's")
+	h.assert_eq(paths.scene_path("nowhere", Drive.directories()), "", "and a scene no module has is none")
+	Drive.set_module("rally")
+
 # ─── Helpers ──────────────────────────────────────────────────────
 
 # A module of its own under ROOT/native: its manifest, and a content folder
@@ -203,6 +265,7 @@ func _modules() -> ModuleManager:
 	var modules: ModuleManager = ModuleManager.new()
 	modules.native_root = ROOT + "/native"
 	modules.user_root = ROOT + "/user"
+	modules.library_root = ROOT + "/libs"
 	return modules
 
 func _write(path: String, text: String) -> void:

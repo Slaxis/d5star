@@ -1,5 +1,9 @@
-# ModuleManager: discovers native and user modules, resolves content roots
-# and dependency load order, and keeps the active module. Activating one
+# ModuleManager: discovers the modules of the game, of the libraries and of
+# the user, resolves content roots and dependency load order, and keeps the
+# active module. A library mounted at `res://addons/<lib>/` brings a module
+# when it has `module/module.json` (D4): a game asks for it with `requires`,
+# copying nothing; a module of the game with the same id is the one that
+# counts, and the user's folder of that id still overrides its content. Activating one
 # works out its content roots and tells the managers that listen, through
 # `module_changed`, so no one else needs to know which managers keep
 # something of the module. (Not `changed`: every Resource has that signal.)
@@ -9,8 +13,10 @@ class_name ModuleManager
 const ID := "modules"
 
 # The active module changed: its id, the content roots of it and of the
-# modules it requires, highest priority first, and its own folder.
-signal module_changed(module_id: String, content_roots: Array[String], module_root: String)
+# modules it requires, highest priority first, and the folders of the same
+# modules in the same order, its own first (D15: a scene of a module it
+# requires is its scene too).
+signal module_changed(module_id: String, content_roots: Array[String], module_roots: Array[String])
 
 func manager_id() -> String: return ID
 
@@ -18,6 +24,10 @@ var _active: String = ""
 
 var native_root: String = "res://game/modules"
 var user_root: String = "user://modules"
+# Where the libraries are mounted, and the folder of a library that is its
+# module: `res://addons/w4v3s/module`.
+var library_root: String = "res://addons"
+var library_module: String = "module"
 var manifest_name: String = "module.json"
 var content_subdir: String = "content"
 
@@ -25,11 +35,15 @@ func configure(config: Dictionary) -> void:
 	var game_root: String = "res://" + String(config.get("game_root", "game"))
 	native_root = game_root + "/" + String(config.get("modules", "modules"))
 	user_root = String(config.get("user_modules", user_root))
+	library_root = "res://" + String(config.get("libraries", "addons"))
+	library_module = String(config.get("library_module", library_module))
 	manifest_name = String(config.get("module_manifest", manifest_name))
 	content_subdir = String(config.get("content", content_subdir))
 
 var _native: Dictionary = {}
 var _user:   Dictionary = {}
+var _library: Dictionary = {}
+var _libraries_read: bool = false
 
 func _parse_manifest(manifest_path: String, base_path: String) -> ModuleInfo:
 	var file: FileAccess = FileAccess.open(manifest_path, FileAccess.READ)
@@ -69,6 +83,28 @@ func scan_native() -> Array[ModuleInfo]:
 	_native.clear()
 	return _scan_dir(native_root, _native, false)
 
+# The modules the libraries bring: each folder of `library_root` with a
+# `library_module` folder that has a manifest; a library with none brings
+# none.
+func scan_libraries() -> Array[ModuleInfo]:
+	_library.clear()
+	_libraries_read = true
+	var results: Array[ModuleInfo] = []
+	var dir: DirAccess = DirAccess.open(library_root)
+	if dir == null:
+		return results
+	for lib: String in dir.get_directories():
+		if lib.begins_with("."):
+			continue
+		var module_path: String = library_root + "/" + lib + "/" + library_module
+		var info: ModuleInfo = _parse_manifest(module_path + "/" + manifest_name, module_path)
+		if info == null or info.id == "":
+			continue
+		results.append(info)
+		_library[info.id] = info
+	results.sort_custom(func(a: ModuleInfo, b: ModuleInfo) -> bool: return a.order < b.order)
+	return results
+
 func scan_user() -> Array[ModuleInfo]:
 	_user.clear()
 	return _scan_dir(user_root, _user, true)
@@ -76,11 +112,15 @@ func scan_user() -> Array[ModuleInfo]:
 func list_all() -> Array[ModuleInfo]:
 	if _native.is_empty():
 		scan_native()
+	if not _libraries_read:
+		scan_libraries()
 	if _user.is_empty():
 		scan_user()
 	var seen: Dictionary = {}
 	var results: Array[ModuleInfo] = []
-	for info: ModuleInfo in (_native.values() as Array):
+	for info: ModuleInfo in (_native.values() as Array) + (_library.values() as Array):
+		if seen.has(info.id):
+			continue
 		var user_override: String = user_root + "/" + info.id
 		if DirAccess.open(user_override) != null:
 			info.user_path = user_override
@@ -98,6 +138,10 @@ func get_module(id: String) -> ModuleInfo:
 		scan_native()
 	if _native.has(key):
 		return _native[key]
+	if not _libraries_read:
+		scan_libraries()
+	if _library.has(key):
+		return _library[key]
 	if _user.is_empty():
 		scan_user()
 	return _user.get(key, null)
@@ -139,13 +183,17 @@ func activate(id: String) -> bool:
 		Log.log(self, "error", "ModuleManager: cannot activate module '" + key + "' — missing or cyclic dependencies.")
 		return false
 	var content_roots: Array[String] = []
+	var module_roots: Array[String] = []
 	for i: int in range(load_order.size() - 1, -1, -1):
 		content_roots.append_array(get_content_roots(load_order[i]))
+		var module_root: String = get_module_root(load_order[i])
+		if module_root != "":
+			module_roots.append(module_root)
 	if content_roots.is_empty():
 		Log.log(self, "error", "ModuleManager: no content roots found for module: " + key)
 		return false
 	_active = key
-	module_changed.emit(key, content_roots, get_module_root(key))
+	module_changed.emit(key, content_roots, module_roots)
 	return true
 
 # The active module's id; empty before the first activation.

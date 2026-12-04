@@ -1,0 +1,3 @@
+[
+  { "id": "mechanic.placar", "watches": ["event.ponto", "effect_over"] }
+]

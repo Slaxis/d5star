@@ -167,7 +167,7 @@ func _hear_the_module(mm: ModuleManager) -> void:
 	for mgr: D5Manager in _managers.values():
 		if mgr != mm:
 			mm.module_changed.connect(mgr.on_module_changed)
-	mm.module_changed.connect(func(module_id: String, _content_roots: Array[String], _module_root: String) -> void:
+	mm.module_changed.connect(func(module_id: String, _content_roots: Array[String], _module_roots: Array[String]) -> void:
 		active_module_changed.emit(module_id))
 
 # --- Settings ---
