@@ -29,6 +29,7 @@ func tests() -> Array:
 		"test_a_listed_call_that_is_gone_leaves_the_list",
 		"test_a_thing_reads_the_catalog_god_hands_it",
 		"test_god_runs_the_validators_and_says_what_stops_the_boot",
+		"test_the_format_of_the_content_is_read_below_the_things",
 	]
 
 func test_a_name_in_a_comment_or_a_text_is_no_call(h: TestHelper) -> void:
@@ -116,6 +117,19 @@ func validate(_hub: ThingHub) -> Array[String]:
 	running.erase(stopper)
 	God.things.validate()
 	h.assert_eq(God.boot_errors(), [] as Array[String], "and without it the rally boots again")
+
+# The format of the content is the Drive's (D14d): the id that writes the chain and the merge of the layers, with the
+# operations Drive registers at boot, are Content's, below the Things; a Thing reads its id with it, and a species
+# combines over its merge.
+func test_the_format_of_the_content_is_read_below_the_things(h: TestHelper) -> void:
+	var symbols: Array[String] = Content.symbols()
+	symbols.sort()
+	h.assert_eq(symbols, ["*", "+", "-", "/"] as Array[String], "Drive registers the four operations of the library")
+	h.assert_eq([Content.name_of("thing.raquete.esquerda"), Content.parent_of("thing.raquete.esquerda")],
+		["esquerda", "raquete"], "the name of an id is its last link, and its parent the one before")
+	h.assert_eq(Thing.name_of("Thing.Raquete.Esquerda"), "esquerda", "a Thing reads its id as the Drive reads the files")
+	h.assert_eq([Content.merge(2.0, "+1"), Species.find("int").combine(2.0, "+1")], [3.0, 3.0],
+		"\"+1\" over 2 is 3, in the merge of the content and in a species' native combination")
 
 # --- helpers ---
 

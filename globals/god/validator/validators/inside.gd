@@ -78,7 +78,7 @@ func _listed(raw: Dictionary, field: String) -> Array[String]:
 # Whether a key of a map of `inside` is the symbol of an operation of lists
 # over a list, `"-"` over `["work"]`, and not a Thing.
 func _operates(key: String, value: Variant) -> bool:
-	var op: ThingOperator = Species.operator(key)
+	var op: ThingOperator = Content.operator(key)
 	return op != null and op.handles_lists() and value is Array
 
 # The fields a Thing gives one inside it, in a map of `inside`, each one that

@@ -94,7 +94,7 @@ class Change extends RefCounted:
 			out = (float(raw) + add) * mul
 		for step: Array in steps:
 			if not (counted and bool(step[2])):
-				out = Species.merge(out, step[1])
+				out = Content.merge(out, step[1])
 		return out
 
 # --- Tools ---
@@ -236,8 +236,8 @@ func reaches(thing: Thing) -> bool:
 # that sets the field.
 static func _change(written: Variant, at: Array) -> Change:
 	var change := Change.new()
-	if written is String and not String(written).begins_with(Species.ESCAPE):
-		var op: ThingOperator = Species.operator_of(String(written))
+	if written is String and not String(written).begins_with(Content.ESCAPE):
+		var op: ThingOperator = Content.operator_of(String(written))
 		if op != null:
 			var operand: String = String(written).substr(op.symbol().length()).strip_edges()
 			var counted: bool = operand.is_valid_float() and ["+", "-", "*", "/"].has(op.symbol())
@@ -251,7 +251,7 @@ static func _change(written: Variant, at: Array) -> Change:
 			change.steps = [[at, written, counted]]
 			return change
 	change.sets = true
-	change.value = Species.merge(null, written)
+	change.value = Content.merge(null, written)
 	change.set_at = at
 	return change
 

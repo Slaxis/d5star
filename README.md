@@ -350,8 +350,13 @@ e põem a deles por cima:
   primeira vez que se envia uma marca que a definição não declara, ou de outra
   espécie, o `Event.make` avisa, uma vez por evento e marca a cada módulo. Um
   evento que não declara nada não é conferido.
-- A mescla, que era do `ThingVariant`, é da `Species`: `Species.merge(base,
-  extra)`, e as operações se registram com `Species.register_operator`.
+- A mescla, que era do `ThingVariant`, é o formato do conteúdo (D14d): o
+  `Content`, embaixo de tudo, com o `Drive`, porque o `DefManager` lê as
+  camadas das coisas com ela antes de existir qualquer coisa. `Content.merge(base,
+  extra)`; as operações se registram com `Content.register_operator`, e os
+  scripts delas moram em `resources/content/operators/`. O id em cadeia é dele
+  também, `Content.name_of(id)` e `Content.parent_of(id)`, que `Thing.name_of`
+  repete. A combinação nativa de uma espécie é essa mescla.
 
 **Dentro, por id (J204).** Uma coisa põe dentro dela cada coisa uma vez, pelo
 nome: um herdeiro ou um patch que a nomeia de novo não põe outra, e `birth` e
@@ -488,28 +493,29 @@ campos de um jogo guardam ids, então o jogo diz, como dado, numa coisa do tipo
 ## ⚠️ Nomes reservados
 
 GDScript **não tem namespace**. Todo `class_name` da lib ocupa o registro
-global do projeto inteiro. Um jogo que declarar qualquer um destes 72 nomes
+global do projeto inteiro. Um jogo que declarar qualquer um destes 73 nomes
 colide com a engine:
 
 ```
 AddOperator             AncestorValidator  Asset              AssetManager
 Box                     Channel            Chroma             ClassRefValidator
-Codex                   D5                 D5Hub              D5Manager
-Def                     DefManager         Dice               Directories
-DirectoriesParser       DivideOperator     DrawValidator      Effect
-EffectValidator         Event              Flow               Game
-HookValidator           InsideValidator    JsonLoader         KindDef
-Lang                    Loader             Match              Mechanic
-MediaHub                Menu               ModuleInfo         ModuleManager
-MultiplyOperator        Overlay            Palette            Parser
-ParserManager           PathManager        Record             Refs
-RefsValidator           ResourceManager    RuleHub            RulesParser
-SaveHub                 SceneFlow          SceneLoader        ScriptBindingValidator
-ScriptLoader            SeedRng            ShaderLoader       SoundLoader
-Species                 SpeciesValidator   SubtractOperator   Tag
-TextureLoader           Thing              ThingAssembler     ThingCatalog
-ThingHub                ThingOperator      ThingType          Universe
-Validator               View               ViewHost           World
+Codex                   Content            D5                 D5Hub
+D5Manager               Def                DefManager         Dice
+Directories             DirectoriesParser  DivideOperator     DrawValidator
+Effect                  EffectValidator    Event              Flow
+Game                    HookValidator      InsideValidator    JsonLoader
+KindDef                 Lang               Loader             Match
+Mechanic                MediaHub           Menu               ModuleInfo
+ModuleManager           MultiplyOperator   Overlay            Palette
+Parser                  ParserManager      PathManager        Record
+Refs                    RefsValidator      ResourceManager    RuleHub
+RulesParser             SaveHub            SceneFlow          SceneLoader
+ScriptBindingValidator  ScriptLoader       SeedRng            ShaderLoader
+SoundLoader             Species            SpeciesValidator   SubtractOperator
+Tag                     TextureLoader      Thing              ThingAssembler
+ThingCatalog            ThingHub           ThingOperator      ThingType
+Universe                Validator          View               ViewHost
+World
 ```
 
 Três nomes já foram cedidos aos jogos de propósito, porque eram genéricos

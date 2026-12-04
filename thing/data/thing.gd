@@ -45,7 +45,10 @@ class_name Thing
 # `esquerda`, a heir of `raquete`, a heir of the native `thing`. The name is
 # unique, as a class_name is, so a Thing is found by its name or by its whole
 # id. An id with no dot is a name.
-const ID_DOT := "."
+#
+# The format is the content's (`Content`, D14d): a Thing reads its id as the
+# Drive reads the files of the modules.
+const ID_DOT := Content.ID_DOT
 
 ## The catalog of the module, which God hands at boot (D14a): what a Thing
 ## inherits, and what makes a Thing of a name. The Thing reads it, and never
@@ -125,9 +128,7 @@ static var _name_keys: Dictionary = {}
 ## The name in an id: `esquerda` in `thing.raquete.esquerda`, and the id
 ## itself when it has no dot.
 static func name_of(id: String) -> String:
-	var key: String = String(id).strip_edges().to_lower()
-	var at: int = key.rfind(ID_DOT)
-	return key if at < 0 else key.substr(at + ID_DOT.length())
+	return Content.name_of(id)
 
 ## The name in an id as a StringName, `&"esquerda"`, kept once worked out:
 ## what `is_a` and a lineage compare.
@@ -143,9 +144,7 @@ static func key_of(id: String) -> StringName:
 ## The name of the parent an id says: `raquete` in `thing.raquete.esquerda`,
 ## `card` in `card.loot`; "" when it has no dot.
 static func parent_of(id: String) -> String:
-	var key: String = String(id).strip_edges().to_lower()
-	var at: int = key.rfind(ID_DOT)
-	return "" if at < 0 else name_of(key.substr(0, at))
+	return Content.parent_of(id)
 
 ## Normalises leaf values so consumers don't have to handle case / whitespace
 ## differences on every read. Static, so ThingType and others can call it

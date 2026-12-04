@@ -21,23 +21,15 @@
 # and `max`. A script beside its JSON may override both, the hooks of a
 # species; one file of JSON is a new species.
 #
-# The merge (before D12a, ThingVariant): a dictionary over a dictionary merges
-# key by key, a list over a list joins it, and any other value stands in for the
-# inherited one, unless it is a text that opens with the symbol of an
-# operation, which works on the inherited value: "+1" over 2 is 3. A dictionary
-# of one key, the symbol of an operation that takes lists, over a list is that
-# operation: {"+": [...]}. A text that opens with "=" is the text after it,
-# verbatim: "=+10" is "+10". The operations are ThingOperators, kept by their
-# symbol: Drive registers the scripts of their folder at boot, and a mod may
-# register one of its own. A text takes the longest symbol it opens with that
-# leaves an operand after it, so a "+>" is never read as a "+".
+# The native combination is the merge of the content (`Content.merge`, D14d): a
+# dictionary over a dictionary merges key by key, a list over a list joins it,
+# and "+1" over 2 is 3. The merge and its operations are the format the Drive
+# reads the modules in, below the Things; a species builds on it.
 extends Thing
 class_name Species
 
 ## The field where a Thing declares the species of its fields.
 const KEY := "species"
-## The text that writes the rest verbatim.
-const ESCAPE := "="
 ## The words of `type`, each a species of its own when a declaration names it.
 const TYPES: Array[String] = ["any", "int", "float", "text", "bool", "list", "map", "thing", "ref"]
 ## The hooks of a species, which its script may override.
@@ -58,7 +50,6 @@ var _has_max: bool = false
 var _min: float = 0.0
 var _max: float = 0.0
 
-static var _operators: Dictionary = {}  # symbol -> ThingOperator
 static var _known: Dictionary = {}      # name -> Species
 
 # --- Hooks: a species' script may override these ---
@@ -66,7 +57,7 @@ static var _known: Dictionary = {}      # name -> Species
 ## `written`, a heir's value or an effect's, over `base`, the inherited one or
 ## the raw one: the merge, unless the species says otherwise.
 func combine(base: Variant, written: Variant) -> Variant:
-	return Species.merge(base, written)
+	return Content.merge(base, written)
 
 ## What a field of this species reads: its type, and a number between `min`
 ## and `max`. A value of another kind stays as it is.
@@ -158,71 +149,14 @@ static func forget() -> void:
 ## it declares combines by its species, the heir's declarations over the
 ## ancestor's; every other by the merge.
 static func merge_fields(base: Dictionary, extra: Dictionary) -> Dictionary:
-	var declared: Variant = merge(base.get(KEY), extra.get(KEY))
+	var declared: Variant = Content.merge(base.get(KEY), extra.get(KEY))
 	var out: Dictionary = base.duplicate(true)
 	for key: Variant in extra:
 		var kind: Species = null
 		if declared is Dictionary and (declared as Dictionary).has(key):
 			kind = find(String((declared as Dictionary)[key]))
-		out[key] = kind.combine(out.get(key), extra[key]) if kind != null else merge(out.get(key), extra[key])
+		out[key] = kind.combine(out.get(key), extra[key]) if kind != null else Content.merge(out.get(key), extra[key])
 	return out
-
-# The operation joins the merge, or takes the place of the one with its symbol.
-static func register_operator(op: ThingOperator) -> void:
-	if op == null or op.symbol() == "":
-		return
-	_operators[op.symbol()] = op
-
-# The operation leaves the merge, and its symbol is text again.
-static func unregister_operator(symbol: String) -> void:
-	_operators.erase(symbol)
-
-# The operation of a symbol, or null.
-static func operator(symbol: String) -> ThingOperator:
-	return _operators.get(symbol, null)
-
-# The symbols of the operations, in the order they were registered.
-static func symbols() -> Array[String]:
-	var out: Array[String] = []
-	for symbol: String in _operators.keys():
-		out.append(symbol)
-	return out
-
-# The data given over the data inherited.
-static func merge(base: Variant, extra: Variant) -> Variant:
-	if extra == null:
-		return base
-	if extra is Dictionary:
-		var list_op: ThingOperator = _list_operator(extra as Dictionary)
-		if list_op != null:
-			var items: Array = (extra as Dictionary).get(list_op.symbol(), []) as Array
-			return list_op.join(base as Array if base is Array else [], items)
-		if base is Dictionary:
-			return _merge_dict(base as Dictionary, extra as Dictionary)
-		return (extra as Dictionary).duplicate(true)
-	if extra is Array:
-		if base is Array:
-			return _join(base as Array, extra as Array)
-		return (extra as Array).duplicate(true)
-	if extra is String:
-		var text: String = extra as String
-		if text.begins_with(ESCAPE):
-			return text.substr(ESCAPE.length())
-		var op: ThingOperator = operator_of(text)
-		if op != null:
-			return op.apply(base, text.substr(op.symbol().length()))
-	return extra
-
-# The operation a text opens with: of the symbols it opens with that leave an
-# operand after them, the longest. Null if there is none.
-static func operator_of(text: String) -> ThingOperator:
-	var best: String = ""
-	for symbol: String in _operators.keys():
-		if symbol.length() > best.length() and text.length() > symbol.length() and text.begins_with(symbol):
-			best = symbol
-	if best == "":
-		return null
-	return _operators[best]
 
 # --- Library ---
 
@@ -235,28 +169,3 @@ func _read() -> void:
 	_min = float(data["min"]) if _has_min else 0.0
 	_max = float(data["max"]) if _has_max else 0.0
 	_bounded = _has_min or _has_max
-
-# A dictionary of one key, the symbol of an operation that takes lists, over
-# a list: {"+": [...]}. Null for any other dictionary.
-static func _list_operator(extra: Dictionary) -> ThingOperator:
-	if extra.size() != 1:
-		return null
-	var key: String = String(extra.keys()[0])
-	if not extra.get(key, null) is Array:
-		return null
-	var op: ThingOperator = operator(key)
-	if op == null or not op.handles_lists():
-		return null
-	return op
-
-static func _merge_dict(base: Dictionary, extra: Dictionary) -> Dictionary:
-	var merged: Dictionary = base.duplicate(true)
-	for key: Variant in extra.keys():
-		merged[key] = merge(merged.get(key, null), extra[key])
-	return merged
-
-static func _join(base: Array, items: Array) -> Array:
-	var joined: Array = []
-	joined.append_array(base)
-	joined.append_array(items)
-	return joined

@@ -15,7 +15,7 @@ var game_root: String = RES_ROOT + "game"
 var parsers_subpath: String = "globals/drive/parser/parsers"
 var loaders_subpath: String = "globals/drive/loader/loaders"
 var validators_subpath: String = "globals/god/validator/validators"
-var operators_subpath: String = "thing/data/operators"
+var operators_subpath: String = "resources/content/operators"
 # The native Things, the roots every Thing descends from, each by its id
 # with the path of its script: the library's in engine.json, a composite's
 # or the game's in d5star.json (J188). A path is under the library unless it

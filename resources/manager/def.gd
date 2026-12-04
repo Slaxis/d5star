@@ -226,7 +226,7 @@ func thing(thing_id: String) -> Dictionary:
 		return {}
 	var out: Dictionary = written[0]
 	for i: int in range(1, written.size()):
-		out = Species.merge(out, written[i]) as Dictionary
+		out = Content.merge(out, written[i]) as Dictionary
 	return out
 
 # The layers of that Thing, each as it was written, the lowest priority first
@@ -235,7 +235,7 @@ func thing(thing_id: String) -> Dictionary:
 func layers(thing_id: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var key: String = _key(thing_id)
-	var written: Variant = _things.get(Thing.name_of(key), null)
+	var written: Variant = _things.get(Content.name_of(key), null)
 	if not written is Array:
 		return out
 	var ancestor: String = ""
@@ -244,7 +244,7 @@ func layers(thing_id: String) -> Array[Dictionary]:
 		if named != "":
 			ancestor = named
 		out.append(layer.duplicate(true))
-	var parent: String = Thing.parent_of(key)
+	var parent: String = Content.parent_of(key)
 	if parent != "" and ancestor != "" and ancestor != parent:
 		out.clear()
 	return out
@@ -321,7 +321,7 @@ func _take(raw: Dictionary, path: String, fallback_id: String, found: Array[Dict
 		if raw.has(key):
 			_error(path, "'%s' writes '%s': %s" % [written, key, GONE[key]])
 			return
-	if written.contains(Thing.ID_DOT) and not _split_id(entry, written):
+	if written.contains(Content.ID_DOT) and not _split_id(entry, written):
 		return
 	found.append(entry)
 
@@ -329,7 +329,7 @@ func _take(raw: Dictionary, path: String, fallback_id: String, found: Array[Dict
 # entry takes its name, its parent, the word before it, and the chain. False,
 # after saying why, when the id is not so.
 func _split_id(entry: Dictionary, written: String) -> bool:
-	var chain: PackedStringArray = written.split(Thing.ID_DOT)
+	var chain: PackedStringArray = written.split(Content.ID_DOT)
 	if chain.has(""):
 		_error(entry["path"], "'%s' is no id: an id is <def>.<...>.<name>, with no empty word" % written)
 		return false
@@ -359,7 +359,7 @@ func _whole_chain(entry: Dictionary, by_id: Dictionary) -> bool:
 	var expected: PackedStringArray = (above.get("chain", PackedStringArray([parent])) as PackedStringArray).duplicate()
 	expected.append(String(entry["name"]))
 	if expected != chain:
-		_error(entry["path"], "'%s' is not the whole chain: write '%s'" % [label, Thing.ID_DOT.join(expected)])
+		_error(entry["path"], "'%s' is not the whole chain: write '%s'" % [label, Content.ID_DOT.join(expected)])
 		return false
 	return true
 
@@ -615,10 +615,10 @@ func _data_of(thing_of: Dictionary, index: Dictionary, chain: Array) -> Variant:
 		else:
 			var inherited: Variant = _data_of(base, index, chain + [own_name])
 			if inherited != null:
-				data = Species.merge(inherited, _own(layers_of[0]))
+				data = Content.merge(inherited, _own(layers_of[0]))
 	if data != null:
 		for i: int in range(1, layers_of.size()):
-			data = Species.merge(data, _own(layers_of[i]))
+			data = Content.merge(data, _own(layers_of[i]))
 	thing_of["data"] = data
 	return data
 
