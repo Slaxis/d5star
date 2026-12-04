@@ -71,10 +71,6 @@ static func make(id: String, marks: Dictionary = {}, from: Thing = null, about: 
 func hold() -> void:
 	held = true
 
-## Whether it is the event `id` or one of its heirs.
-func is_a(id: String) -> bool:
-	return lineage().has(StringName(Thing.name_of(id)))
-
 ## Its name and the names it inherits, the closest first, up to `event`; only
 ## its name when it is no event of the content, as the facts of before. Shared:
 ## read it, never change it.

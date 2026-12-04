@@ -195,6 +195,15 @@ coisa dentro dela, ou dentro de outra (`put(coisa, dentro_de)`), e os dados
 também. Uma mecânica lê os efeitos do host pelo nome dela, nunca como campos
 seus: o efeito não sobe da mecânica para o host.
 
+**As tags** (D9d). Uma tag é uma coisa dentro de outra, da nativa `tag`, sem
+gancho e sem dado: `{ "id": "tag.rapida" }` e a bola com
+`"inside": ["mechanic.voo", "tag.rapida"]`. `coisa.is_a(&"rapida")` pergunta
+o que a coisa é, pela cadeia dela ou por uma tag dentro dela, ou herdeira de
+uma. Um efeito com `"reaches": ["rapida"]` alcança só as coisas que são uma
+delas; sem `reaches`, alcança todas. A tag entra e sai como qualquer coisa,
+`add` e `remove`, e não há o atalho `"tags"`. (`is` é palavra reservada do
+GDScript; por isso `is_a`, o nome que o `Event` já usava.)
+
 **O canal** (D5 a D7). Toda conversa passa por um `Channel`, pedido pelo
 nome: `Channel.of("nome")` devolve o canal e o cria na primeira vez, e
 `Channel.close("nome")` o fecha, tirando as orelhas e o nome do catálogo. O
@@ -364,17 +373,18 @@ D5                      D5Hub              D5Manager          Def
 DefManager              Dice               Directories        DirectoriesParser
 DivideOperator          DrawValidator      Effect             EffectValidator
 Event                   Flow               Game               HookValidator
-JsonLoader              KindDef            Loader             Mechanic
-MediaHub                Menu               ModuleInfo         ModuleManager
-MultiplyOperator        Overlay            Palette            Parser
-ParserManager           InsideValidator    PathManager        Record
+InsideValidator         JsonLoader         KindDef            Loader
+Mechanic                MediaHub           Menu               ModuleInfo
+ModuleManager           MultiplyOperator   Overlay            Palette
+Parser                  ParserManager      PathManager        Record
 Refs                    RefsValidator      ResourceManager    RuleHub
 RulesParser             SaveHub            SceneFlow          SceneLoader
 ScriptBindingValidator  ScriptLoader       SeedRng            ShaderLoader
-SoundLoader             SubtractOperator   Table              TextureLoader
-Thing                   ThingAssembler     ThingCatalog       ThingHub
-ThingOperator           ThingType          ThingVariant       Validator
-ValidatorManager        View               ViewHost           World
+SoundLoader             SubtractOperator   Table              Tag
+TextureLoader           Thing              ThingAssembler     ThingCatalog
+ThingHub                ThingOperator      ThingType          ThingVariant
+Validator               ValidatorManager   View               ViewHost
+World
 ```
 
 Três nomes já foram cedidos aos jogos de propósito, porque eram genéricos

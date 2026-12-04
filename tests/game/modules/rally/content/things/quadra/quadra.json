@@ -3,7 +3,8 @@
     "inside": ["mechanic.placar"] },
   { "id": "dice.rally", "count": 2 },
 
-  { "id": "thing.bola", "x": 40, "y": 20, "vx": 1, "vy": 0, "speed": 2, "inside": ["mechanic.voo"] },
+  { "id": "thing.bola", "x": 40, "y": 20, "vx": 1, "vy": 0, "speed": 2, "inside": ["mechanic.voo", "tag.rapida"] },
+  { "id": "tag.rapida" },
   { "id": "thing.raquete", "abstract": true, "y": 20, "size": 8, "pace": 1, "skill": 4,
     "inside": ["mechanic.maquina"] },
   { "id": "thing.raquete.esquerda", "side": "esquerda", "x": 2 },
@@ -18,7 +19,7 @@
   { "id": "event.chegada" },
   { "id": "event.rebatida" },
   { "id": "event.ponto", "effect": "effect.embalo" },
-  { "id": "effect.embalo", "turns": 90, "mods": { "speed": "+1" }, "stack": "renew" },
+  { "id": "effect.embalo", "turns": 90, "reaches": ["rapida"], "mods": { "speed": "+1" }, "stack": "renew" },
 
   { "id": "event.saque", "abstract": true },
   { "id": "event.saque.reto", "vy": 0, "weight": 2 },

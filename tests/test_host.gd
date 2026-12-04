@@ -2,7 +2,8 @@
 # `thing.host` is its host and `host.inside` holds it; one relation in the place of `big_thing` and `above`. A
 # mechanic inside a Thing plugs into it; an effect on a host reaches every Thing inside it, at any depth; the host
 # owns what is inside it, and a Thing points to its host weakly. In the JSON, what goes inside a Thing is one
-# list, `"inside": [...]` (D9c), a mechanic or any Thing, with the fields the Thing gives each.
+# list, `"inside": [...]` (D9c), a mechanic or any Thing, with the fields the Thing gives each. A tag is a Thing
+# inside another (D9d): `is_a` asks, and an effect reaches only what is one of its `reaches`.
 #
 # They run on the rally's Things, which the runner activates, and on a mod of the user's that the test writes.
 extends RefCounted
@@ -22,6 +23,8 @@ func tests() -> Array:
 		"test_the_host_owns_what_is_inside_and_is_pointed_to_weakly",
 		"test_the_table_puts_a_thing_inside_it_or_inside_another",
 		"test_inside_puts_any_thing_inside_a_thing_when_it_is_made",
+		"test_a_tag_is_a_thing_inside_and_is_a_asks_for_it",
+		"test_an_effect_reaches_only_what_has_its_tag",
 	]
 
 func test_any_thing_goes_inside_any_thing(h: TestHelper) -> void:
@@ -137,6 +140,34 @@ func test_inside_puts_any_thing_inside_a_thing_when_it_is_made(h: TestHelper) ->
 	modules.scan_user()
 	h.assert_true(Drive.set_module("rally"), "the rally is back")
 	_wipe(ROOT)
+
+func test_a_tag_is_a_thing_inside_and_is_a_asks_for_it(h: TestHelper) -> void:
+	var ball: Thing = God.things.create("bola") as Thing
+	var racket: Thing = God.things.create("esquerda") as Thing
+	var tag: Thing = null
+	for one: Thing in ball.inside:
+		if one is Tag:
+			tag = one
+	h.assert_true(tag != null and tag.thing_id == "rapida", "the ball's JSON puts the tag rapida inside it")
+	h.assert_true(ball.is_a(&"rapida") and not racket.is_a(&"rapida"), "the ball is rapida, the racket is not")
+	h.assert_true(ball.is_a(&"bola") and ball.is_a(&"thing") and racket.is_a(&"raquete"), "and each is its chain too")
+	h.assert_true(not ball.mechanics.has(tag), "a tag is no mechanic: it plugs into nothing")
+	ball.remove(tag)
+	h.assert_true(not ball.is_a(&"rapida"), "taken out, the ball is no longer rapida")
+	racket.add(tag)
+	h.assert_true(racket.is_a(&"rapida"), "and the racket that takes it in is")
+
+func test_an_effect_reaches_only_what_has_its_tag(h: TestHelper) -> void:
+	var court: Thing = God.things.create("quadra") as Thing
+	var racket: Thing = God.things.create("esquerda") as Thing
+	var ball: Thing = God.things.create("bola") as Thing
+	court.add(racket)
+	court.add(ball)
+	court.add(God.things.create("effect.embalo") as Thing)
+	h.assert_true(ball.effect() != null, "the rush on the court reaches the ball, which is rapida")
+	h.assert_true(racket.effect() == null and court.effect() == null, "and not the racket nor the court, which are not")
+	racket.add(God.things.create("tag.rapida") as Thing)
+	h.assert_true(racket.effect() != null, "a racket made rapida is reached at once")
 
 func _write(path: String, text: String) -> void:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())

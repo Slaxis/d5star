@@ -146,7 +146,8 @@ func attr(key: String, default_value: Variant = null) -> Variant:
 	return attribute(key, default_value)
 
 ## The union of the effects that reach it (`Effect.union`): those inside it
-## and inside each of its hosts, up the chain; null when none does. Worked out again only
+## and inside each of its hosts, up the chain, each that reaches what it is
+## (`Effect.reaches`); null when none does. Worked out again only
 ## when an effect comes or goes, or a Thing moves under another.
 func effect() -> Effect:
 	if _union_epoch == Effect.epoch:
@@ -157,7 +158,7 @@ func effect() -> Effect:
 	while at != null and not seen.has(at):
 		seen.append(at)
 		for mechanic: Mechanic in at.mechanics:
-			if mechanic is Effect:
+			if mechanic is Effect and (mechanic as Effect).reaches(self):
 				reaching.append(mechanic as Effect)
 		# A mechanic reads its host's effects by name (`Mechanic.attribute`), not
 		# as its own fields: the chain stops at it.
@@ -173,6 +174,17 @@ func effect() -> Effect:
 func blocked(id: String) -> bool:
 	var union: Effect = effect()
 	return union != null and union.blocks_one_of(God.things.lineage(id))
+
+## Whether it is `id`: `id` is in its chain, or a tag inside it is `id`, or
+## one of its heirs (D9d). `coisa.is_a(&"metal")`.
+func is_a(id: String) -> bool:
+	var name := StringName(Thing.name_of(id))
+	if lineage().has(name):
+		return true
+	for one: Thing in inside:
+		if one is Tag and one.lineage().has(name):
+			return true
+	return false
 
 ## Its name and the names it inherits, the closest first, up to the native at
 ## the root of its chain. Shared: read it, never change it.
