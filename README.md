@@ -320,6 +320,17 @@ e põem a deles por cima:
   continuam em `data`, e `attr()` devolve o valor já assentado.
   `coisa.species_of("speed")` diz a espécie de um campo; `Species.keep(nome,
   espécie)` entrega uma espécie de um mod ou de um teste.
+- **As espécies comuns** (D13b, "Stat (um Variable) Box (Um variable com
+  min, max, atual e função pra encher e esvaziar)") vêm do módulo da lib, e um
+  jogo as nomeia sem escrever nenhuma. O `stat` é um número de uma coisa, um
+  `int` de 0 para cima (a AGI de 10), e uma espécie do jogo herda dele:
+  `{ "id": "species.stat.rapidez", "max": 12 }`. O `box` é uma reserva,
+  `{ "now": 3, "max": 5 }`: o `now` fica sempre entre o `min` (0 quando não
+  diz) e o `max` (sem `max`, sem teto). Um número ou uma operação escrita sobre
+  um box vai para o `now`, então um efeito de `"mods": { "vida": "+2" }` o
+  enche e `"-1"` o esvazia; um mapa de um herdeiro mescla, e `{ "max": "+2" }`
+  o aumenta. Uma coisa enche ou esvazia um box seu com `Box.fill(coisa,
+  campo, n)` e `Box.empty(coisa, campo, n)`, que dizem quanto entrou ou saiu.
 - O `SpeciesValidator` avisa no boot de um campo declarado de uma espécie
   que não existe, de um valor de outro tipo (`"peso": "dez"` num `int`), e de
   uma espécie de um tipo que não é nenhuma das palavras.
@@ -465,28 +476,28 @@ campos de um jogo guardam ids, então o jogo diz, como dado, numa coisa do tipo
 ## ⚠️ Nomes reservados
 
 GDScript **não tem namespace**. Todo `class_name` da lib ocupa o registro
-global do projeto inteiro. Um jogo que declarar qualquer um destes 71 nomes
+global do projeto inteiro. Um jogo que declarar qualquer um destes 72 nomes
 colide com a engine:
 
 ```
 AddOperator             AncestorValidator  Asset              AssetManager
-Channel                 Chroma             ClassRefValidator  Codex
-D5                      D5Hub              D5Manager          Def
-DefManager              Dice               Directories        DirectoriesParser
-DivideOperator          DrawValidator      Effect             EffectValidator
-Event                   Flow               Game               HookValidator
-InsideValidator         JsonLoader         KindDef            Loader
-Match                   Mechanic           MediaHub           Menu
-ModuleInfo              ModuleManager      MultiplyOperator   Overlay
-Palette                 Parser             ParserManager      PathManager
-Record                  Refs               RefsValidator      ResourceManager
-RuleHub                 RulesParser        SaveHub            SceneFlow
-SceneLoader             ScriptBindingValidatorScriptLoader       SeedRng
-ShaderLoader            SoundLoader        Species            SpeciesValidator
-SubtractOperator        Tag                TextureLoader      Thing
-ThingAssembler          ThingCatalog       ThingHub           ThingOperator
-ThingType               Universe           Validator          ValidatorManager
-View                    ViewHost           World
+Box                     Channel            Chroma             ClassRefValidator
+Codex                   D5                 D5Hub              D5Manager
+Def                     DefManager         Dice               Directories
+DirectoriesParser       DivideOperator     DrawValidator      Effect
+EffectValidator         Event              Flow               Game
+HookValidator           InsideValidator    JsonLoader         KindDef
+Loader                  Match              Mechanic           MediaHub
+Menu                    ModuleInfo         ModuleManager      MultiplyOperator
+Overlay                 Palette            Parser             ParserManager
+PathManager             Record             Refs               RefsValidator
+ResourceManager         RuleHub            RulesParser        SaveHub
+SceneFlow               SceneLoader        ScriptBindingValidator ScriptLoader
+SeedRng                 ShaderLoader       SoundLoader        Species
+SpeciesValidator        SubtractOperator   Tag                TextureLoader
+Thing                   ThingAssembler     ThingCatalog       ThingHub
+ThingOperator           ThingType          Universe           Validator
+ValidatorManager        View               ViewHost           World
 ```
 
 Três nomes já foram cedidos aos jogos de propósito, porque eram genéricos

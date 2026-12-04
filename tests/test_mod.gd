@@ -77,11 +77,12 @@ func test_a_user_mod_changes_a_number_takes_a_mechanic_and_adds_a_thing(h: TestH
 	h.assert_true(not God.things.family("event.saque").has(&"lob") and not Drive.script_by_id("placar").resource_path.begins_with(ROOT),
 		"and nothing of the mod left")
 
+# What the placar counted, the mod's when it brings one: the rackets' boxes count one a point (D13b).
 func _play(match_seed: int) -> Dictionary:
 	var game: RefCounted = (load(PARTIDA) as Script).new()
 	game.start(match_seed)
 	game.play(600)
-	return game.score()
+	return (game.court as Thing).data["placar"]
 
 func _write(path: String, text: String) -> void:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())

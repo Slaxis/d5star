@@ -1,7 +1,8 @@
 # The racket the machine plays: it follows the ball by `pace` a tick once the ball comes its way, in its half of the
 # court, and when the ball arrives on its side it returns it if the ball is within its `size`; a little past that, it throws the match's dice, its `skill` against
 # how far it is, and a miss is the point of the other side. Every return throws the dice too: where the ball hits
-# the racket bends its flight, and each star or zero of the throw bends it further, up or down.
+# the racket bends its flight, and each star or zero of the throw bends it further, up or down. A point missed by the
+# other side goes in its box of points, `pontos` (D13b).
 extends Mechanic
 
 var _ball_y: int = -1
@@ -18,6 +19,8 @@ func _on_received(e: Event) -> void:
 		_follow(racket)
 	elif e.is_a("event.chegada") and String(e.data.get("lado", "")) == String(racket.attr("side")):
 		_meet(racket, e.data["bola"] as Thing, int(e.data["y"]))
+	elif e.is_a("event.ponto") and String(e.data.get("lado", "")) != String(racket.attr("side")):
+		Box.fill(racket, "pontos", 1)
 
 func _follow(racket: Thing) -> void:
 	if _ball_y < 0:

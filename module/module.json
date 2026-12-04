@@ -2,8 +2,8 @@
   "id": "d5star",
   "name": { "pt": "D5Star", "en": "D5Star" },
   "description": {
-    "pt": "As Things comuns da própria lib (D13a): o dado e a partida. Todo módulo o carrega sem pedir, abaixo de tudo o que pede.",
-    "en": "The library's own common Things (D13a): the die and the match. Every module loads it without asking, below everything it asks for."
+    "pt": "As Things comuns da própria lib (D13a, D13b): o dado, a partida, o stat e o box. Todo módulo o carrega sem pedir, abaixo de tudo o que pede.",
+    "en": "The library's own common Things (D13a, D13b): the die, the match, the stat and the box. Every module loads it without asking, below everything it asks for."
   },
   "order": 1000
 }

@@ -23,7 +23,9 @@ func play(turns: int) -> void:
 	for _turn: int in turns:
 		court.play_turn()
 
+# The points of each side, in the box of its racket (D13b), and the rushes that ran out, by the placar.
 func score() -> Dictionary:
-	var by_side: Dictionary = court.data["placar"]
-	return { "esquerda": int(by_side["esquerda"]), "direita": int(by_side["direita"]),
-		"embalos": int(court.data["embalos"]) }
+	var out: Dictionary = { "embalos": int(court.data["embalos"]) }
+	for racket: Thing in rackets:
+		out[String(racket.attr("side"))] = int((racket.attr("pontos") as Dictionary)[Box.NOW])
+	return out
