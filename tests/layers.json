@@ -65,6 +65,7 @@
       "ThingHub"
     ],
     "globals/drive/validator/validators/ancestor.gd": [
+      "Thing",
       "ThingHub"
     ],
     "globals/drive/validator/validators/class_ref.gd": [
