@@ -8,7 +8,7 @@ extends RefCounted
 const TestHelper := preload("res://addons/d5star/tests/helper.gd")
 const ROOT: String = "user://test_mod"
 const MOD: String = "rally_lento"
-const PARTIDA: String = "res://addons/d5star/tests/game/scene/quadra/partida.gd"
+const PARTIDA: String = "res://addons/d5star/tests/game/modules/rally/scene/quadra/partida.gd"
 
 func tests() -> Array:
 	return [

@@ -1,0 +1,9 @@
+{
+  "id": "placar",
+  "name": { "pt": "Placar", "en": "Scoreboard" },
+  "description": {
+    "pt": "O módulo de uma lib de teste (D4): o placar do rally, que o rally pede com \"requires\". A demo monta esta pasta em addons/placar.",
+    "en": "The module of a test library (D4): the rally's scoreboard, which the rally asks for with \"requires\". The demo mounts this folder at addons/placar."
+  },
+  "order": 0
+}

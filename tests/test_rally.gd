@@ -8,7 +8,7 @@ const MODULES: Array[String] = ["rally", "rally_turbo"]
 const SEEDS: Array[int] = [1, 2, 3]
 const TURNS: int = 600
 const KEPT: String = "res://addons/d5star/tests/match.json"
-const PARTIDA: String = "res://addons/d5star/tests/game/scene/quadra/partida.gd"
+const PARTIDA: String = "res://addons/d5star/tests/game/modules/rally/scene/quadra/partida.gd"
 
 func tests() -> Array:
 	return [

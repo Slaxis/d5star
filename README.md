@@ -76,6 +76,8 @@ default, então um projeto novo boota sem criar o arquivo.
   "modules": "modules",
   "defs": "defs",
   "user_modules": "user://modules",
+  "libraries": "addons",
+  "library_module": "module",
   "module_manifest": "module.json",
   "content": "content",
   "system": "system",
@@ -133,6 +135,21 @@ godot --path . -- module=scrap_tribes
 
 Um id que não existe para o boot numa tela de erro, com a lista dos módulos.
 `Game.pick_module(modules, args)` faz a escolha, sem cena, para os testes.
+
+**O módulo que uma lib traz** (D4). Uma lib montada em `res://addons/<lib>/`
+que tem `module/module.json` traz um módulo, e o jogo o pede com
+`"requires": ["<id>"]`, sem copiar nada: a w4v3s traz o `w4v3s` em
+`addons/w4v3s/module/`. Os módulos vêm de três lugares, nesta ordem: o
+`game/modules/` do jogo, as libs e o `user://modules/`. Um módulo do jogo com o
+mesmo id de um de lib é o que vale, sem aviso; a pasta `user://modules/<id>`
+continua sobrepondo o conteúdo dos dois. `libraries` e `library_module` no
+`d5star.json` mudam onde as libs ficam e o nome da pasta do módulo.
+
+**A cena de um módulo pedido** (D15). Uma cena é procurada no módulo ativo,
+depois em cada módulo que ele pede, do mais perto ao mais longe, e por fim no
+`scene/` do jogo: um mod que só muda números joga nas telas do jogo que pede.
+O `module_changed` do `ModuleManager` diz as pastas de todos esses módulos, a
+do ativo primeiro.
 
 ---
 
@@ -382,8 +399,9 @@ python tools/host.py --run res://addons/d5star/tests/bench.tscn       # o tempo 
   saque sai de um sorteio pela família `event.saque`.
 - O mod `rally_turbo` pede o `rally` e muda os números dele por mescla (`"speed": "+1"`, `"size": "-2"`), e traz um
   saque a mais, que entra no sorteio só por existir.
-- A cena da quadra fica no nível do jogo, `tests/game/scene/quadra/`, porque a lib só acha uma cena no módulo ativo
-  ou no jogo, não num módulo que o ativo pede.
+- A cena da quadra fica no módulo `rally`, em `scene/quadra/`, e o `rally_turbo` joga nela sem ter uma (D15).
+- O placar vem de uma lib de teste (D4): `tests/lib/` traz o módulo `placar`, a demo a monta em `addons/placar`
+  com uma segunda junção, e o `rally` a pede com `"requires": ["placar"]`.
 - As suítes (T16) vieram do Scrap Tribes e rodam no `tests/run.tscn`: `test_rally` (cada módulo boota como um
   jogo, a mesma semente dá o mesmo placar), `test_modules`, `test_merge`, `test_defs` (só o que a 0.18.0
   mantém), `test_mod` (o `rally_turbo` e um mod de usuário escrito em `user://`) e `test_layers` (T17).

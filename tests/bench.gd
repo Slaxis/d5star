@@ -13,7 +13,7 @@ const TURNS: int = 20000
 const RUNS: int = 5
 const LIMIT: float = 1.25
 const KEPT: String = "res://addons/d5star/tests/bench.json"
-const PARTIDA: String = "res://addons/d5star/tests/game/scene/quadra/partida.gd"
+const PARTIDA: String = "res://addons/d5star/tests/game/modules/rally/scene/quadra/partida.gd"
 
 func _ready() -> void:
 	if not Drive.set_module(MODULE):
