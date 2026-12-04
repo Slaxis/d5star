@@ -26,6 +26,7 @@ var _families: Dictionary = {}
 
 func _init() -> void:
 	_catalog = ThingCatalog.new()
+	_catalog.namer = _name
 
 # R4 — wipe types/prototypes/indices on module switch so entities
 # from one module don't leak into the next. Then run the cross-ref
@@ -46,8 +47,22 @@ func _run_validation() -> void:
 
 # --- Lifecycle ---
 
+# The Things God made of each name, for their proper names (D6).
+var _born: Dictionary = {}
+
 func create(type_id: String) -> RefCounted:
 	return _catalog.create(type_id)
+
+# Names each Thing the catalog makes, before its mechanics plug in (D6, "god
+# cria e nomeia concatenando"): its name and the count of the Things of that
+# name God made, `scrapper#12`; its mechanics are made, and named, the same
+# way. The count runs for the life of the game, so no two living Things share
+# a name.
+func _name(thing: Thing) -> void:
+	var key: String = thing.thing_id if thing.thing_id != "" else "thing"
+	var count: int = int(_born.get(key, 0)) + 1
+	_born[key] = count
+	thing.proper_name = StringName("%s#%d" % [key, count])
 
 func build_instance(thing_id: String, script_id: String, payload: Dictionary, parts: Array[String]) -> RefCounted:
 	return _catalog.build_instance(thing_id, script_id, payload, parts)

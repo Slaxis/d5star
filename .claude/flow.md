@@ -20,7 +20,7 @@ cites its id, and the author's hand test of `dev` is the gate. The history the g
 
 | Path | What |
 |---|---|
-| `plugin.cfg`, `plugin/` | the EditorPlugin: it registers the 7 autoloads; `plugin.cfg` holds the version |
+| `plugin.cfg`, `plugin/` | the EditorPlugin: it registers the 6 autoloads; `plugin.cfg` holds the version |
 | `engine.json` | the lib's own layout: parsers, loaders, validators, operators, the natives |
 | `globals/` | the autoloads (`Air`, `Log`, `Drive`, `God`, `The`, `I18n`, `Radio`) and what they own |
 | `thing/` | Thing, Mechanic, Event, Effect, Dice, Table; the operators of the merge |

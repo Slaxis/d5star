@@ -31,11 +31,11 @@ git submodule update --init --recursive
 ```
 
 Abra o projeto no Godot e habilite **D5Star** em `Project Settings > Plugins`.
-O plugin, em `plugin/`, registra os sete autoloads na ordem correta — o jogo nunca escreve
+O plugin, em `plugin/`, registra os seis autoloads na ordem correta — o jogo nunca escreve
 essas linhas no `project.godot` à mão:
 
 ```
-Air · Log · Drive · God · The · I18n · Radio
+Log · Drive · God · The · I18n · Radio
 ```
 
 Depois de habilitado uma vez, as entradas ficam gravadas no `project.godot`;
@@ -180,8 +180,31 @@ diz quando ela ouve: `priority` (menor primeiro), `hears` (os fatos sobre a
 coisa dela, antes do espaço, quando pode mudar `e.data` ou `e.hold()`) e
 `watches` (os fatos do espaço, depois). A coisa tem dois verbos:
 `think(id, marcas)`, só para as mecânicas dela, e `manifest(id, marcas,
-sobre)`, um fato no espaço dela, o canal, ou o `Air` sem canal. O fato é um
-`Event`, uma coisa. O `HookValidator` avisa no boot de um `_on_*` que não é
+sobre)`, um fato no espaço dela, o canal público do grupo, ou o `air` quando
+ela não está em grupo nenhum. O fato é um `Event`, uma coisa.
+
+**O canal** (D5 a D7). Toda conversa passa por um `Channel`, pedido pelo
+nome: `Channel.of("nome")` devolve o canal e o cria na primeira vez, e
+`Channel.close("nome")` o fecha, tirando as orelhas e o nome do catálogo. O
+catálogo é da própria classe, sem autoload. Uma orelha, `subscribe(id,
+callback, prioridade)`, ouve o id e os herdeiros dele, da prioridade menor
+para a maior, e `e.hold()` para os de depois.
+
+- **O nome próprio** (D6). O `God` dá a cada coisa que monta, e a cada
+  mecânica dela, o nome dela mais a conta das que já fez com esse nome:
+  `bola#3`, `voo#7`. O nome não muda enquanto ela vive, e é o canal dela: o
+  `think` vai em `Channel.of(coisa.proper_name)`, onde as mecânicas dela
+  ouvem, e o canal fecha quando a coisa morre.
+- **O espaço** (D7). `coisa.space` é o nome do canal público do grupo dela; o
+  padrão é `air`, o mundo. A `Table` abre o seu, `<nome dela>/space`, põe nele
+  cada coisa que recebe e o fecha quando morre; o `ViewHost` faz o mesmo com a
+  tela. As mecânicas que dizem `watches` ouvem no espaço da coisa, e mudam com
+  ela. Não existem mais o `Bus`, o `Air` nem o `mind`.
+- **A telemetria** (D5). `Channel.tap(callback)` vê todo evento de todo
+  canal, com nome ou sem, aberto ou não, antes de qualquer orelha e mesmo os
+  segurados: `callback(evento, nome_do_canal)`. `Channel.untap(callback)`
+  para. Sem nenhuma, não custa nada; o `tests/bench.tscn` conta os eventos da
+  partida assim. O `HookValidator` avisa no boot de um `_on_*` que não é
 gancho e de um método da lib que o script reescreve, e a lib inclui as
 nativas que um jogo registra no `d5star.json`: uma nativa diz na constante
 `HOOKS` os ganchos que não começam com `_on_`, e um método público do script
@@ -325,7 +348,7 @@ colide com a engine:
 
 ```
 AddOperator             AncestorValidator  Asset              AssetManager
-Bus                     Chroma             ClassRefValidator  Codex
+Channel                 Chroma             ClassRefValidator  Codex
 D5                      D5Hub              D5Manager          Def
 DefManager              Dice               Directories        DirectoriesParser
 DivideOperator          DrawValidator      Effect             EffectValidator

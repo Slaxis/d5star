@@ -3,19 +3,24 @@
 # it talks in. A Mechanic is a Thing too, one that plugs into another, and so
 # is an Event, a fact that happens (J188, J189).
 #
+# Every living Thing has a proper name, `scrapper#12` (D6): God gives it when
+# it makes the Thing, and it does not change while the Thing lives. Its name is
+# its channel, `Channel.of(proper_name)`, born the first time a mechanic plugs
+# in, and closed when the Thing dies (D7: no Thing keeps a channel object).
+#
 # A Thing talks in two ways, and the verb says the way (J189):
 #
 #   - `think(id, marks)` — a thought, from the Thing to its mechanics: they
 #     hear it in `_on_thought`, every one, by priority, and nobody else. It
-#     goes through the Thing's `mind`, a Bus born the first time someone reads
-#     it, so a Thing nobody listens to, a mechanic among them, costs no bus.
+#     goes on the Thing's own channel; a Thing nobody listens to has none, and
+#     its thought reaches only the telemetry.
 #   - `manifest(id, marks, about)` — a fact the Thing makes happen in the space
 #     it shares with others. The Thing it is about hears it first: those of its
 #     mechanics that `hears` it, in `_on_event`, by priority, which may change
-#     its marks or hold it. Then, if nobody held it, the space: its `channel`,
-#     the space of its group, such as the Things of one match, or the `Air`
-#     when it is on no channel; there the mechanics that `watches` it hear it,
-#     with whoever subscribed.
+#     its marks or hold it. Then, if nobody held it, the space: the public
+#     channel named by `space`, the space of its group, such as the Things of
+#     one match, or `air`, the world, when it is in no group; there the
+#     mechanics that `watches` it hear it, with whoever subscribed.
 #
 # A mechanic acts directly only on its own Thing; to reach another Thing it
 # manifests a fact, and the other's mechanics hear it. Reading another Thing
@@ -46,24 +51,32 @@ var ancestor: String = ""
 var data: Dictionary = {}
 ## The mechanics plugged into it, in the order they came.
 var mechanics: Array[Mechanic] = []
-## The Thing's own bus, where its mechanics hear what it thinks; born the
-## first time it is read.
-var mind: Bus:
+## Its proper name, which is also the name of its channel (D6): `scrapper#12`,
+## given by God when it makes the Thing, and fixed from then on. A Thing made
+## some other way takes one the first time it is read, its name and its
+## object's number, `bola@12345`.
+var proper_name: StringName:
 	get:
-		if _mind == null:
-			_mind = Bus.new()
-		return _mind
-## The space the Thing is tuned to, shared with its group. Whoever makes the
-## channel, a `Bus.new()`, sets it on each Thing of its group; `null`, the
-## default, is the `Air`. Its mechanics watch there what they watch, and move
-## with it. A clone comes without one.
-var channel: Bus = null:
+		if _proper_name == &"":
+			_proper_name = StringName("%s@%d" % [thing_id if thing_id != "" else "thing", get_instance_id()])
+		return _proper_name
 	set(value):
-		if value == channel:
+		if _proper_name != &"" and value != _proper_name:
+			push_warning("Thing.proper_name: %s keeps its name while it lives." % _proper_name)
+			return
+		_proper_name = value
+## The name of the public channel it shares with its group: whoever opens the
+## space of a group sets it on each of its Things; `air`, the world, by
+## default. Its mechanics watch there what they watch, and move with it. A
+## clone comes in the air.
+var space: StringName = Channel.AIR:
+	set(value):
+		var named: StringName = value if value != &"" else Channel.AIR
+		if named == space:
 			return
 		for mechanic: Mechanic in mechanics:
 			mechanic._unwatch()
-		channel = value
+		space = named
 		for mechanic: Mechanic in mechanics:
 			mechanic._watch()
 ## The Thing it is under, whose effects reach it too: a scrapper's tribe, a
@@ -75,7 +88,9 @@ var above: Thing:
 		_above = null if value == null else weakref(value)
 		Effect.epoch += 1
 
-var _mind: Bus = null
+var _proper_name: StringName = &""
+# Whether its own channel was opened, so its death closes it.
+var _own_open: bool = false
 var _above: WeakRef = null
 # The union of the effects that reach it, and the epoch it was worked out at.
 var _union: Effect = null
@@ -161,9 +176,15 @@ func text(key: String, default_value: String = "") -> String:
 	var value: Variant = data.get(key, default_value)
 	return I18n.text(value, default_value)
 
-## Whether the mind was born: true once someone read `mind`.
-func has_mind() -> bool:
-	return _mind != null
+## Its own channel, `Channel.of(proper_name)`, opened if it was not: where
+## its mechanics hear what it thinks.
+func own_channel() -> Channel:
+	_own_open = true
+	return Channel.of(proper_name)
+
+## Whether its own channel is open.
+func has_own_channel() -> bool:
+	return _own_open and Channel.has(proper_name)
 
 ## Plugs a Mechanic into this Thing: it hears the Thing's mind, watches its
 ## space, and its `_on_attach` runs. A mechanic plugged into another Thing
@@ -182,30 +203,29 @@ func remove_mechanic(mechanic: Mechanic) -> void:
 	mechanics.erase(mechanic)
 
 ## A thought: every mechanic of the Thing hears it, in `_on_thought`, by
-## priority, until one holds it; nobody else. With no mind yet, nobody listens,
-## and the thought goes nowhere without making one. Returns the event, with
-## the marks as the mechanics left them.
+## priority, until one holds it; nobody else. With no channel of its own yet,
+## nobody listens, and the thought reaches only the telemetry, without opening
+## one. Returns the event, with the marks as the mechanics left them.
 func think(id: String, marks: Dictionary = {}) -> Event:
 	var thought: Event = Event.make(id, marks, self)
-	if _mind != null:
-		_mind.dispatch(thought)
+	Channel.send(proper_name, thought)
 	return thought
 
 ## A fact the Thing makes happen in its space: `about`, the Thing it is about,
 ## hears it first, by the mechanics of its own that hear it, which may change
-## its marks or hold it; then, if nobody held it, the space, its channel or the
-## Air. Returns the event, with its marks as they were left, and whether
+## its marks or hold it; then, if nobody held it, its space, the public
+## channel of its group or the air. Returns the event, with its marks as they were left, and whether
 ## someone held it.
 func manifest(id: String, marks: Dictionary = {}, about: Thing = null) -> Event:
 	var fact: Event = Event.make(id, marks, self, about)
-	fact._happen(channel)
+	fact._happen(space)
 	return fact
 
 ## Shallow clone, for the catalog's prototype pattern: a fresh Thing of the
 ## same script with the same id / ancestor / data. Mechanics are NOT copied
 ## (the assembler attaches a fresh set on the clone, so each instance owns its
-## own behavior state), and neither is the channel: whoever puts the clone in
-## a group tunes it.
+## own behavior state), and neither is the space nor the proper name: whoever
+## makes the clone names it, and whoever puts it in a group tunes it.
 func clone() -> Thing:
 	var copy: Thing = (get_script() as Script).new()
 	if copy == null:
@@ -214,6 +234,11 @@ func clone() -> Thing:
 	return copy
 
 # --- Library ---
+
+# Its channel dies with it.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _own_open:
+		Channel.close(_proper_name)
 
 # Called by the catalog after instantiation to seed the Thing with its
 # resolved id / ancestor / merged data. Kept as a method (not a constructor

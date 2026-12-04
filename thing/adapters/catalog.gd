@@ -28,6 +28,9 @@ const KIND_THING := "thing"
 const KIND_PART := "part"
 
 var _assembler: ThingAssembler = null
+## Who names each Thing the catalog makes, before its mechanics plug in, so
+## its channel opens by its proper name (D6): God's, `namer.call(thing)`.
+var namer: Callable = Callable()
 var _types: Dictionary = {}
 var _resolved: Dictionary = {}
 var _prototypes: Dictionary = {}
@@ -329,6 +332,7 @@ func create(type_id: String) -> RefCounted:
 		if proto and proto.has_method("clone"):
 			var copy: RefCounted = proto.call("clone") as RefCounted
 			if copy:
+				_name(copy)
 				(_assembler as ThingAssembler).assemble(copy, type, self)
 				return copy
 	var prototype: RefCounted = _build_prototype(type)
@@ -338,8 +342,10 @@ func create(type_id: String) -> RefCounted:
 	if prototype.has_method("clone"):
 		var cloned: RefCounted = prototype.call("clone") as RefCounted
 		if cloned:
+			_name(cloned)
 			(_assembler as ThingAssembler).assemble(cloned, type, self)
 			return cloned
+	_name(prototype)
 	(_assembler as ThingAssembler).assemble(prototype, type, self)
 	return prototype
 
@@ -353,5 +359,10 @@ func build_instance(thing_id: String, script_id: String, data: Dictionary, parts
 	type.type_id = thing_id
 	type.data = data
 	type.mechanics = parts
+	_name(instance)
 	(_assembler as ThingAssembler).assemble(instance, type, self)
 	return instance
+
+func _name(made: RefCounted) -> void:
+	if namer.is_valid() and made is Thing:
+		namer.call(made)

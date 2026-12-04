@@ -2,7 +2,7 @@
 # its views, and a ViewHost mounts them: each view builds its Controls in the slot of the
 # screen its JSON names, once, and draws them again when a fact it watches happens on the
 # screen's channel. A view never hears the facts of a match: the screen is a group of
-# Things of its own, on a channel of its own (Thing.channel).
+# Things of its own, in a space of its own (Thing.space).
 #
 #   {
 #     "id": "view.turn_view",

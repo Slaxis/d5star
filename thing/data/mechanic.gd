@@ -25,8 +25,9 @@
 # `hears` and `watches` catches its heirs: `attack` hears `attack.melee`.
 # They are read when it plugs in.
 #
-# Lightweight RefCounted: no scene tree, no _process, and no mind of its own
-# until someone reads it, so many mechanics per Thing are cheap. The Thing
+# Lightweight RefCounted: no scene tree, no _process, and no channel of its
+# own: it hears on the channel of its Thing and watches its Thing's space, so
+# many mechanics per Thing are cheap. The Thing
 # owns its mechanics and a mechanic only points back weakly, so dropping the
 # last reference to a Thing frees the Thing and its mechanics with no detach.
 # A mechanic someone else still holds can outlive its Thing: `big_thing` just
@@ -50,7 +51,7 @@ var _priority: int = 0
 var _hears: Dictionary = {}
 var _watches: Array[StringName] = []
 # The space it watches in, while it watches.
-var _watching: Bus = null
+var _watching: StringName = &""
 
 # --- Hooks: override these, and only these ---
 
@@ -135,7 +136,7 @@ func manifest(id: String, marks: Dictionary = {}, about: Thing = null) -> Event:
 	var t: Thing = big_thing
 	return super(id, marks, about) if t == null else t.manifest(id, marks, about)
 
-## Plugs it into `t`: it hears the mind of `t` and watches its space, then its
+## Plugs it into `t`: it hears the channel of `t` and watches its space, then its
 ## `_on_attach` runs. Refuses a second Thing: detach first. Called by
 ## `Thing.add_mechanic`.
 func attach(t: Thing) -> void:
@@ -146,7 +147,7 @@ func attach(t: Thing) -> void:
 		return
 	big_thing = t
 	_read_ears()
-	t.mind.subscribe(Bus.ANY, _thought, _priority)
+	t.own_channel().subscribe(Channel.ANY, _thought, _priority)
 	_watch()
 	_attached()
 	_on_attach()
@@ -160,8 +161,8 @@ func detach() -> void:
 	_on_detach()
 	_detaching()
 	_unwatch()
-	if t.has_mind():
-		t.mind.unsubscribe(Bus.ANY, _thought)
+	if t.has_own_channel():
+		Channel.of(t.proper_name).unsubscribe(Channel.ANY, _thought)
 	big_thing = null
 
 # --- Library ---
@@ -201,24 +202,28 @@ func _hears_one_of(ids: Array[StringName]) -> bool:
 			return true
 	return false
 
-# Watches in the space of its Thing, its channel or the Air.
+# Watches in the space of its Thing, the public channel of its group or the
+# air.
 func _watch() -> void:
 	var t: Thing = big_thing
 	if t == null or _watches.is_empty():
 		return
 	_unwatch()
-	_watching = t.channel if t.channel != null else Air.bus
+	_watching = t.space
+	var on: Channel = Channel.of(_watching)
 	for id: StringName in _watches:
-		_watching.subscribe(id, _watched, _priority)
+		on.subscribe(id, _watched, _priority)
 
 func _unwatch() -> void:
-	if _watching == null:
+	if _watching == &"":
 		return
-	for id: StringName in _watches:
-		_watching.unsubscribe(id, _watched)
-	_watching = null
+	var on: Channel = Channel.find(_watching)
+	if on != null:
+		for id: StringName in _watches:
+			on.unsubscribe(id, _watched)
+	_watching = &""
 
-# The names of a list of ids, as the buses keep them: `attack` for
+# The names of a list of ids, as the channels keep them: `attack` for
 # `event.attack`.
 static func _names(listed: Variant) -> Array[StringName]:
 	var out: Array[StringName] = []

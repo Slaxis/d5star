@@ -34,8 +34,9 @@ const FREE: String = "free"
 
 ## The Thing the screen is; null before `mount`.
 var screen: Thing = null
-## The space of the screen, which its Things share, and nothing else.
-var channel: Bus = null
+## The name of the space of the screen, the public channel its Things share,
+## and nothing else.
+var space: StringName = &""
 ## The Control the slots stand in, the whole screen.
 var base: Control = null
 
@@ -50,15 +51,16 @@ func _init() -> void:
 
 # --- Tools ---
 
-## Mounts `p_screen` on `p_channel`, or on a new channel when none is given: tunes the screen
-## to it, lays the screen's slots and builds each of its views in its slot.
-func mount(p_screen: Thing, p_channel: Bus = null) -> void:
+## Mounts `p_screen` in the space `p_space`, or in a space of its own when none is given,
+## `<its proper name>/space`: tunes the screen to it, lays the screen's slots and builds each of
+## its views in its slot.
+func mount(p_screen: Thing, p_space: StringName = &"") -> void:
 	unmount()
 	if p_screen == null:
 		return
 	screen = p_screen
-	channel = p_channel if p_channel != null else Bus.new()
-	screen.channel = channel
+	space = p_space if p_space != &"" else StringName(String(screen.proper_name) + Channel.SPACE)
+	screen.space = space
 	var slots: Variant = screen.data.get("slots", {})
 	if slots is Dictionary:
 		for slot_name: Variant in slots:
@@ -109,7 +111,7 @@ func toggle(id: String) -> bool:
 	one.root.visible = not one.root.visible
 	return one.root.visible
 
-## Takes the views down: their Controls go, and the screen keeps its channel and its views.
+## Takes the views down: their Controls go, and the screen keeps its space and its views.
 func unmount() -> void:
 	for one: View in views():
 		one.root = null
