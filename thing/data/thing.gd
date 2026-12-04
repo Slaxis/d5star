@@ -148,10 +148,16 @@ static func parent_of(id: String) -> String:
 
 ## Normalises leaf values so consumers don't have to handle case / whitespace
 ## differences on every read. Static, so ThingType and others can call it
-## without owning a Thing.
+## without owning a Thing. An id with its type (D21, sw1:R10), a word with a
+## dot and no space whose first letter is a capital, `Event.phase.act`, keeps
+## its type as content writes it, and only the rest goes to lower case:
+## `MapTemplate.Ilha` reads `MapTemplate.ilha`, the same id read raw.
 static func format_attr(value: Variant) -> Variant:
 	if value is String:
-		return String(value).strip_edges().to_lower()
+		var text: String = String(value).strip_edges()
+		if text.contains(ID_DOT) and not text.contains(" ") and text[0] != text[0].to_lower():
+			return Content.written(text)
+		return text.to_lower()
 	return value
 
 ## What a field reads (J189): its value in `data`, the raw one, with the
