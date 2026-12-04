@@ -27,7 +27,7 @@ const NEVER_INSIDE: Dictionary = {
 
 func validate(hub: ThingHub) -> Array[String]:
 	var issues: Array[String] = []
-	var all_content: Array[Dictionary] = Drive.list_all_content()
+	var all_content: Array[Dictionary] = content()
 	var by_name: Dictionary = things_by_name(all_content)
 	for raw: Dictionary in all_content:
 		issues.append_array(issues_of(raw, by_name, hub))

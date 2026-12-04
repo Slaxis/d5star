@@ -225,7 +225,9 @@ func test_a_field_that_writes_an_id_reads_its_type_as_written(h: TestHelper) -> 
 	h.assert_eq(God.things.create("quadra").attribute("dice"), "Thing.dice.rally", "the rally's court reads its die as written")
 
 # A type is no Thing (D19): a declaration of `Ref` takes the name of the type it speaks of, and a Thing may
-# have the name of its own type; a type that is the name of a Thing of another type is a chain cut short.
+# have the name of its own type; a type that is the name of a Thing of another type is a chain cut short. The
+# declarations are out of the Things' names (D22, sw1:R11): `Ref.interval` beside `Interval.interval`, both placed,
+# and the name finds the Thing; the rally's `Ref.lado` beside its `Lado.lado`.
 func test_a_type_and_a_thing_never_share_a_name(h: TestHelper) -> void:
 	_wipe(ROOT)
 	var mod: String = _module("types", {
@@ -234,6 +236,7 @@ func test_a_type_and_a_thing_never_share_a_name(h: TestHelper) -> void:
 			{ "id": "Interval.fifth", "semitones": 7, "inversion": "fourth" },
 			{ "id": "Interval.fourth", "semitones": 5, "inversion": "fifth" },
 			{ "id": "Ref.interval", "fields": { "inversion": "interval" } },
+			{ "id": "Interval.interval", "semitones": 12, "inversion": "interval" },
 			{ "id": "Ref.thing", "fields": { "home": "interval" } },
 			{ "id": "Musician.musician", "energy": 1 },
 		],
@@ -242,13 +245,22 @@ func test_a_type_and_a_thing_never_share_a_name(h: TestHelper) -> void:
 	defs.apply_module_overrides([mod])
 	h.assert_eq(defs.errors(), [] as Array[String], "no error")
 	var intervals: KindDef = defs.get_def("interval") as KindDef
-	h.assert_eq(intervals.ids() if intervals != null else [] as Array[String], ["unison", "fifth", "fourth"] as Array[String],
-		"the Things of the type interval")
+	h.assert_eq(intervals.ids() if intervals != null else [] as Array[String], ["unison", "fifth", "fourth", "interval"] as Array[String],
+		"the Things of the type interval, one named as its type beside its declaration")
 	var refs: KindDef = defs.get_def("ref") as KindDef
 	h.assert_eq(refs.ids() if refs != null else [] as Array[String], ["interval", "thing"] as Array[String], "and the declarations named as the type, a native's too")
 	var musicians: KindDef = defs.get_def("musician") as KindDef
 	h.assert_eq(musicians.ids() if musicians != null else [] as Array[String], ["musician"] as Array[String], "a Thing named as its type")
+	h.assert_eq([defs.thing("interval").get("semitones"), defs.thing("Ref.interval"), defs.thing("thing")], [12.0, {}, {}],
+		"the name finds the Thing, and the catalog never reads a declaration")
 	_wipe(ROOT)
+	h.assert_eq(God.boot_errors(), [] as Array[String], "the rally boots with Ref.lado beside Lado.lado")
+	var middle: ThingType = God.things.type_of("lado")
+	h.assert_eq(middle.data.get("oposto") if middle != null else null, "lado", "and the name lado finds the Thing")
+	h.assert_true((Drive.def("ref") as KindDef).ids().has("lado") and (Drive.def("lado") as KindDef).ids().has("lado"),
+		"both placed, each in its def")
+	h.assert_eq(String(Validator.things_by_name(Drive.list_all_content()).get("lado", {}).get("id", "")), "Lado.lado",
+		"and the validators, which read the content by name, find the Thing")
 
 # Mesclar: the Things read with one name and one def are the layers of one
 # Thing, and each changes only what it writes, over what came before it: the

@@ -11,7 +11,7 @@ const RESERVED: Array[String] = ["id", "inside", "abstract"]
 
 func validate(hub: ThingHub) -> Array[String]:
 	var issues: Array[String] = []
-	var all_content: Array[Dictionary] = Drive.list_all_content()
+	var all_content: Array[Dictionary] = content()
 	var fields: Dictionary = {}
 	for raw: Dictionary in all_content:
 		for key: Variant in raw:

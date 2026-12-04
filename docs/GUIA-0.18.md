@@ -74,7 +74,8 @@ pedaço, continua único entre as Things: `God.things.create("esquerda")` acha a
 
 **Um tipo não é uma Thing**, então os dois nunca disputam um nome:
 - uma declaração `Ref` tem o nome do tipo de que fala, como antes: `{ "id": "Ref.interval", "fields": {...} }`,
-  e de uma nativa também: `Ref.thing`, `Ref.card`;
+  e de uma nativa também: `Ref.thing`, `Ref.card`. A declaração fica fora dos nomes das Things (D22): `Ref.hexel`
+  vive ao lado de `Hexel.hexel`, e `God.things.create("hexel")` acha a Thing;
 - uma Thing pode ter o nome do próprio tipo: `Musician.musician`.
 
 Um id com o tipo em minúsculas é um erro de boot, e o contador o mostra numa linha própria. Um texto que escreve um

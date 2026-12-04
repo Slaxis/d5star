@@ -17,6 +17,11 @@
 # of its own defs, and replaces a dependency's by bringing one of the same id,
 # as it replaces any Thing.
 #
+# A declaration is out of the Things' names (D22, sw1:R11): its name is the type
+# it speaks of, and it never takes a Thing's, so `Ref.hexel` and the Thing
+# `Hexel.hexel` live together. The catalog never makes one, and a lookup by name
+# finds the Thing; only the def `ref` holds the declarations.
+#
 # RefsValidator asks every Def, at each module switch, what it finds wrong in
 # itself by these fields: a KindDef checks its Things, and a Def of data checks
 # its data with `check`.
@@ -25,6 +30,12 @@ extends RefCounted
 
 const DEF := "ref"       # the def of the declarations
 const CLASS := "class"   # the target of a field that names a class_name
+
+# Whether an id is a declaration, `Ref.<type>`: its first word, as the library
+# keeps it, is the def of the declarations.
+static func declares(id: String) -> bool:
+	var kept: String = Content.key(id)
+	return kept.begins_with(DEF + Content.ID_DOT)
 
 # The fields the active modules declare for `def_id`, path -> target; empty
 # when they declare none.

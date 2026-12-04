@@ -30,7 +30,10 @@
 # the parent of the Things written right under it; or a Def of the game,
 # provided or inferred, which gives its Things no data (`Flow` in
 # `Flow.rally_flow`). The name of a Thing is unique, as a class_name is; a type
-# is no Thing, so `Ref.interval` and `Musician.musician` are Things.
+# is no Thing, so `Ref.interval` and `Musician.musician` are Things. The
+# declarations of `Ref` are placed apart (D22, sw1:R11): their names are the
+# types they speak of, never a Thing's, so `Ref.hexel` and `Hexel.hexel` both
+# live, the catalog never reads a declaration, and a name finds the Thing.
 #
 # Mesclar (J188): the Things read with one name and one def are the layers of
 # one Thing, as Caves of Qud merges a blueprint: each changes only what it
@@ -237,6 +240,8 @@ func thing(thing_id: String) -> Dictionary:
 func layers(thing_id: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var key: String = _key(thing_id)
+	if Refs.declares(key):
+		return out    # a declaration is no Thing of the catalog (D22)
 	var written: Variant = _things.get(Content.name_of(key), null)
 	if not written is Array:
 		return out
@@ -382,8 +387,7 @@ func _a_type(entry: Dictionary, by_id: Dictionary) -> bool:
 		var chain: Variant = other.get("chain", null)
 		if not chain is PackedStringArray:
 			continue
-		var root: String = (chain as PackedStringArray)[0]
-		if root == Refs.DEF or root == parent:
+		if (chain as PackedStringArray)[0] == parent:
 			continue
 		var whole: PackedStringArray = (chain as PackedStringArray).duplicate()
 		whole.append(String(entry["name"]))
@@ -401,7 +405,24 @@ func _a_type(entry: Dictionary, by_id: Dictionary) -> bool:
 # layer was read. A template, `abstract`, only gives itself to the Things that
 # name it as their ancestor. A Thing of a Def that holds no Things, such as one
 # that loads its JSON whole, template or not, goes nowhere, after saying so.
+# The declarations of `Ref` are placed apart, their names never a Thing's, and
+# only the Things go to the catalog (D22).
 func _place(read: Array[Dictionary]) -> void:
+	var things: Array[Dictionary] = []
+	var declarations: Array[Dictionary] = []
+	for entry: Dictionary in read:
+		if entry.has("chain") and (entry["chain"] as PackedStringArray)[0] == Refs.DEF:
+			declarations.append(entry)
+		else:
+			things.append(entry)
+	var placed: int = _place_apart(things, true) + _place_apart(declarations, false)
+	if not read.is_empty():
+		print("[DefManager] %d of %d Things placed; %d Defs, %d of them inferred; %d errors" % [
+			placed, read.size(), _defs.size(), _inferred.size(), _errors.size()])
+
+# Places the Things of one namespace, `read`, and says how many: the catalog
+# reads them when `catalogued`. Their names are unique among them.
+func _place_apart(read: Array[Dictionary], catalogued: bool) -> int:
 	var found: Array[Dictionary] = _unique_names(read)
 	var by_id: Dictionary = {}    # name -> its Things that are no patch, in the order read
 	for entry: Dictionary in found:
@@ -413,7 +434,7 @@ func _place(read: Array[Dictionary]) -> void:
 		(by_id[id] as Array).append(entry)
 	var index: Dictionary = {}    # name -> def -> its Thing, with its layers
 	var placed: int = 0
-	for thing_of: Dictionary in _layered(found, by_id, index):
+	for thing_of: Dictionary in _layered(found, by_id, index, catalogued):
 		var first: Dictionary = thing_of["layers"][0]
 		var def_id: String = thing_of["def"]
 		var def: Def = _defs.get(def_id, null)
@@ -435,17 +456,15 @@ func _place(read: Array[Dictionary]) -> void:
 		thing.merge(data as Dictionary)
 		kind.add_thing(thing)
 		placed += 1
-	if not read.is_empty():
-		print("[DefManager] %d of %d Things placed; %d Defs, %d of them inferred; %d errors" % [
-			placed, read.size(), _defs.size(), _inferred.size(), _errors.size()])
+	return placed
 
 # The Things of the active modules, each with its layers (Mesclar, J188): the
 # Things read with one name and one def, in the order read. A patch is a layer
 # of the Thing of its name, in the one def that has it; one whose name has no
 # Thing, or a Thing of two defs, is an error. Each Thing comes once, in the
 # order of its first layer, and the catalog reads the layers of the Thing of
-# the last read of each name.
-func _layered(found: Array[Dictionary], by_id: Dictionary, index: Dictionary) -> Array[Dictionary]:
+# the last read of each name, when they are `catalogued`.
+func _layered(found: Array[Dictionary], by_id: Dictionary, index: Dictionary, catalogued: bool) -> Array[Dictionary]:
 	var defs_of: Dictionary = {}    # name -> the defs of its Things, in the order read
 	for entry: Dictionary in found:
 		if _is_patch(entry):
@@ -482,6 +501,8 @@ func _layered(found: Array[Dictionary], by_id: Dictionary, index: Dictionary) ->
 		var thing_of: Dictionary = index[own_name][def_id]
 		(thing_of["layers"] as Array).append(entry)
 		latest[own_name] = thing_of
+	if not catalogued:
+		return things
 	for own_name: String in latest:
 		var written: Array[Dictionary] = []
 		for layer: Dictionary in latest[own_name]["layers"]:

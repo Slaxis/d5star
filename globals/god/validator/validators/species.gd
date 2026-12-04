@@ -24,7 +24,7 @@ var _filled: RegEx = RegEx.create_from_string("\\{(\\w+)\\}")
 
 func validate(hub: ThingHub) -> Array[String]:
 	var issues: Array[String] = []
-	var by_name: Dictionary = things_by_name(Drive.list_all_content())
+	var by_name: Dictionary = things_by_name(content())
 	for name: String in by_name:
 		var type: ThingType = hub.type_of(name)
 		if type != null:
@@ -33,7 +33,7 @@ func validate(hub: ThingHub) -> Array[String]:
 
 func stops(hub: ThingHub) -> Array[String]:
 	var found: Array[String] = []
-	var by_name: Dictionary = things_by_name(Drive.list_all_content())
+	var by_name: Dictionary = things_by_name(content())
 	for name: String in by_name:
 		var type: ThingType = hub.type_of(name)
 		if type != null:

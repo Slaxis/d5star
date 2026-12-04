@@ -21,13 +21,23 @@ extends RefCounted
 
 # Return an array of issue messages (one per broken ref). Empty means
 # the check passed. The `hub` gives access to ThingCatalog queries;
-# Drive.list_all_content() gives the full raw JSON set.
+# `content()` gives the Things as raw JSON.
 @abstract func validate(hub: ThingHub) -> Array[String]
 
 # What it finds so wrong that the game must not boot: an id that points to
 # nothing. Empty by default.
 func stops(_hub: ThingHub) -> Array[String]:
 	return []
+
+# The Things of the content as raw JSON (`Drive.list_all_content`), without the
+# declarations of `Ref`, which are no Things and never take a Thing's name
+# (D22): RefsValidator reads them from their def.
+static func content() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for raw: Dictionary in Drive.list_all_content():
+		if not Refs.declares(str(raw.get("id", ""))):
+			out.append(raw)
+	return out
 
 # The Things of the content by name, the last read of each: the id of a Thing
 # of the format of before, or the name in an id of the format of J188,
@@ -38,7 +48,7 @@ static func things_by_name(all_content: Array[Dictionary]) -> Dictionary:
 	var out: Dictionary = {}
 	for raw: Dictionary in all_content:
 		var id: String = String(raw.get("id", "")).strip_edges().to_lower()
-		if id == "" or (raw.size() < 2 and not id.contains(Thing.ID_DOT)):
+		if id == "" or (raw.size() < 2 and not id.contains(Thing.ID_DOT)) or Refs.declares(id):
 			continue
 		var own_name: String = Thing.name_of(id)
 		if is_patch(raw) and out.has(own_name):

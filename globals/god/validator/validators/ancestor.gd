@@ -12,7 +12,7 @@ class_name AncestorValidator
 
 func validate(_hub: ThingHub) -> Array[String]:
 	var issues: Array[String] = []
-	var all_content: Array[Dictionary] = Drive.list_all_content()
+	var all_content: Array[Dictionary] = content()
 	var known: Dictionary = things_by_name(all_content)
 	for raw: Dictionary in all_content:
 		var id: String = String(raw.get("id", "")).strip_edges().to_lower()
