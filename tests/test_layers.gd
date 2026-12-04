@@ -1,0 +1,145 @@
+# Tests for the layers of the library (T17), the author's list in docs/SPEC-0.18.md, 2.1: 0.0 Drive and Log, 0.1 the
+# Thing and its channel, 0.2 God, 0.3 The and I18n, and above them all the screens, the boot and the plugin. No layer
+# calls one above it: a file names no class and no autoload of a layer above its own. `layers.json` maps each folder
+# to its layer and lists the calls above of today, which D14 takes out one by one; a new call above is red, and so
+# is a listed one that is gone, so the list only shrinks.
+#
+# A file is read as code: its comments and its texts are left out, and each capitalised name it writes that is a
+# class_name of the library, or one of the autoloads the plugin registers, is a call to that name's layer.
+extends RefCounted
+
+const TestHelper := preload("res://addons/d5star/tests/helper.gd")
+const LIBRARY: String = "res://addons/d5star/"
+const KEPT: String = "res://addons/d5star/tests/layers.json"
+const PLUGIN: String = "res://addons/d5star/plugin/d5star_plugin.gd"
+# Folders of the library that are not the library: its tests, its tools, its docs.
+const SKIP: Array[String] = ["tests/", "tools/", "docs/", ".git", ".godot", ".claude"]
+
+var _name: RegEx = RegEx.create_from_string("\\b[A-Z][A-Za-z0-9_]*\\b")
+var _class: RegEx = RegEx.create_from_string("(?m)^class_name\\s+(\\w+)")
+var _autoload: RegEx = RegEx.create_from_string("\\[\\s*\"(\\w+)\"\\s*,\\s*\"([^\"]+\\.gd)\"\\s*\\]")
+var _double: RegEx = RegEx.create_from_string("\"[^\"]*\"")
+var _single: RegEx = RegEx.create_from_string("'[^']*'")
+
+func tests() -> Array:
+	return [
+		"test_a_name_in_a_comment_or_a_text_is_no_call",
+		"test_every_file_of_the_library_has_a_layer",
+		"test_no_layer_calls_one_above_but_the_listed",
+		"test_a_listed_call_that_is_gone_leaves_the_list",
+	]
+
+func test_a_name_in_a_comment_or_a_text_is_no_call(h: TestHelper) -> void:
+	var source: String = "\n".join([
+		"# God knows this comment",
+		"var said: String = \"God, in a text\" + 'The, in another'",
+		"var hub: ThingHub = God.things  # and God again",
+	])
+	h.assert_eq(_names_in(source), ["God", "String", "ThingHub"] as Array[String],
+		"only the names the code writes: the comment and the texts are left out")
+
+func test_every_file_of_the_library_has_a_layer(h: TestHelper) -> void:
+	var kept: Dictionary = _kept()
+	var lost: Array[String] = []
+	for rel: String in _files():
+		if _layer_of(rel, kept) < 0.0:
+			lost.append(rel)
+	h.assert_eq(lost, [] as Array[String], "every file of the library is in a layer of layers.json")
+
+func test_no_layer_calls_one_above_but_the_listed(h: TestHelper) -> void:
+	var kept: Dictionary = _kept()
+	var listed: Dictionary = kept.get("above", {})
+	var found: Dictionary = _calls_above(kept)
+	var new: Array[String] = []
+	for rel: String in found:
+		for name: String in (found[rel] as Array):
+			if not (listed.get(rel, []) as Array).has(name):
+				new.append("%s calls %s, of a layer above" % [rel, name])
+	h.assert_eq(new, [] as Array[String], "no call above but the listed ones")
+	h.assert_true(_count(found) > 0 or listed.is_empty(), "the reading finds the calls of today: %d" % _count(found))
+
+func test_a_listed_call_that_is_gone_leaves_the_list(h: TestHelper) -> void:
+	var kept: Dictionary = _kept()
+	var listed: Dictionary = kept.get("above", {})
+	var found: Dictionary = _calls_above(kept)
+	var gone: Array[String] = []
+	for rel: String in listed:
+		for name: Variant in (listed[rel] as Array):
+			if not (found.get(rel, []) as Array).has(String(name)):
+				gone.append("%s no longer calls %s: take it out of layers.json" % [rel, name])
+	h.assert_eq(gone, [] as Array[String], "every listed call is still there; one that is gone leaves the list")
+	print("      · %d calls above in %d files, as layers.json lists" % [_count(listed), listed.size()])
+
+# --- helpers ---
+
+# The calls above of each file: the names of a layer above its own, sorted.
+func _calls_above(kept: Dictionary) -> Dictionary:
+	var sources: Dictionary = {}
+	var owner: Dictionary = {}
+	for rel: String in _files():
+		sources[rel] = FileAccess.get_file_as_string(LIBRARY + rel)
+		var m: RegExMatch = _class.search(String(sources[rel]))
+		if m != null:
+			owner[m.get_string(1)] = rel
+	for m: RegExMatch in _autoload.search_all(FileAccess.get_file_as_string(PLUGIN)):
+		owner[m.get_string(1)] = m.get_string(2)
+	var out: Dictionary = {}
+	for rel: String in sources:
+		var at: float = _layer_of(rel, kept)
+		var above: Array[String] = []
+		for name: String in _names_in(String(sources[rel])):
+			if owner.has(name) and _layer_of(String(owner[name]), kept) > at:
+				above.append(name)
+		if not above.is_empty():
+			out[rel] = above
+	return out
+
+# The capitalised names a source writes, once each, sorted, its comments and texts left out.
+func _names_in(source: String) -> Array[String]:
+	var seen: Dictionary = {}
+	for line: String in source.split("\n"):
+		var code: String = _single.sub(_double.sub(line, "\"\"", true), "''", true)
+		code = code.get_slice("#", 0)
+		for m: RegExMatch in _name.search_all(code):
+			seen[m.get_string()] = true
+	var out: Array[String] = []
+	out.assign(seen.keys())
+	out.sort()
+	return out
+
+# The layer of a file, by the first folder of layers.json it starts with; -1 when none.
+func _layer_of(rel: String, kept: Dictionary) -> float:
+	for pair: Variant in (kept.get("layers", []) as Array):
+		if rel.begins_with(String(pair[0])):
+			return float(pair[1])
+	return -1.0
+
+# Every script of the library, by its path under the library, sorted.
+func _files() -> Array[String]:
+	var out: Array[String] = []
+	_walk("", out)
+	out.sort()
+	return out
+
+func _walk(rel: String, out: Array[String]) -> void:
+	for skip: String in SKIP:
+		if rel.begins_with(skip):
+			return
+	var dir: DirAccess = DirAccess.open(LIBRARY + rel)
+	if dir == null:
+		return
+	for file: String in dir.get_files():
+		if file.get_extension() == "gd":
+			out.append(rel + file)
+	for sub: String in dir.get_directories():
+		_walk(rel + sub + "/", out)
+
+func _kept() -> Dictionary:
+	var read: Variant = JSON.parse_string(FileAccess.get_file_as_string(KEPT))
+	return read if read is Dictionary else {}
+
+static func _count(by_file: Dictionary) -> int:
+	var n: int = 0
+	for rel: Variant in by_file:
+		n += (by_file[rel] as Array).size()
+	return n
