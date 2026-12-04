@@ -32,8 +32,6 @@ var dice: Dice = null
 ## The turns played.
 var turn: int = 0
 
-var _things: Array[WeakRef] = []
-
 # --- Tools ---
 
 ## Sets the table: a space of its own, the rng seeded by `match_seed`, its
@@ -43,18 +41,19 @@ func start(match_seed: int) -> void:
 		space = StringName(String(proper_name) + Channel.SPACE)
 	rng.seed = match_seed
 	turn = 0
+	if dice != null:
+		remove(dice)
 	var named: String = String(attribute("dice", ""))
 	dice = God.things.create(Thing.name_of(named)) as Dice if named != "" else null
 	if dice == null:
 		dice = Dice.new()
-	dice.above = self
+	add(dice)
 
-## Puts a Thing on the table: in its space, under `under`, or under the table
-## itself, so that the effects of the Things above reach it.
+## Puts a Thing on the table: in its space, and inside `under`, or inside the
+## table itself, so that the effects of its hosts reach it (D9a).
 func put(thing: Thing, under: Thing = null) -> void:
 	thing.space = space
-	thing.above = under if under != null else self
-	_things.append(weakref(thing))
+	(under if under != null else self).add(thing)
 
 ## Plays one turn: each phase, in order, is a fact in its space, with the turn
 ## in its mark `turn`; then each effect on the table counts a turn down.
@@ -72,20 +71,22 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and _proper_name != &"" and space == StringName(String(_proper_name) + Channel.SPACE):
 		Channel.close(space)
 
+# Each Thing on the table, the table first, then what is inside it, at any
+# depth, in the order it came; a mechanic is no Thing on the table.
 func _count_down() -> void:
-	var alive: Array[WeakRef] = []
-	var on_table: Array[Thing] = [self]
-	for ref: WeakRef in _things:
-		var thing: Thing = ref.get_ref() as Thing
-		if thing != null:
-			alive.append(ref)
-			on_table.append(thing)
-	_things = alive
+	var on_table: Array[Thing] = []
+	_gather(self, on_table)
 	for thing: Thing in on_table:
 		var over: Array[Effect] = []
 		for mechanic: Mechanic in thing.mechanics:
 			if mechanic is Effect and (mechanic as Effect).tick():
 				over.append(mechanic as Effect)
 		for ran_out: Effect in over:
-			thing.remove_mechanic(ran_out)
+			thing.remove(ran_out)
 			thing.manifest(EFFECT_OVER, { "effect": ran_out.thing_id }, thing)
+
+static func _gather(at: Thing, out: Array[Thing]) -> void:
+	out.append(at)
+	for one: Thing in at.inside:
+		if not one is Mechanic:
+			_gather(one, out)

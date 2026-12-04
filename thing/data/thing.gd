@@ -1,7 +1,15 @@
 # Thing — everything the library holds is a Thing: its data, as its JSON
-# wrote it over its ancestors', the mechanics plugged into it, and the spaces
-# it talks in. A Mechanic is a Thing too, one that plugs into another, and so
-# is an Event, a fact that happens (J188, J189).
+# wrote it over its ancestors', the Things inside it, and the spaces it talks
+# in. A Mechanic is a Thing too, one that gives its host a behavior, and so is
+# an Event, a fact that happens (J188, J189).
+#
+# Any Thing goes inside any Thing (D9a, sw1:R2, "sem me preocupar se é thing
+# ou thingpart"): `host.add(thing)` puts it in, and from then on `thing.host`
+# is the Thing it is inside and `host.inside` holds it. One relation, in the
+# place of a mechanic's `big_thing` and a Thing's `above`: a mechanic inside a
+# Thing plugs into it, and an effect on a host reaches every Thing inside it,
+# at any depth. The host owns what is inside it; a Thing points to its host
+# weakly.
 #
 # Every living Thing has a proper name, `scrapper#12` (D6): God gives it when
 # it makes the Thing, and it does not change while the Thing lives. Its name is
@@ -49,7 +57,9 @@ var thing_id: String = ""
 var ancestor: String = ""
 ## The canonical payload: the data of the JSON, merged over the ancestors'.
 var data: Dictionary = {}
-## The mechanics plugged into it, in the order they came.
+## The Things inside it, in the order they came: it owns them.
+var inside: Array[Thing] = []
+## The mechanics among them, in the same order: read it, never change it.
 var mechanics: Array[Mechanic] = []
 ## Its proper name, which is also the name of its channel (D6): `scrapper#12`,
 ## given by God when it makes the Thing, and fixed from then on. A Thing made
@@ -79,19 +89,17 @@ var space: StringName = Channel.AIR:
 		space = named
 		for mechanic: Mechanic in mechanics:
 			mechanic._watch()
-## The Thing it is under, whose effects reach it too: a scrapper's tribe, a
-## hexel's owner, the table. Weak: the Thing above holds nothing of it.
-var above: Thing:
+## The Thing it is inside, whose effects reach it too: a scrapper's tribe, a
+## hexel's owner, the table; null when it is inside none, or its host is gone.
+## Set by `add` and `remove`.
+var host: Thing:
 	get:
-		return null if _above == null else _above.get_ref() as Thing
-	set(value):
-		_above = null if value == null else weakref(value)
-		Effect.epoch += 1
+		return null if _host == null else _host.get_ref() as Thing
 
 var _proper_name: StringName = &""
 # Whether its own channel was opened, so its death closes it.
 var _own_open: bool = false
-var _above: WeakRef = null
+var _host: WeakRef = null
 # The union of the effects that reach it, and the epoch it was worked out at.
 var _union: Effect = null
 var _union_epoch: int = -1
@@ -136,8 +144,8 @@ func attribute(key: String, default_value: Variant = null) -> Variant:
 func attr(key: String, default_value: Variant = null) -> Variant:
 	return attribute(key, default_value)
 
-## The union of the effects that reach it (`Effect.union`): those plugged into
-## it and into each Thing above it; null when none does. Worked out again only
+## The union of the effects that reach it (`Effect.union`): those inside it
+## and inside each of its hosts, up the chain; null when none does. Worked out again only
 ## when an effect comes or goes, or a Thing moves under another.
 func effect() -> Effect:
 	if _union_epoch == Effect.epoch:
@@ -150,7 +158,9 @@ func effect() -> Effect:
 		for mechanic: Mechanic in at.mechanics:
 			if mechanic is Effect:
 				reaching.append(mechanic as Effect)
-		at = at.above
+		# A mechanic reads its host's effects by name (`Mechanic.attribute`), not
+		# as its own fields: the chain stops at it.
+		at = null if at is Mechanic else at.host
 	reaching.sort_custom(func(a: Effect, b: Effect) -> bool:
 		return Effect._sooner([a._rank(), a._arrival], [b._rank(), b._arrival]))
 	_union = Effect.union_of(reaching)
@@ -186,21 +196,43 @@ func own_channel() -> Channel:
 func has_own_channel() -> bool:
 	return _own_open and Channel.has(proper_name)
 
-## Plugs a Mechanic into this Thing: it hears the Thing's mind, watches its
-## space, and its `_on_attach` runs. A mechanic plugged into another Thing
-## refuses, until it leaves it.
-func add_mechanic(mechanic: Mechanic) -> void:
-	if mechanic == null or mechanics.has(mechanic) or not mechanic._joins(self):
-		return
-	mechanics.append(mechanic)
-	mechanic.attach(self)
+## Puts `thing` inside this one, out of the host it was in: from then on it
+## is its host. A mechanic plugs in: it hears this Thing's channel, watches its
+## space, and its `_on_attach` runs; an effect may refuse, by its `stack`. A
+## Thing never goes inside itself, nor inside a Thing inside it. Whether it
+## went in.
+func add(thing: Thing) -> bool:
+	if thing == null or thing == self or inside.has(thing):
+		return false
+	var at: Thing = self
+	while at != null:
+		if at == thing:
+			return false
+		at = at.host
+	if thing is Mechanic and not (thing as Mechanic)._joins(self):
+		return false
+	var was: Thing = thing.host
+	if was != null:
+		was.remove(thing)
+	inside.append(thing)
+	thing._host = weakref(self)
+	Effect.epoch += 1
+	if thing is Mechanic:
+		mechanics.append(thing as Mechanic)
+		(thing as Mechanic).attach(self)
+	return true
 
-## Unplugs a Mechanic: its `_on_detach` runs, and it hears this Thing no more.
-func remove_mechanic(mechanic: Mechanic) -> void:
-	if mechanic == null or not mechanics.has(mechanic):
+## Takes `thing` out of this one: a mechanic's `_on_detach` runs, with its host
+## still set, and it hears this Thing no more; then it is inside nothing.
+func remove(thing: Thing) -> void:
+	if thing == null or not inside.has(thing):
 		return
-	mechanic.detach()
-	mechanics.erase(mechanic)
+	if thing is Mechanic:
+		(thing as Mechanic).detach()
+		mechanics.erase(thing)
+	inside.erase(thing)
+	thing._host = null
+	Effect.epoch += 1
 
 ## A thought: every mechanic of the Thing hears it, in `_on_thought`, by
 ## priority, until one holds it; nobody else. With no channel of its own yet,
@@ -222,7 +254,8 @@ func manifest(id: String, marks: Dictionary = {}, about: Thing = null) -> Event:
 	return fact
 
 ## Shallow clone, for the catalog's prototype pattern: a fresh Thing of the
-## same script with the same id / ancestor / data. Mechanics are NOT copied
+## same script with the same id / ancestor / data, inside nothing. What is
+## inside it is NOT copied
 ## (the assembler attaches a fresh set on the clone, so each instance owns its
 ## own behavior state), and neither is the space nor the proper name: whoever
 ## makes the clone names it, and whoever puts it in a group tunes it.

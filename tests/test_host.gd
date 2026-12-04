@@ -1,0 +1,101 @@
+# Tests for the host (D9a, sw1:R2): any Thing goes inside any Thing, `host.add(thing)`, and from then on
+# `thing.host` is its host and `host.inside` holds it; one relation in the place of `big_thing` and `above`. A
+# mechanic inside a Thing plugs into it; an effect on a host reaches every Thing inside it, at any depth; the host
+# owns what is inside it, and a Thing points to its host weakly.
+#
+# They run on the rally's Things, which the runner activates.
+extends RefCounted
+
+const TestHelper := preload("res://addons/d5star/tests/helper.gd")
+
+func tests() -> Array:
+	return [
+		"test_any_thing_goes_inside_any_thing",
+		"test_a_thing_that_goes_in_leaves_the_host_it_was_in",
+		"test_a_thing_never_goes_inside_itself_nor_inside_what_it_holds",
+		"test_a_mechanic_inside_a_thing_plugs_into_it_and_out_when_it_leaves",
+		"test_an_effect_on_a_host_reaches_what_is_inside_at_any_depth",
+		"test_an_effect_is_no_effect_on_itself",
+		"test_the_host_owns_what_is_inside_and_is_pointed_to_weakly",
+		"test_the_table_puts_a_thing_inside_it_or_inside_another",
+	]
+
+func test_any_thing_goes_inside_any_thing(h: TestHelper) -> void:
+	var court: Thing = God.things.create("quadra") as Thing
+	var racket: Thing = God.things.create("esquerda") as Thing
+	var ball: Thing = God.things.create("bola") as Thing
+	h.assert_true(court.add(racket) and racket.add(ball), "a racket in the court, a ball in the racket")
+	h.assert_true(ball.host == racket and racket.host == court, "each knows its host")
+	h.assert_true(court.inside.has(racket) and racket.inside.has(ball), "and each host holds what is inside it")
+	h.assert_true(not court.inside.has(ball), "a host holds only what is directly inside it")
+
+func test_a_thing_that_goes_in_leaves_the_host_it_was_in(h: TestHelper) -> void:
+	var left: Thing = God.things.create("esquerda") as Thing
+	var right: Thing = God.things.create("direita") as Thing
+	var ball: Thing = God.things.create("bola") as Thing
+	left.add(ball)
+	right.add(ball)
+	h.assert_true(ball.host == right and not left.inside.has(ball), "the ball moved: it is in one host only")
+	right.remove(ball)
+	h.assert_true(ball.host == null and not right.inside.has(ball), "taken out, it is inside nothing")
+
+func test_a_thing_never_goes_inside_itself_nor_inside_what_it_holds(h: TestHelper) -> void:
+	var court: Thing = God.things.create("quadra") as Thing
+	var racket: Thing = God.things.create("esquerda") as Thing
+	court.add(racket)
+	h.assert_true(not court.add(court), "not inside itself")
+	h.assert_true(not racket.add(court), "nor inside a Thing inside it")
+	h.assert_true(court.host == null and racket.host == court, "and nothing moved")
+
+func test_a_mechanic_inside_a_thing_plugs_into_it_and_out_when_it_leaves(h: TestHelper) -> void:
+	var ball: Thing = God.things.create("bola") as Thing
+	var voo: Mechanic = ball.mechanics[0]
+	h.assert_true(voo.host == ball and ball.inside.has(voo), "the content's mechanic is inside the ball, and plugged in")
+	var other: Mechanic = God.things.create("mechanic.maquina") as Mechanic
+	h.assert_true(ball.add(other), "a mechanic goes in as any Thing")
+	h.assert_true(ball.mechanics.has(other) and other.host == ball, "and plugs in: it is among the ball's mechanics")
+	ball.remove(other)
+	h.assert_true(not ball.mechanics.has(other) and other.host == null, "taken out, it plugs out")
+
+func test_an_effect_on_a_host_reaches_what_is_inside_at_any_depth(h: TestHelper) -> void:
+	var court: Thing = God.things.create("quadra") as Thing
+	var racket: Thing = God.things.create("esquerda") as Thing
+	var ball: Thing = God.things.create("bola") as Thing
+	court.add(racket)
+	racket.add(ball)
+	var speed: int = int(ball.attr("speed"))
+	court.add(God.things.create("effect.embalo") as Thing)
+	h.assert_eq(int(ball.attr("speed")), speed + 1, "the rush on the court reaches the ball two hosts down")
+	racket.remove(ball)
+	h.assert_eq(int(ball.attr("speed")), speed, "and the ball out of the court is out of its reach")
+
+func test_an_effect_is_no_effect_on_itself(h: TestHelper) -> void:
+	var ball: Thing = God.things.create("bola") as Thing
+	var rush: Effect = God.things.create("effect.embalo") as Effect
+	ball.add(rush)
+	h.assert_true(rush.effect() == null, "a mechanic does not climb to its host: the rush is no effect on itself")
+	h.assert_true(ball.effect() != null, "while the ball feels it")
+
+func test_the_host_owns_what_is_inside_and_is_pointed_to_weakly(h: TestHelper) -> void:
+	var racket: Thing = God.things.create("esquerda") as Thing
+	var ball: Thing = God.things.create("bola") as Thing
+	racket.add(ball)
+	var ball_ref: WeakRef = weakref(ball)
+	ball = null
+	h.assert_true(ball_ref.get_ref() != null, "the racket keeps the ball alive")
+	var kept: Thing = ball_ref.get_ref() as Thing
+	var racket_ref: WeakRef = weakref(racket)
+	racket = null
+	h.assert_true(racket_ref.get_ref() == null, "the ball keeps no hold on its host")
+	h.assert_true(kept.host == null, "and its host is gone")
+
+func test_the_table_puts_a_thing_inside_it_or_inside_another(h: TestHelper) -> void:
+	var court: Table = God.things.create("quadra") as Table
+	court.start(1)
+	var racket: Thing = God.things.create("esquerda") as Thing
+	var ball: Thing = God.things.create("bola") as Thing
+	court.put(racket)
+	court.put(ball, racket)
+	h.assert_true(racket.host == court and ball.host == racket, "put on the table, or inside a Thing on it")
+	h.assert_true(court.dice != null and court.dice.host == court, "the dice are inside the table too")
+	h.assert_eq(ball.space, court.space, "and both talk in the table's space")

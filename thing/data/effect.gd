@@ -16,7 +16,7 @@
 #   }
 #
 # The Thing integrates its effects (`Thing.effect()`): the union of every effect
-# that reaches it, its own and those of the Things above it, is one Effect, which
+# that reaches it, its own and those of its hosts, is one Effect, which
 # `attribute()` reads. The union is an operator, `Effect.union(a, b)`, and it
 # commutes: of the effects that set a field, the one of the highest priority
 # wins, the latest if they tie; else a number reads (raw + the sum of the adds)
@@ -168,18 +168,18 @@ func _attached() -> void:
 	_arrivals += 1
 	_arrival = _arrivals
 	_worked = false
-	var t: Thing = big_thing
+	var t: Thing = host
 	for id: StringName in Mechanic._names(data.get("lends", [])):
 		var lent: Mechanic = God.things.create(String(id)) as Mechanic
 		if lent != null:
 			_lent.append(lent)
-			t.add_mechanic(lent)
+			t.add(lent)
 	epoch += 1
 
 func _detaching() -> void:
-	var t: Thing = big_thing
+	var t: Thing = host
 	for lent: Mechanic in _lent:
-		t.remove_mechanic(lent)
+		t.remove(lent)
 	_lent.clear()
 	epoch += 1
 

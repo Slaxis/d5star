@@ -7,7 +7,7 @@ extends Mechanic
 var _ball_y: int = -1
 
 func _on_event(e: Event) -> void:
-	var racket: Thing = big_thing
+	var racket: Thing = host
 	if e.is_a("event.posicao"):
 		var left: bool = String(racket.attr("side")) == "esquerda"
 		var half: int = int(table().attr("width")) / 2

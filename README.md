@@ -183,6 +183,18 @@ coisa dela, antes do espaço, quando pode mudar `e.data` ou `e.hold()`) e
 sobre)`, um fato no espaço dela, o canal público do grupo, ou o `air` quando
 ela não está em grupo nenhum. O fato é um `Event`, uma coisa.
 
+**O host** (D9a). Qualquer coisa entra em qualquer coisa: `host.add(coisa)`
+a põe dentro, e daí `coisa.host` é quem a hospeda e `host.inside` a guarda.
+É uma relação só, no lugar do `big_thing` da mecânica e do `above` da coisa.
+Uma mecânica dentro de uma coisa se pluga nela; um efeito no host alcança tudo
+o que está dentro dele, em qualquer profundidade; o host é dono do que está
+dentro, e a coisa aponta para o host de leve (`WeakRef`). `add` tira a coisa
+do host em que ela estava e devolve `false` quando ela não entra (nela mesma,
+ou numa coisa que está dentro dela); `remove` a tira. A `Table` põe cada
+coisa dentro dela, ou dentro de outra (`put(coisa, dentro_de)`), e os dados
+também. Uma mecânica lê os efeitos do host pelo nome dela, nunca como campos
+seus: o efeito não sobe da mecânica para o host.
+
 **O canal** (D5 a D7). Toda conversa passa por um `Channel`, pedido pelo
 nome: `Channel.of("nome")` devolve o canal e o cria na primeira vez, e
 `Channel.close("nome")` o fecha, tirando as orelhas e o nome do catálogo. O
