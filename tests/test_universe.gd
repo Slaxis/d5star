@@ -1,0 +1,72 @@
+# Tests for the Universe (D11a, sw1:R6, "o Universe é o agregado e o World é uma cena daquele Universe"): the Thing
+# that holds a game, with the seeded draw of the match and a space of its own, the public channel of every Thing put
+# in it; a Table is a universe with phases, turns and a die. A game with no turns plays on a universe alone.
+#
+# They run on the rally's Things, which the runner activates, and on a universe of a game with no turns, `vazio`.
+extends RefCounted
+
+const TestHelper := preload("res://addons/d5star/tests/helper.gd")
+
+var _heard: Array[String] = []
+
+func tests() -> Array:
+	return [
+		"test_a_universe_with_no_turns_hosts_and_draws_by_seed",
+		"test_a_table_is_a_universe_with_phases",
+		"test_a_mechanic_finds_the_universe_its_thing_is_in",
+	]
+
+# A universe with no table: what is put in it shares its space and hears there, and the same seed draws the same.
+func test_a_universe_with_no_turns_hosts_and_draws_by_seed(h: TestHelper) -> void:
+	var one: Universe = _bare()
+	h.assert_true(one != null and not one is Table, "a universe of a game with no turns is made, and is no table")
+	one.start(7)
+	var ball: Thing = God.things.create("bola") as Thing
+	one.put(ball)
+	h.assert_true(ball.host == one, "a Thing put in it is inside it")
+	h.assert_eq(ball.space, StringName(String(one.proper_name) + Channel.SPACE), "and shares its space")
+	_heard.clear()
+	Channel.of(one.space).subscribe(&"chegada", _hear)
+	ball.send("event.chegada", { "lado": "esquerda" })
+	h.assert_eq(_heard, ["chegada"] as Array[String], "what a Thing in it sends in public, its space hears")
+	Channel.of(one.space).unsubscribe(&"chegada", _hear)
+	var other: Universe = _bare()
+	other.start(7)
+	h.assert_eq([one.rng.randi(), one.rng.randi()], [other.rng.randi(), other.rng.randi()], "the same seed draws the same")
+	h.assert_true(one.space != other.space, "and each universe has a space of its own")
+
+# A Table is a universe: start opens it as a universe does, with its dice, and a turn plays its phases.
+func test_a_table_is_a_universe_with_phases(h: TestHelper) -> void:
+	var court: Table = God.things.create("quadra") as Table
+	h.assert_true(court is Universe, "the court is a universe")
+	court.start(7)
+	var bare: Universe = _bare()
+	bare.start(7)
+	h.assert_eq(court.rng.randi(), bare.rng.randi(), "seeded as a universe is")
+	h.assert_eq(court.space, StringName(String(court.proper_name) + Channel.SPACE), "with a space of its own")
+	h.assert_true(court.dice != null and court.dice.host == court, "and its dice inside it")
+	court.play_turn()
+	h.assert_eq(court.turn, 1, "a turn plays its phases and counts")
+
+# `universe()` is the first universe up the hosts of a mechanic's Thing; `table()`, that universe when it is a Table.
+func test_a_mechanic_finds_the_universe_its_thing_is_in(h: TestHelper) -> void:
+	var bare: Universe = _bare()
+	var ball: Thing = God.things.create("bola") as Thing
+	var racket: Thing = God.things.create("esquerda") as Thing
+	var voo: Mechanic = ball.mechanics[0]
+	h.assert_true(voo.universe() == null, "in no universe, it finds none")
+	bare.put(racket)
+	bare.put(ball, racket)
+	h.assert_true(voo.universe() == bare, "inside a racket in the universe, it finds the universe")
+	h.assert_true(voo.table() == null, "and no table, since the universe is none")
+	var court: Table = God.things.create("quadra") as Table
+	court.put(racket)
+	h.assert_true(voo.universe() == court and voo.table() == court, "moved to the court, the court is both")
+
+# A universe of a game with no turns, as a module would write it: `{ "id": "universe.vazio" }`.
+func _bare() -> Universe:
+	God.things.register_type({ "id": "universe.vazio" })
+	return God.things.create("vazio") as Universe
+
+func _hear(e: Event) -> void:
+	_heard.append(String(e.thing_id))

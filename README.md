@@ -169,9 +169,9 @@ id a escrever. O def é a raiz: uma nativa, ou um Def do jogo, que não dá dado
 nenhum às coisas dele (`flow.rally_flow`). O nome, o último pedaço, é único,
 como um `class_name`, e uma coisa se acha pelo nome ou pelo id inteiro; um id
 sem ponto é um nome, e numa camada de mod muda só o que escreve. As nativas
-da lib são seis, em `"natives"` no `engine.json`: `thing`, `mechanic`,
-`event`, `effect`, `dice` e `table`; um jogo acrescenta as suas no
-`res://d5star.json`.
+da lib são oito, em `"natives"` no `engine.json`: `thing`, `mechanic`,
+`event`, `effect`, `dice`, `universe`, `table` e `tag`; um jogo acrescenta as
+suas no `res://d5star.json`.
 
 **Uma mecânica** (J189) é o JSON dela e, quando faz alguma coisa, o
 `<id>.gd` dela, que estende `Mechanic` e reescreve só os ganchos:
@@ -202,10 +202,19 @@ Uma mecânica dentro de uma coisa se pluga nela; um efeito no host alcança tudo
 o que está dentro dele, em qualquer profundidade; o host é dono do que está
 dentro, e a coisa aponta para o host de leve (`WeakRef`). `add` tira a coisa
 do host em que ela estava e devolve `false` quando ela não entra (nela mesma,
-ou numa coisa que está dentro dela); `remove` a tira. A `Table` põe cada
-coisa dentro dela, ou dentro de outra (`put(coisa, dentro_de)`), e os dados
-também. Uma mecânica lê os efeitos do host pelo nome dela, nunca como campos
+ou numa coisa que está dentro dela); `remove` a tira. O `Universe` põe cada
+coisa dentro dele, ou dentro de outra (`put(coisa, dentro_de)`). Uma mecânica lê os efeitos do host pelo nome dela, nunca como campos
 seus: o efeito não sobe da mecânica para o host.
+
+**O universo** (D11a, "o Universe é o agregado e o World é uma cena daquele
+Universe"). O `Universe` é a coisa que guarda um jogo: o que está numa partida
+está dentro dele, em qualquer profundidade; ele tem o sorteio semeado,
+`rng`, e um espaço próprio, o canal público de quem está dentro; ele não fica
+dentro de nada. `start(semente)` o abre. Um jogo sem turno escreve só
+`{ "id": "universe.festa" }`. A `Table` é um universo com turno: as fases
+(`"phases"`), a conta dos turnos e o dado (`"dice"`, dentro dela), e
+`play_turn()`. Uma mecânica acha o universo da coisa dela com `universe()`, e
+a mesa com `table()`, quando o universo é uma `Table`.
 
 **As tags** (D9d). Uma tag é uma coisa dentro de outra, da nativa `tag`, sem
 gancho e sem dado: `{ "id": "tag.rapida" }` e a bola com
@@ -230,7 +239,7 @@ ouvinte ouve um evento uma vez, mesmo com duas orelhas que batem.
   `send_to` vai em `Channel.of(coisa.proper_name)`, onde as mecânicas dela
   ouvem, e o canal fecha quando a coisa morre.
 - **O espaço** (D7). `coisa.space` é o nome do canal público do grupo dela; o
-  padrão é `air`, o mundo. A `Table` abre o seu, `<nome dela>/space`, põe nele
+  padrão é `air`, o mundo. O `Universe` (e a `Table`, que é um) abre o seu, `<nome dele>/space`, põe nele
   cada coisa que recebe e o fecha quando morre; o `ViewHost` faz o mesmo com a
   tela. As mecânicas que dizem `listens` ouvem no espaço da coisa, e mudam com
   ela. Não existem mais o `Bus`, o `Air` nem o `mind`.
@@ -264,8 +273,9 @@ sobre o 10 do `work`, e o `mechanic.work` fica como estava. Um campo que a de
 dentro não tem é aviso no boot (`InsideValidator`), menos `listens`,
 `weights` e `on`, que a lib lê de toda mecânica. Também é aviso o que não faz
 sentido dentro (D17): uma herdeira de `event`, que acontece e passa, ou de
-`table`, que guarda um jogo e não fica dentro de nada; um efeito chega por um
-evento, e uma coisa vai para a mesa com `Table.put`.
+`universe`, a `Table` também, que guarda um jogo e não fica dentro de nada;
+um efeito chega por um evento, e uma coisa vai para o universo com
+`Universe.put`.
 
 `God.things.create(id)` monta a coisa a partir do script dela, com os dados.
 As pastas de conteúdo vêm da maior prioridade para a menor, então um mod que
@@ -379,7 +389,7 @@ campos de um jogo guardam ids, então o jogo diz, como dado, numa coisa do tipo
 ## ⚠️ Nomes reservados
 
 GDScript **não tem namespace**. Todo `class_name` da lib ocupa o registro
-global do projeto inteiro. Um jogo que declarar qualquer um destes 68 nomes
+global do projeto inteiro. Um jogo que declarar qualquer um destes 70 nomes
 colide com a engine:
 
 ```
@@ -399,8 +409,8 @@ ScriptBindingValidator  ScriptLoader       SeedRng            ShaderLoader
 SoundLoader             SubtractOperator   Table              Tag
 TextureLoader           Thing              ThingAssembler     ThingCatalog
 ThingHub                ThingOperator      ThingType          ThingVariant
-Validator               ValidatorManager   View               ViewHost
-World
+Universe                Validator          ValidatorManager   View
+ViewHost                World
 ```
 
 Três nomes já foram cedidos aos jogos de propósito, porque eram genéricos

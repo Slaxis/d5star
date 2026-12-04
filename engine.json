@@ -9,6 +9,7 @@
     "event": "thing/data/event.gd",
     "effect": "thing/data/effect.gd",
     "dice": "thing/data/dice.gd",
+    "universe": "thing/data/universe.gd",
     "table": "thing/data/table.gd",
     "tag": "thing/data/tag.gd",
     "view": "scene/view.gd"
