@@ -14,12 +14,17 @@ const KEPT: String = "res://addons/d5star/tests/layers.json"
 const PLUGIN: String = "res://addons/d5star/plugin/d5star_plugin.gd"
 # Folders of the library that are not the library: its tests, its tools, its docs.
 const SKIP: Array[String] = ["tests/", "tools/", "docs/", ".git", ".godot", ".claude"]
+# The Drive and its services, the only ones that touch the disk (D14e).
+const DRIVE: Array[String] = ["globals/drive/", "resources/"]
+# What opens, lists, loads or writes a file.
+const DISK: Array[String] = ["FileAccess", "DirAccess", "ResourceLoader", "ResourceSaver"]
 
 var _name: RegEx = RegEx.create_from_string("\\b[A-Z][A-Za-z0-9_]*\\b")
 var _class: RegEx = RegEx.create_from_string("(?m)^class_name\\s+(\\w+)")
 var _autoload: RegEx = RegEx.create_from_string("\\[\\s*\"(\\w+)\"\\s*,\\s*\"([^\"]+\\.gd)\"\\s*\\]")
 var _double: RegEx = RegEx.create_from_string("\"[^\"]*\"")
 var _single: RegEx = RegEx.create_from_string("'[^']*'")
+var _load: RegEx = RegEx.create_from_string("(?<![\\w.])load\\(")
 
 func tests() -> Array:
 	return [
@@ -30,6 +35,7 @@ func tests() -> Array:
 		"test_a_thing_reads_the_catalog_god_hands_it",
 		"test_god_runs_the_validators_and_says_what_stops_the_boot",
 		"test_the_format_of_the_content_is_read_below_the_things",
+		"test_only_the_drive_touches_the_disk",
 	]
 
 func test_a_name_in_a_comment_or_a_text_is_no_call(h: TestHelper) -> void:
@@ -131,7 +137,36 @@ func test_the_format_of_the_content_is_read_below_the_things(h: TestHelper) -> v
 	h.assert_eq([Content.merge(2.0, "+1"), Species.find("int").combine(2.0, "+1")], [3.0, 3.0],
 		"\"+1\" over 2 is 3, in the merge of the content and in a species' native combination")
 
+# The disk is the Drive's (D14e, "o disco passa só pelo Drive"): no file of the library opens, lists, loads or writes a
+# file but the Drive and its services, at 0.0; God's saves read and write the player's files through it.
+func test_only_the_drive_touches_the_disk(h: TestHelper) -> void:
+	h.assert_eq(_disk_calls("var f := FileAccess.open(p, FileAccess.READ)  # DirAccess\nvar s = load(\"x\") + preload(\"y\")"),
+		["FileAccess", "load("] as Array[String], "the reading finds the calls to the disk, and none in a comment")
+	var touching: Array[String] = []
+	for rel: String in _files():
+		var of_the_drive: bool = false
+		for folder: String in DRIVE:
+			of_the_drive = of_the_drive or rel.begins_with(folder)
+		if of_the_drive:
+			continue
+		var found: Array[String] = _disk_calls(FileAccess.get_file_as_string(LIBRARY + rel))
+		if not found.is_empty():
+			touching.append("%s: %s" % [rel, ", ".join(found)])
+	h.assert_eq(touching, [] as Array[String], "only the Drive touches the disk")
+
 # --- helpers ---
+
+# The calls to the disk a source writes: the classes of DISK it names, and `load(`, its comments and texts left out.
+func _disk_calls(source: String) -> Array[String]:
+	var out: Array[String] = []
+	for name: String in _names_in(source):
+		if DISK.has(name):
+			out.append(name)
+	for line: String in source.split("\n"):
+		var code: String = _single.sub(_double.sub(line, "\"\"", true), "''", true).get_slice("#", 0)
+		if _load.search(code) != null and not out.has("load("):
+			out.append("load(")
+	return out
 
 # The calls above of each file: the names of a layer above its own, sorted.
 func _calls_above(kept: Dictionary) -> Dictionary:

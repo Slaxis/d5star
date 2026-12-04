@@ -579,11 +579,20 @@ python tools/host.py --run res://addons/d5star/tests/bench.tscn       # o tempo 
   com uma segunda junção, e o `rally` a pede com `"requires": ["placar"]`.
 - As suítes (T16) vieram do Scrap Tribes e rodam no `tests/run.tscn`: `test_rally` (cada módulo boota como um
   jogo, a mesma semente dá o mesmo placar), `test_modules`, `test_merge`, `test_defs` (só o que a 0.18.0
-  mantém), `test_mod` (o `rally_turbo` e um mod de usuário escrito em `user://`) e `test_layers` (T17).
-- **As camadas** (T17), da spec do autor: 0.0 `Drive` e `Log`, 0.1 a Thing e o canal, 0.2 `God`, 0.3 `The` e
-  `I18n`, e acima de todas as telas, o boot e o plugin. Nenhum arquivo usa uma classe ou um autoload de uma
-  camada acima da sua, fora as chamadas de hoje listadas em `tests/layers.json` (37, em 21 arquivos), que o D14
-  tira. Uma chamada nova para cima é vermelho, e uma listada que sumiu tem de sair da lista.
+  mantém), `test_mod` (o `rally_turbo` e um mod de usuário escrito em `user://`), `test_layers` (T17, D14) e
+  `test_save` (a língua e os arquivos do jogador, D14b e D14e).
+- **As camadas** (T17, D14), da spec do autor: 0.0 `Drive` e `Log` (com `util/` e `resources/`), 0.1 a Thing e o
+  canal, 0.2 `God`, 0.3 `The` e `I18n`, e acima de todas as telas, o boot e o plugin; 1.5, o módulo da lib.
+  Nenhum arquivo usa uma classe ou um autoload de uma camada acima da sua: o `above` de `tests/layers.json`
+  ficou vazio no D14, e uma chamada nova para cima é vermelho. O que desceu ou subiu para isso:
+  - a Thing acha a linhagem no catálogo que o `God` lhe entrega no boot, `Thing.catalog` (D14a);
+  - o texto na língua de agora é do `Lang`, embaixo, e o `I18n` escolhe, avisa e guarda a língua (D14b);
+  - os validadores são do `God`, e `God.boot_errors()` diz o que para o boot (D14c);
+  - o id em cadeia e a mescla com os operadores são o formato do conteúdo, o `Content`, do `Drive` (D14d);
+  - **só o `Drive` toca o disco** (D14e): os saves do `God` leem e escrevem os arquivos do jogador por
+    `Drive.read_json`, `write_json`, `has_file` e `remove_file`, e um `FileAccess`, `DirAccess`,
+    `ResourceLoader` ou `load(` fora do `Drive` e de `resources/` é vermelho. A parte do `The` num save é o
+    quadro (`board`), sem procurar nós da árvore.
 - **O rally vai na frente:** uma feature que muda o que um jogo usa muda o `rally` para usá-la, no mesmo branch.
 - `tests/match.json` guarda o placar de cada módulo em cada semente; `record` na linha de comando o escreve
   de novo, quando uma mudança de regra muda a partida de propósito.
