@@ -1,4 +1,4 @@
-# Tests for D5Star's Defs, the part the 0.18.0 keeps (T16): the id says the parent and the name, the root
+# Tests for D5Star's Defs, the part the 0.18.0 keeps (T16): the id writes the whole chain (D9b), the root
 # of the chain is the def, a name is unique, a Thing of the same id changes only what it writes, the folder
 # decides nothing, and a declared field names a Thing of its def. They came from Scrap Tribes; the format of
 # before (`def`, `ancestor`, `kind`, `parts`), which D9 takes out, stayed there.
@@ -14,8 +14,11 @@ func tests() -> Array:
 	return [
 		"test_every_id_the_demos_content_names_points_to_a_thing",
 		"test_the_folder_does_not_decide_the_def",
-		"test_the_id_names_the_parent_and_the_name",
+		"test_the_id_writes_the_whole_chain",
+		"test_a_chain_that_is_not_whole_is_an_error",
+		"test_a_thing_writes_no_def_and_no_ancestor",
 		"test_the_def_is_the_root_of_the_chain",
+		"test_a_def_of_the_game_is_a_root_that_gives_no_data",
 		"test_a_name_is_unique",
 		"test_a_thing_of_the_same_id_changes_only_what_it_writes",
 		"test_a_declared_field_reads_lists_keys_and_values",
@@ -43,14 +46,14 @@ func test_the_folder_does_not_decide_the_def(h: TestHelper) -> void:
 	h.assert_eq(defs.get_def("little_idea"), null, "the folder of ideas is no Def")
 	_wipe(ROOT)
 
-# The id of a Thing may say its parent, `<parent>.<name>`: the Thing is its
-# name, a heir of its parent, and writes no def, ancestor nor kind.
-func test_the_id_names_the_parent_and_the_name(h: TestHelper) -> void:
+# The id of a Thing writes its whole chain (D9b): the Thing is its name, a heir
+# of the word before it, and so on up to its def.
+func test_the_id_writes_the_whole_chain(h: TestHelper) -> void:
 	_wipe(ROOT)
 	var mod: String = _module("dotted", {
 		"things/birth.json": [
 			{ "id": "mechanic.birth", "max": 3, "rate": 0.5 },
-			{ "id": "birth.twins", "max": "+1" },
+			{ "id": "mechanic.birth.twins", "max": "+1" },
 		],
 	})
 	var defs: DefManager = _manager("dotted")
@@ -63,8 +66,66 @@ func test_the_id_names_the_parent_and_the_name(h: TestHelper) -> void:
 	var most: Variant = twins.get("max")
 	h.assert_true(most is float and most == 4.0, "the twins take the birth's max, plus 1: got %s" % var_to_str(most))
 	h.assert_eq(twins.get("rate"), 0.5, "and its rate, which they do not write")
-	h.assert_eq(defs.thing("birth.twins").get("id"), "twins", "and finds the Thing by its whole id too")
+	h.assert_eq(defs.thing("mechanic.birth.twins").get("id"), "twins", "and finds the Thing by its whole id too")
 	h.assert_true(defs.thing("mechanic.twins").is_empty(), "but not by a parent it does not have")
+	_wipe(ROOT)
+
+# A chain that skips a link, or names a Thing that is not there, is an error
+# with its path, and the Thing is left out.
+func test_a_chain_that_is_not_whole_is_an_error(h: TestHelper) -> void:
+	_wipe(ROOT)
+	var mod: String = _module("broken", {
+		"things/birth.json": [
+			{ "id": "mechanic.birth", "max": 3 },
+			{ "id": "birth.twins" },
+			{ "id": "mechanic.labor.twins_too" },
+		],
+	})
+	var defs: DefManager = _manager("broken")
+	defs.apply_module_overrides([mod])
+	var path: String = mod + "/things/birth.json"
+	h.assert_eq(defs.errors(), [
+		path + ": 'birth.twins' is not the whole chain: write 'mechanic.birth.twins'",
+		path + ": 'mechanic.labor.twins_too' names 'labor' in its chain, and no Thing is 'labor'",
+	] as Array[String], "each is said, with the chain to write")
+	var mechanics: KindDef = defs.get_def("mechanic") as KindDef
+	h.assert_eq(mechanics.ids() if mechanics != null else [] as Array[String], ["birth"] as Array[String],
+		"and only the whole chain is placed")
+	_wipe(ROOT)
+
+# `def` and `ancestor` are no fields any more: the id says both.
+func test_a_thing_writes_no_def_and_no_ancestor(h: TestHelper) -> void:
+	_wipe(ROOT)
+	var mod: String = _module("old", {
+		"things/old.json": [
+			{ "id": "birth", "def": "mechanic", "max": 3 },
+			{ "id": "twins", "ancestor": "birth" },
+		],
+	})
+	var defs: DefManager = _manager("old")
+	defs.apply_module_overrides([mod])
+	var path: String = mod + "/things/old.json"
+	h.assert_eq(defs.errors(), [
+		path + ": 'birth' writes 'def': the id writes the whole chain, <def>.<...>.<name> (D9b)",
+		path + ": 'twins' writes 'ancestor': the id writes the whole chain, <def>.<...>.<name> (D9b)",
+	] as Array[String], "each is an error, with its path")
+	h.assert_true(defs.get_def("mechanic") == null, "and neither is placed")
+	_wipe(ROOT)
+
+# The root of a chain may be a Def of the game rather than a native, as the
+# rally's `flow.rally_flow`: the Thing is of that Def, and inherits no data.
+func test_a_def_of_the_game_is_a_root_that_gives_no_data(h: TestHelper) -> void:
+	_wipe(ROOT)
+	var mod: String = _module("game_def", {
+		"things/k.json": [{ "id": "k.a", "size": 2 }],
+	})
+	var defs: DefManager = _manager("game_def")
+	defs.apply_module_overrides([mod])
+	h.assert_eq(defs.errors(), [] as Array[String], "no error")
+	var k: KindDef = defs.get_def("k") as KindDef
+	h.assert_eq(k.ids() if k != null else [] as Array[String], ["a"] as Array[String], "the Thing is of the Def k")
+	h.assert_eq(k.table().get("a", {}) if k != null else {}, { "size": 2.0 }, "with only its own data")
+	h.assert_true(not defs.thing("k.a").has("ancestor"), "and no ancestor for the catalog to look for")
 	_wipe(ROOT)
 
 # The def of such a Thing is the root of its chain, a native Thing a lib
@@ -75,8 +136,8 @@ func test_the_def_is_the_root_of_the_chain(h: TestHelper) -> void:
 	var mod: String = _module("roots", {
 		"things/people.json": [
 			{ "id": "thing.consumer", "abstract": true, "needs": 1 },
-			{ "id": "consumer.scrapper", "hp": 10 },
-			{ "id": "scrapper.civilian", "mechanics": ["birth"] },
+			{ "id": "thing.consumer.scrapper", "hp": 10 },
+			{ "id": "thing.consumer.scrapper.civilian", "mechanics": ["birth"] },
 			{ "id": "mechanic.birth", "max": 3 },
 		],
 	})
@@ -95,8 +156,8 @@ func test_the_def_is_the_root_of_the_chain(h: TestHelper) -> void:
 	_wipe(ROOT)
 
 # A name is unique, as a class_name is: a Thing that takes the name of another,
-# or of a native, is an error with its path, and is left out;
-# so is an id with more than one dot.
+# or of a native, is an error with its path, and is left out; so is a chain
+# through a Thing that is not there.
 func test_a_name_is_unique(h: TestHelper) -> void:
 	_wipe(ROOT)
 	var mod: String = _module("names", {
@@ -112,8 +173,8 @@ func test_a_name_is_unique(h: TestHelper) -> void:
 	var path: String = mod + "/things/a.json"
 	h.assert_eq(defs.errors(), [
 		path + ": 'thing.mechanic' takes the name of the native 'mechanic'",
-		path + ": 'card.loot.big' is no id: an id is <parent>.<name>, with one dot",
 		path + ": 'thing.birth' takes the name 'birth', which is 'mechanic.birth' in " + path + ": a name is unique",
+		path + ": 'card.loot.big' names 'loot' in its chain, and no Thing is 'loot'",
 	] as Array[String], "each is said, with its path")
 	var mechanics: KindDef = defs.get_def("mechanic") as KindDef
 	h.assert_eq(mechanics.ids() if mechanics != null else [] as Array[String], ["birth"] as Array[String],
@@ -131,7 +192,7 @@ func test_a_thing_of_the_same_id_changes_only_what_it_writes(h: TestHelper) -> v
 	var base: String = _module("layers_base", {
 		"things/birth.json": [
 			{ "id": "mechanic.birth", "max": 3, "rate": 0.5, "events": ["born"] },
-			{ "id": "birth.twins" },
+			{ "id": "mechanic.birth.twins" },
 			{ "id": "mechanic.drive", "pull": 1 },
 		],
 	})

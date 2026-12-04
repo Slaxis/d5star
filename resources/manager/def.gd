@@ -5,8 +5,10 @@
 # (`defs` in d5star.json), with an optional `.json` beside it that it loads
 # whole. The library provides none of its own.
 #
-# Every Thing under a module's `things/` names its Def, `"def": "<id>"`, in
-# itself or in its ancestor, and the folder it sits in does not count. The
+# Every Thing under a module's `things/` writes its whole chain in its id
+# (D9b): the first word is its Def, a native or a Def of the game, then the
+# Things it inherits from, then its name, `thing.raquete.esquerda`; the folder
+# it sits in does not count. The
 # provided Def of that id takes the Thing, and must be a KindDef, the only Def
 # that holds Things; with none, the Thing goes to a KindDef inferred for that
 # id, which lives while its module is active. A Thing with no way to its Def,
@@ -23,17 +25,18 @@
 # field the Thing does not write, the one named last gives it, and the
 # activation says so: `warnings()`.
 #
-# The id of a Thing may say its parent, `<parent>.<name>` (J188): `card.loot`
-# is the Thing `loot`, a heir of `card`. Such a Thing writes no def, ancestor
-# nor kind: its def is the root of its chain, a native Thing that a lib
-# registers (`natives` in engine.json and d5star.json), and its name is unique,
-# as a class_name is. A Thing with no dot in its id is of the format of before,
-# which names its def and its ancestor apart, and keeps working.
+# The chain is the only format (D9b, sw1:R4): a Thing writes no `def` and no
+# `ancestor`, and its chain must be the whole one, its parent's chain and its
+# name: `raquete.esquerda` is no id when `raquete` is `thing.raquete`. The root
+# is the def: a native Thing that a lib registers (`natives` in engine.json and
+# d5star.json), the parent of the Things written right under it; or a Def of
+# the game, provided or inferred, which gives its Things no data (`flow` in
+# `flow.rally_flow`). The name is unique, as a class_name is.
 #
 # Mesclar (J188): the Things read with one name and one def are the layers of
 # one Thing, as Caves of Qud merges a blueprint: each changes only what it
 # writes, the operators work on what came before it, and the lists join. A
-# patch, a Thing that writes neither def, ancestor nor parent, only its name and
+# patch, a Thing whose id has no dot, only its name and
 # what it changes, is a layer of the Thing of its name, so a mod changes one
 # number without copying the line; a name that is a Thing of two defs makes it
 # say its def.
@@ -248,7 +251,7 @@ func layers(thing_id: String) -> Array[Dictionary]:
 			ancestor = named
 		out.append(layer.duplicate(true))
 	var parent: String = Thing.parent_of(key)
-	if parent != "" and ancestor != parent:
+	if parent != "" and ancestor != "" and ancestor != parent:
 		out.clear()
 	return out
 
@@ -320,28 +323,53 @@ func _take(raw: Dictionary, path: String, fallback_id: String, found: Array[Dict
 		raw[KEY_ID] = fallback_id
 	var entry: Dictionary = { "thing": raw, "path": path }
 	var written: String = _key(String(raw[KEY_ID]))
+	for key: String in [KEY_DEF, KEY_ANCESTOR]:
+		if raw.has(key):
+			_error(path, "'%s' writes '%s': the id writes the whole chain, <def>.<...>.<name> (D9b)" % [written, key])
+			return
 	if written.contains(Thing.ID_DOT) and not _split_id(entry, written):
 		return
 	found.append(entry)
 
-# A Thing of the format of J188 says its parent in its id, `<parent>.<name>`,
-# with one dot, and writes no def, ancestor nor kind: the entry takes its name
-# and its parent. False, after saying why, when the id is not so.
+# A Thing writes its chain in its id, `<def>.<...>.<name>`, and no kind: the
+# entry takes its name, its parent, the word before it, and the chain. False,
+# after saying why, when the id is not so.
 func _split_id(entry: Dictionary, written: String) -> bool:
-	var parent: String = Thing.parent_of(written)
-	var own_name: String = Thing.name_of(written)
-	if parent == "" or own_name == "" or parent.contains(Thing.ID_DOT):
-		_error(entry["path"], "'%s' is no id: an id is <parent>.<name>, with one dot" % written)
+	var chain: PackedStringArray = written.split(Thing.ID_DOT)
+	if chain.has(""):
+		_error(entry["path"], "'%s' is no id: an id is <def>.<...>.<name>, with no empty word" % written)
 		return false
+	var parent: String = chain[chain.size() - 2]
+	var own_name: String = chain[chain.size() - 1]
 	if natives.has(own_name):
 		_error(entry["path"], "'%s' takes the name of the native '%s'" % [written, own_name])
 		return false
-	for key: String in [KEY_DEF, KEY_ANCESTOR, KEY_KIND]:
-		if (entry["thing"] as Dictionary).has(key):
-			_error(entry["path"], "'%s' says its parent in its id, and so writes no %s" % [written, key])
-			return false
+	if (entry["thing"] as Dictionary).has(KEY_KIND):
+		_error(entry["path"], "'%s' says its parent in its id, and so writes no %s" % [written, KEY_KIND])
+		return false
 	entry["name"] = own_name
 	entry["parent"] = parent
+	entry["chain"] = chain
+	return true
+
+# Whether the chain an entry writes is the whole one: its parent's chain and
+# its name, or, right under its root, a root that is no Thing (a native, or a
+# Def). Says why, with the path, when it is not.
+func _whole_chain(entry: Dictionary, by_id: Dictionary) -> bool:
+	var chain: PackedStringArray = entry["chain"]
+	var parent: String = entry["parent"]
+	var label: String = _label(entry)
+	if natives.has(parent) or not by_id.has(parent):
+		if chain.size() == 2:
+			return true
+		_error(entry["path"], "'%s' names '%s' in its chain, and no Thing is '%s'" % [label, parent, parent])
+		return false
+	var above: Dictionary = by_id[parent][0]
+	var expected: PackedStringArray = (above.get("chain", PackedStringArray([parent])) as PackedStringArray).duplicate()
+	expected.append(String(entry["name"]))
+	if expected != chain:
+		_error(entry["path"], "'%s' is not the whole chain: write '%s'" % [label, Thing.ID_DOT.join(expected)])
+		return false
 	return true
 
 # ─── Placing them ─────────────────────────────────────────────────
@@ -369,8 +397,7 @@ func _place(read: Array[Dictionary]) -> void:
 		var def_id: String = thing_of["def"]
 		var def: Def = _defs.get(def_id, null)
 		if def != null and not def is KindDef:
-			var how: String = "names the def" if first["thing"].has(KEY_DEF) else "takes from its ancestor the def"
-			_error(first["path"], "'%s' %s '%s', which holds no Things" % [_label(first), how, def_id])
+			_error(first["path"], "'%s' takes from its chain the def '%s', which holds no Things" % [_label(first), def_id])
 			continue
 		if _abstract(thing_of):
 			continue
@@ -445,8 +472,7 @@ func _layered(found: Array[Dictionary], by_id: Dictionary, index: Dictionary) ->
 # A patch: a Thing that writes no def, no ancestor nor parent, only its name and
 # what it changes, a layer of the Thing of its name (Mesclar, J188).
 func _is_patch(entry: Dictionary) -> bool:
-	var thing: Dictionary = entry["thing"]
-	return not entry.has("parent") and not thing.has(KEY_DEF) and not thing.has(KEY_ANCESTOR)
+	return not entry.has("parent")
 
 # A layer's own data, without the keys that place it.
 func _own(entry: Dictionary) -> Dictionary:
@@ -529,7 +555,9 @@ func _ancestor_word(entry: Dictionary) -> String:
 func _as_written(entry: Dictionary) -> Dictionary:
 	if not entry.has("parent"):
 		return entry["thing"]
-	var out: Dictionary = { KEY_ID: entry["name"], KEY_ANCESTOR: entry["parent"] }
+	var out: Dictionary = { KEY_ID: entry["name"] }
+	if not entry.get("def_root", false):
+		out[KEY_ANCESTOR] = entry["parent"]
 	for key: Variant in entry["thing"]:
 		if key != KEY_ID:
 			out[key] = entry["thing"][key]
@@ -541,19 +569,20 @@ func _as_written(entry: Dictionary) -> Dictionary:
 func _def_of(entry: Dictionary, by_id: Dictionary, chain: Array) -> String:
 	if entry.has("def"):
 		return String(entry["def"])
-	var thing: Dictionary = entry["thing"]
+	if entry.has("chain") and not _whole_chain(entry, by_id):
+		entry["def"] = ""
+		return ""
 	var id: String = _name(entry)
 	var label: String = _label(entry)
 	var ancestor: String = _ancestor(entry)
 	var def_id: String = ""
-	if thing.has(KEY_DEF):
-		def_id = _key(String(thing[KEY_DEF]))
-		if def_id == "":
-			_error(entry["path"], "'%s' names an empty def" % label)
-	elif ancestor == "":
+	if ancestor == "":
 		_error(entry["path"], "'%s' names no def, and has no ancestor to take one from" % label)
 	elif natives.has(ancestor):
 		def_id = ancestor
+	elif entry.has("chain") and not by_id.has(ancestor):
+		def_id = ancestor    # the root is a Def of the game, and gives no data
+		entry["def_root"] = true
 	elif chain.has(id):
 		_error(entry["path"], "'%s' is its own ancestor: %s" % [label, " -> ".join(chain + [id])])
 	else:
@@ -593,7 +622,7 @@ func _data_of(thing_of: Dictionary, index: Dictionary, chain: Array) -> Variant:
 	var named: Dictionary = _naming(thing_of)
 	var ancestor: String = _ancestor(named)
 	var data: Variant = _own(layers_of[0])
-	if ancestor != "" and not natives.has(ancestor):
+	if ancestor != "" and not natives.has(ancestor) and not named.get("def_root", false):
 		data = null
 		var base: Dictionary = (index.get(ancestor, {}) as Dictionary).get(def_id, {})
 		if chain.has(own_name):

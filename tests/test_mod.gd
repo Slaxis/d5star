@@ -40,7 +40,7 @@ func test_a_user_mod_changes_a_number_takes_a_mechanic_and_adds_a_thing(h: TestH
 	_write(folder + "/module.json", JSON.stringify({ "id": MOD, "requires": ["rally"] }))
 	_write(folder + "/content/things/lento.json", JSON.stringify([
 		{ "id": "bola", "speed": "-1" },
-		{ "id": "saque.lob", "vy": -2 },
+		{ "id": "event.saque.lob", "vy": -2 },
 	]))
 	# Its score counts two for a point: a mechanic of the game, in a script of the mod's.
 	_write(folder + "/content/things/placar.gd", "\n".join([

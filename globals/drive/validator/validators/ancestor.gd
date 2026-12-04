@@ -1,8 +1,9 @@
 # AncestorValidator — verifies that every Thing's ancestor resolves to
 # either another Thing in the loaded content OR a script: a native Thing
 # of a lib, or a Thing's `<id>.gd` (discoverable via `Drive.script_by_id`).
-# The ancestor of a Thing whose id says its parent, `<parent>.<name>`
-# (J188), is that parent.
+# The ancestor of a Thing is the parent its id says, the word before its
+# name (D9b); right under the root, a parent that is no Thing is its Def,
+# which the DefManager checks.
 #
 # Catches typos like `ancestor: "creture"` (missing 'a') that would
 # otherwise fail silently the first time the type is materialised.
@@ -19,6 +20,8 @@ func validate(_hub: ThingHub) -> Array[String]:
 		if id == "" or anc == "":
 			continue
 		if known.has(anc):
+			continue
+		if id.count(Thing.ID_DOT) == 1:
 			continue
 		# Ancestor might also be a script: a native of a lib, or an
 		# `<id>.gd` of the content.

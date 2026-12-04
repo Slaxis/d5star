@@ -1,5 +1,5 @@
 [
   { "id": "bola", "speed": "+1" },
   { "id": "raquete", "size": "-2" },
-  { "id": "saque.rasante", "vy": 2, "weight": 1 }
+  { "id": "event.saque.rasante", "vy": 2, "weight": 1 }
 ]

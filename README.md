@@ -93,20 +93,21 @@ O `d5star.json` também guarda o que é do jogo e não de um módulo, como a chr
 do jogo, `"chroma": "two_tone"` (veja *As cores dos sprites*, abaixo). O código
 lê uma chave com `Drive.setting(chave, padrão)`.
 
-Toda coisa embaixo de `content/things/` de um módulo diz o Def dela,
-`"def": "<id>"`, nela ou no ancestral dela, e a pasta onde ela está não conta.
-O Def é o tipo da coisa, então se escreve no singular, `"def": "biome"`,
+Toda coisa embaixo de `content/things/` de um módulo escreve no id a cadeia
+inteira (D9b): a primeira palavra é o Def dela, depois as coisas de que ela
+herda, e por último o nome, `thing.raquete.esquerda`; a pasta onde ela está
+não conta. O Def é o tipo da coisa, então se escreve no singular, `biome.x`,
 como o `ref` da lib; o arquivo e a pasta, que guardam muitas, podem ficar no
 plural, `things/biomes/biomes.json`.
 Um Def fornecido, um script do jogo com aquele id em `game/defs/`, recebe a
 coisa se for um `KindDef`, o único Def que guarda coisas; sem script, a lib
 infere um `KindDef`, uma tabela, que vive enquanto o módulo está ativo.
 Qualquer outra coisa é erro, com o caminho do arquivo, em `Drive.def_errors()`,
-e o `Game` não sobe: uma coisa com `"def": "rules"`, por exemplo, já que o
+e o `Game` não sobe: uma coisa `rules.x`, por exemplo, já que o
 `RulesDef` lê o JSON dele inteiro e não guarda coisa.
 
-A lib não fornece Def nenhum. Os fluxos de telas são coisas com
-`"def": "flow"`, e o `Game` pega deles o fluxo que as regras nomeiam.
+A lib não fornece Def nenhum. Os fluxos de telas são coisas do Def `flow`,
+`flow.rally_flow`, e o `Game` pega deles o fluxo que as regras nomeiam.
 
 Uma coisa carrega partes como os blueprints do Caves of Qud (v0.13.0): ela
 as nomeia em `"parts": [...]`, e cada parte é uma coisa com `"kind": "part"`,
@@ -165,13 +166,18 @@ dela no nome, em qualquer pasta do seu `content/`:
   para uma mecânica, sem `class_name`. Uma coisa sem script nasce do script
   do pai.
 
-Um id pode dizer o pai, `<pai>.<nome>`, com um ponto só: `mechanic.birth` é
-a coisa `birth`, herdeira da nativa `mechanic`. Ela não escreve `def`,
-`ancestor` nem `kind`: o def é a nativa na raiz da cadeia, e o nome é único,
-como um `class_name`. As nativas da lib são seis, em `"natives"` no
-`engine.json`: `thing`, `mechanic`, `event`, `effect`, `dice` e `table`; um
-jogo acrescenta as suas no `res://d5star.json`. O formato de antes, com
-`def`, `ancestor`, `kind` e `parts`, continua valendo.
+O id escreve a cadeia inteira, `<def>.<...>.<nome>`, e é o único formato
+(D9b): `thing.raquete.esquerda` é a coisa `esquerda`, herdeira de `raquete`,
+herdeira da nativa `thing`. Ninguém escreve `def` nem `ancestor`: os dois são
+erro, com o caminho. A cadeia tem de ser a inteira, a do pai mais o nome:
+`raquete.esquerda` é erro quando `raquete` é `thing.raquete`, e o boot diz o
+id a escrever. O def é a raiz: uma nativa, ou um Def do jogo, que não dá dado
+nenhum às coisas dele (`flow.rally_flow`). O nome, o último pedaço, é único,
+como um `class_name`, e uma coisa se acha pelo nome ou pelo id inteiro; um id
+sem ponto é um nome, e numa camada de mod muda só o que escreve. As nativas
+da lib são seis, em `"natives"` no `engine.json`: `thing`, `mechanic`,
+`event`, `effect`, `dice` e `table`; um jogo acrescenta as suas no
+`res://d5star.json`. `kind` e `parts` ainda valem até o D9c.
 
 **Uma mecânica** (J189) é o JSON dela e, quando faz alguma coisa, o
 `<id>.gd` dela, que estende `Mechanic` e reescreve só os ganchos:
@@ -286,15 +292,15 @@ lib não sabe nenhuma cor: o jogo diz quais são, como dado (J141).
     Caves of Qud. Uma cor fora dela sai como erro no log, e pinta mesmo assim.
   - Uma chroma pode tirar as suas chaves de uma paleta. Pintar com outra paleta
     troca as chaves pela posição, como o modo indexed do Aseprite.
-- O sprite diz qual chroma usa num campo `chroma`, dele ou do seu `ancestor`.
+- O sprite diz qual chroma usa num campo `chroma`, dele ou de quem ele herda.
   Sem esse campo, vale a chroma do jogo, a que o `d5star.json` nomeia. Um jogo
   sem chroma pinta a imagem como foi desenhada.
 
 ```json
-{ "id": "two_tone", "def": "chroma", "keys": { "main": "#ffffff", "second": "#808080" } }
-{ "id": "qud", "def": "chroma", "keys": { "foreground": "#000000", "detail": "#ffffff" }, "palette": "qud_colors" }
-{ "id": "nes", "def": "chroma", "keys": "nes_day" }
-{ "id": "nes_day", "def": "palette", "colors": { "sky": "#5c94fc", "brick": "#c84c0c" } }
+{ "id": "chroma.two_tone", "keys": { "main": "#ffffff", "second": "#808080" } }
+{ "id": "chroma.qud", "keys": { "foreground": "#000000", "detail": "#ffffff" }, "palette": "qud_colors" }
+{ "id": "chroma.nes", "keys": "nes_day" }
+{ "id": "palette.nes_day", "colors": { "sky": "#5c94fc", "brick": "#c84c0c" } }
 ```
 
 ```gdscript
@@ -324,12 +330,12 @@ campos de um jogo guardam ids, então o jogo diz, como dado, numa coisa do tipo
 `ref` para cada tipo dele, com o id do tipo de que fala:
 
 ```json
-{ "id": "mutant", "def": "ref", "fields": {
+{ "id": "ref.mutant", "fields": {
     "element": "element",
     "habitat[]": "biome",
     "stats{}": "stat",
     "res": { "def": "element", "also": ["luxury"] } } }
-{ "id": "bot", "def": "ref", "fields": { "plays[]": "class" } }
+{ "id": "ref.bot", "fields": { "plays[]": "class" } }
 ```
 
 - Um caminho desce pelas chaves de um dicionário, `battle.hit.stat`. `[]` lê

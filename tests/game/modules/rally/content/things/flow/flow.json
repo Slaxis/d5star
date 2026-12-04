@@ -1,7 +1,6 @@
 [
   {
-    "id": "rally_flow",
-    "def": "flow",
+    "id": "flow.rally_flow",
     "entry": "quadra",
     "steps": [
       { "id": "quadra", "scene_file": "quadra", "transitions": { "quit": "$exit" } }

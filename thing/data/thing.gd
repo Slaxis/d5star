@@ -42,11 +42,11 @@
 extends RefCounted
 class_name Thing
 
-# The id of a Thing may say the Thing it inherits from (J188):
-# `<parent>.<name>`, as `card.loot` is the Thing `loot`, a heir of `card`.
-# The name is unique, as a class_name is, so a Thing is found by its name
-# or by its whole id. An id with no dot is of the format of before, which
-# names its ancestor apart.
+# The id of a Thing writes its whole chain (D9b, sw1:R4): its def, the Things
+# it inherits from, and its name, `thing.raquete.esquerda` is the Thing
+# `esquerda`, a heir of `raquete`, a heir of the native `thing`. The name is
+# unique, as a class_name is, so a Thing is found by its name or by its whole
+# id. An id with no dot is a name.
 const ID_DOT := "."
 
 # --- Data ---
@@ -106,18 +106,19 @@ var _union_epoch: int = -1
 
 # --- Tools ---
 
-## The name in an id: `loot` in `card.loot`, and the id itself when it has no
-## dot.
+## The name in an id: `esquerda` in `thing.raquete.esquerda`, and the id
+## itself when it has no dot.
 static func name_of(id: String) -> String:
 	var key: String = String(id).strip_edges().to_lower()
 	var at: int = key.rfind(ID_DOT)
 	return key if at < 0 else key.substr(at + ID_DOT.length())
 
-## The parent an id says: `card` in `card.loot`; "" when it has no dot.
+## The name of the parent an id says: `raquete` in `thing.raquete.esquerda`,
+## `card` in `card.loot`; "" when it has no dot.
 static func parent_of(id: String) -> String:
 	var key: String = String(id).strip_edges().to_lower()
 	var at: int = key.rfind(ID_DOT)
-	return "" if at < 0 else key.substr(0, at)
+	return "" if at < 0 else name_of(key.substr(0, at))
 
 ## Normalises leaf values so consumers don't have to handle case / whitespace
 ## differences on every read. Static, so ThingType and others can call it
