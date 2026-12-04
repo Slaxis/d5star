@@ -14,7 +14,7 @@ pra frente".
 |---|---|---|
 | 0.17.0 A tela feita de Things | | a View e o ViewHost (2026-11-18) |
 | 0.17.1 O clone próprio | P1, P2 | o que estava em `main` sem tag ganha versão, e a lib passa a ser mudada só no clone próprio, com plano |
-| A reorganização | P4, P5, P6 | o pf e o sw1 montam a D5Star e as libs como submódulos, numa tag, e cada sessão escreve só no seu projeto |
+| 0.17.2 A reorganização | P4, P5, P6 | o pf e o sw1 montam a D5Star e as libs como submódulos, numa tag, e cada sessão escreve só no seu projeto |
 | O SW4RM | P7 | a lib de IA e enxame (antes F00LZ) existe, escrita em cima das Things da 0.18.0, e o sw1 a pede como pede as outras |
 | O major das Things | P3, P8, P10, P11, P12, P13, P14, P15, P16, P17 | a 0.18.0, pela spec do autor (`docs/SPEC-0.18.md`): o `Channel`, o `host`, o gancho único, o `Universe`, a `Specie` e as Things comuns, sem guardar nenhum jeito antigo; o pf e o sw1 se refatoram para ela |
 
@@ -48,15 +48,15 @@ pra frente".
 | D2 | 2026-11-28 PathManager e AssetManager acham o arquivo de um jogo exportado pelo seu `.import` ou `.remap` (`d58f38e`) | 0.17.1 |
 | T2 | [D] 2026-12-03 "isolar a D5star": o clone próprio em `Gaming/d5star`, o Flow e o `CLAUDE.md` do repo | 0.17.1 |
 | T3 | [P] 2026-12-03 o projeto-hospedeiro, que virou a D5Star Demo ([D] 2026-12-03 "chama o hospedeiro de d5star demo", "bota aqui em gaming, k3n msm", "faz o pong ai, seila, um jogo minimo", "maquina contra maquina so pra abrir como se fosse um fundo de tela"): `tools/host.py` gera em `Gaming/k3n/D5StarDemo` um projeto com a lib numa junção em `addons/d5star`, e o jogo dela mora na lib, em `tests/game/` com `.gdignore`: o `rally`, de raquete e bola, que passa por todas as nativas, e o mod `rally_turbo` (S1, aceito: a mescla e o sorteio pela família). A smoke e a partida por semente rodam sem jogo. Medido antes: na raiz da lib o `HookValidator` não reconhece a lib, então a demo fica fora dela | O major das Things |
-| T4 | [D] 2026-12-03 "liberar o pocket festival primeiro": o pf sobe `addons/d5star` para `v0.17.1` (hoje em `afd3181`). Quem: a sessão do pf, pelo `handoff/pf.md` | |
-| T5 | o pf troca a pasta `addons/w4v3s` pelo submódulo `Slaxis/w4v3s` em `v0.1.0`, e `game/modules/w4v3s` fica como cópia de `module/`, vigiada por um teste ([D] 2026-12-03, até o D4). Quem: a sessão do pf | |
-| T6 | o sw1 entra no Flow: `/flow init indie` (o `plan.json` vira `flow.json`, o `process.md` vira `flow.md`), `uses` com a D5Star, e o roadmap passa os itens do motor a pedidos. Quem: a sessão do sw1 | |
-| T7 | o sw1 sobe `addons/d5star` para `v0.17.1` (hoje em `d58f38e`, o mesmo código). Quem: a sessão do sw1 | |
-| T8 | a H3X4X e a C4RD5 no GitHub: o autor cria `Slaxis/h3x4x` e `Slaxis/c4rd5`, vazios; a cabeça envia `main`, `dev` e `v0.1.0` | |
-| T9 | o sw1 troca `engine/h3x4x` e `engine/c4rd5` pelos submódulos no mesmo caminho, provando com as mesmas sementes byte a byte. Quem: a sessão do sw1 | T8 |
-| T10 | [P] 2026-12-03 `Gaming/` como repo git pequeno e privado, só com `CLAUDE.md` e `.claude/`, para as regras e os recados terem histórico | |
-| T11 | as letras dos ids (`D`, `H`, `K`, `A`, e `S` para o SW4RM) e a versão inicial 0.1.0 da H3X4X e da C4RD5: confirmar antes do T8, porque a tag enviada não muda | |
-| T12 | apagar `Gaming/FLOW-SETUP.md`, como ele mesmo pede, quando o sw1 estiver liberado | T9 |
+| T4 | [D] 2026-12-03 "liberar o pocket festival primeiro": o pf sobe `addons/d5star` para `v0.17.1` (hoje em `afd3181`). Quem: a sessão do pf, pelo `handoff/pf.md` | 0.17.2 |
+| T5 | o pf troca a pasta `addons/w4v3s` pelo submódulo `Slaxis/w4v3s` em `v0.1.0`, e `game/modules/w4v3s` fica como cópia de `module/`, vigiada por um teste ([D] 2026-12-03, até o D4). Quem: a sessão do pf | 0.17.2 |
+| T6 | o sw1 entra no Flow: `/flow init indie` (o `plan.json` vira `flow.json`, o `process.md` vira `flow.md`), `uses` com a D5Star, e o roadmap passa os itens do motor a pedidos. Quem: a sessão do sw1 | 0.17.2 |
+| T7 | o sw1 sobe `addons/d5star` para `v0.17.1` (hoje em `d58f38e`, o mesmo código). Quem: a sessão do sw1 | 0.17.2 |
+| T8 | a H3X4X e a C4RD5 no GitHub: o autor cria `Slaxis/h3x4x` e `Slaxis/c4rd5`, vazios; a cabeça envia `main`, `dev` e `v0.1.0` | 0.17.2 |
+| T9 | o sw1 troca `engine/h3x4x` e `engine/c4rd5` pelos submódulos no mesmo caminho, provando com as mesmas sementes byte a byte. Quem: a sessão do sw1 | 0.17.2 |
+| T10 | [P] 2026-12-03 `Gaming/` como repo git pequeno e privado, só com `CLAUDE.md` e `.claude/`, para as regras e os recados terem histórico | 0.17.2 |
+| T11 | as letras dos ids (`D`, `H`, `K`, `A`, e `S` para o SW4RM) e a versão inicial 0.1.0 da H3X4X e da C4RD5: confirmar antes do T8, porque a tag enviada não muda | 0.17.2 |
+| T12 | apagar `Gaming/FLOW-SETUP.md`, como ele mesmo pede, quando o sw1 estiver liberado | 0.17.2 |
 | T13 | [D] 2026-12-03 o SW4RM, "o addon de IA", antes F00LZ: "as tecnicas de swarm intelligence so ficaram no brinquedo e nao foram pra lib. entao pronto, mais trabalho pra ca". `Gaming/libs/sw4rm` com o histórico do F00LZ (`engine/f00lz` do `main` do sw1), o Flow e o roadmap do J399 do sw1. Hoje o enxame vive no brinquedo (`k3n/ScrapWarriorsOne/tools/sw4rm/`) e no conteúdo do sw1 (`mechanic/*_brain`, `thing/ai/`, `mechanic/swarm/`) | |
 | T16 | o corredor de testes (o `run.gd` e o `test_helper.gd` que hoje moram no sw1) e as suítes do que não muda na 0.18.0: os módulos, os defs e a mescla de um mod, sobre o `rally` da demo (T3). [D] 2026-12-03: dos defs, só o que a 0.18.0 mantém; a smoke e a partida do T3 viram a suíte `test_rally`; sem dividir, "aqui no indie oq importa é a feature e nao o tamanho" | O major das Things |
 | T17 | o teste das camadas: nenhuma camada chama a de cima, pela lista do autor (0.0 a 0.3), com as chamadas de hoje listadas em `tests/layers.json` para o D14 tirar. [D] 2026-12-03 "o rally eh o nosso mock game": o sorteio e o Flow ficam com o rally, que passa a usar cada coisa nova da 0.18 (regra no `flow.md`); o T17 fica só com as camadas | O major das Things |
