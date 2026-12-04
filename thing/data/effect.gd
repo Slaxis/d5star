@@ -9,6 +9,9 @@
 #       "defense": "+2",           a field of its Thing, by an operator
 #       "mechanic.birth": { "max": "-1" }   a field of a mechanic of its Thing
 #     },
+#     "reaches": ["metal"],        only the Things that are one of these (D9d),
+#                                  by a tag inside them or by their chain;
+#                                  every Thing, when it names none
 #     "blocks": ["job"],           the mechanics it blocks, and their heirs
 #     "lends": ["card.march"],     the mechanics it plugs into its Thing while it lasts
 #     "stack": "renew"             when it lands again on a Thing that has it:
@@ -40,6 +43,8 @@ static var _arrivals: int = 0
 ## The turns it has left; -1 forever. Set when it lands, from `turns`.
 var left: int = -1
 
+# What it reaches, from `reaches`: the names, or none for every Thing.
+var _reaches: Array[StringName] = []
 # The changes worked out from `mods`: of each field of its Thing, and of each
 # field of each mechanic, by the name of the mechanic.
 var _fields: Dictionary = {}
@@ -205,6 +210,19 @@ func _work() -> void:
 	_blocks = {}
 	for name: StringName in Mechanic._names(data.get("blocks", [])):
 		_blocks[name] = true
+	_reaches = Mechanic._names(data.get("reaches", []))
+
+## Whether it reaches `thing`: every Thing, when it names nothing in
+## `reaches`; else a Thing that is one of those (`Thing.is_a`), by a tag inside
+## it or by its chain (D9d).
+func reaches(thing: Thing) -> bool:
+	_work()
+	if _reaches.is_empty():
+		return true
+	for name: StringName in _reaches:
+		if thing.is_a(name):
+			return true
+	return false
 
 # The change a value written in `mods` makes: an operation, counted in the add
 # or the multiplication when it is one of the four over a number, or a value
