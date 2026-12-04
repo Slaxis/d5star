@@ -361,13 +361,17 @@ func _apply_data(new_id: String, new_ancestor: String, new_data: Dictionary) -> 
 	data = new_data.duplicate(true)
 	_declared_epoch = -1
 
-# Reads the species of its fields from `species`, once for the species known.
+# Reads the species of its fields from `species`, once for the species known. A
+# value that is no text names no species (D20): the boot says it, and the field
+# is of the native species.
 func _read_declared() -> void:
 	_declared = {}
 	var written: Variant = data.get(Species.KEY)
 	if written is Dictionary:
 		for field: Variant in (written as Dictionary):
-			_declared[String(field)] = Species.find(String((written as Dictionary)[field]))
+			var named: Variant = (written as Dictionary)[field]
+			if named is String or named is StringName:
+				_declared[str(field)] = Species.find(String(named))
 	_declared_epoch = Species.epoch
 
 # Its own weight for `e`, from its `weights`.

@@ -10,7 +10,10 @@
 #     mark its `effect.on` names, that it does not declare.
 #
 # And it stops the boot (D12c, sw1:R1) for a field of a `ref` that names no
-# Thing, or a Thing whose chain does not reach the `of` of its species.
+# Thing, or a Thing whose chain does not reach the `of` of its species; and
+# for a field declared of a value that is no text (D20, pf:R18), `species`
+# written as a field of the game, as in 0.17: the key is reserved. It never
+# crashes on a value that is no text.
 extends Validator
 class_name SpeciesValidator
 
@@ -45,12 +48,17 @@ func broken_of(id: String, data: Dictionary, hub: ThingHub) -> Array[String]:
 	if not declared is Dictionary:
 		return found
 	for field: Variant in (declared as Dictionary):
-		var kind: Species = Species.find(String((declared as Dictionary)[field]))
+		var written: Variant = (declared as Dictionary)[field]
+		if not (written is String or written is StringName):
+			found.append("Thing '%s': '%s' declares the species of its fields, and '%s' is %s, no species: the key is reserved (0.18), rename the field" \
+				% [id, Species.KEY, field, JSON.stringify(written)])
+			continue
+		var kind: Species = Species.find(String(written))
 		var value: Variant = data.get(field)
 		if kind == null or kind.type_word() != "ref" or not (value is String or value is StringName) or String(value) == "":
 			continue
 		var chain: Array[StringName] = hub.lineage(String(value))
-		var of: String = Thing.name_of(String(kind.data.get("of", "")))
+		var of: String = Thing.name_of(str(kind.data.get("of", "")))
 		var named: String = Thing.name_of(String(value))
 		if hub.type_of(named) == null and not Drive.is_native(named):
 			found.append("Thing '%s': the field '%s' names '%s', which is no Thing" % [id, field, value])
@@ -63,8 +71,8 @@ func issues_of(id: String, data: Dictionary, hub: ThingHub) -> Array[String]:
 	var issues: Array[String] = []
 	var chain: Array[StringName] = hub.lineage(id)
 	if not chain.is_empty() and chain.back() == StringName(Species.KEY) and data.has("type") \
-			and not Species.TYPES.has(String(data["type"]).strip_edges().to_lower()):
-		issues.append("Species '%s': its type '%s' is none of %s" % [id, String(data["type"]), ", ".join(Species.TYPES)])
+			and not Species.TYPES.has(str(data["type"]).strip_edges().to_lower()):
+		issues.append("Species '%s': its type '%s' is none of %s" % [id, str(data["type"]), ", ".join(Species.TYPES)])
 	var declared: Variant = data.get(Species.KEY)
 	if declared == null:
 		return issues
@@ -74,6 +82,9 @@ func issues_of(id: String, data: Dictionary, hub: ThingHub) -> Array[String]:
 	if not chain.is_empty() and chain.back() == StringName(Event.NATIVE):
 		issues.append_array(_marks_of(id, data, declared as Dictionary))
 	for field: Variant in (declared as Dictionary):
+		# A value that is no text stops the boot: `broken_of` says it.
+		if not ((declared as Dictionary)[field] is String or (declared as Dictionary)[field] is StringName):
+			continue
 		var named: String = String((declared as Dictionary)[field])
 		var kind: Species = Species.find(named)
 		if kind == null:

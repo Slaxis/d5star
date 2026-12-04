@@ -56,6 +56,11 @@ lê esta mesma tabela. Entre aspas está uma chave do JSON; sem aspas, um nome d
 | `"kind"` | `part`, ou o tipo de uma Thing | sai: a Thing é o que a cadeia dela diz. A chave fica reservada, e um campo do jogo com esse nome muda de nome |
 | `"hears"`, `"watches"` | o que a mecânica ouvia: o pensado para ela e o que acontecia no espaço | `"listens": [...]`, uma lista só |
 
+Uma chave não saiu, mas mudou de sentido: **`"species"`** agora declara a espécie dos campos da Thing (`"species":
+{ "x": "int" }`, veja "Os campos e as marcas"), e a chave fica reservada. Um campo do jogo com esse nome, como o mapa
+de pesos `"species": { "elf": 6 }` da 0.17, muda de nome: um valor que não é o nome de uma espécie para o boot, com a
+Thing e o campo (D20, pf:R18).
+
 ## 2. O conteúdo
 
 ### O id escreve a cadeia inteira

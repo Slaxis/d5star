@@ -153,7 +153,9 @@ static func merge_fields(base: Dictionary, extra: Dictionary) -> Dictionary:
 	var out: Dictionary = base.duplicate(true)
 	for key: Variant in extra:
 		var kind: Species = null
-		if declared is Dictionary and (declared as Dictionary).has(key):
+		# A declaration that is no text names no species (D20): the boot says it.
+		if declared is Dictionary and (declared as Dictionary).has(key) \
+				and ((declared as Dictionary)[key] is String or (declared as Dictionary)[key] is StringName):
 			kind = find(String((declared as Dictionary)[key]))
 		out[key] = kind.combine(out.get(key), extra[key]) if kind != null else Content.merge(out.get(key), extra[key])
 	return out
@@ -162,7 +164,7 @@ static func merge_fields(base: Dictionary, extra: Dictionary) -> Dictionary:
 
 # Reads its type and its bounds once: the hot path of every field it settles.
 func _read() -> void:
-	var written: String = String(data.get("type", "any")).strip_edges().to_lower()
+	var written: String = str(data.get("type", "any")).strip_edges().to_lower()
 	_type = written if TYPES.has(written) else "any"
 	_has_min = data.get("min") is int or data.get("min") is float
 	_has_max = data.get("max") is int or data.get("max") is float
