@@ -175,7 +175,8 @@ da lib são seis, em `"natives"` no `engine.json`: `thing`, `mechanic`,
 
 **Uma mecânica** (J189) é o JSON dela e, quando faz alguma coisa, o
 `<id>.gd` dela, que estende `Mechanic` e reescreve só os ganchos:
-`_on_attach()`, `_on_detach()`, `_on_thought(e)` e `_on_event(e)`. O dado
+`_on_attach()`, `_on_detach()` e `_on_received(e)`, o gancho único (D10a):
+todo evento que ela ouve chega ali, e `e.channel` diz por qual canal veio. O dado
 diz quando ela ouve: `priority` (menor primeiro), `hears` (os fatos sobre a
 coisa dela, antes do espaço, quando pode mudar `e.data` ou `e.hold()`) e
 `watches` (os fatos do espaço, depois). A coisa tem dois verbos:

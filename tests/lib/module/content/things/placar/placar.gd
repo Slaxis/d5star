@@ -6,7 +6,7 @@ func _on_attach() -> void:
 	host.data["placar"] = { "esquerda": 0, "direita": 0 }
 	host.data["embalos"] = 0
 
-func _on_event(e: Event) -> void:
+func _on_received(e: Event) -> void:
 	var court: Thing = host
 	if e.is_a("event.ponto"):
 		var score: Dictionary = court.data["placar"]

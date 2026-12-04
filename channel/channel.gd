@@ -20,7 +20,7 @@
 # makes a new one.
 #
 # A channel holds its ears, and a lambda holds what it uses: a lambda that uses a Thing, subscribed on that
-# Thing's channel, keeps the Thing alive for good. Subscribe a method instead (`mechanic._on_event`), which lets
+# Thing's channel, keeps the Thing alive for good. Subscribe a method instead (`mechanic._received`), which lets
 # its object go: the ear of an object gone is dropped the next time its id happens.
 extends RefCounted
 class_name Channel
@@ -152,6 +152,7 @@ func unsubscribe(id: StringName, callback: Callable) -> void:
 func dispatch(e: Event) -> void:
 	if closed or e == null or e.thing_id == "":
 		return
+	e.channel = name
 	if not _taps.is_empty():
 		_tell(e, name)
 	on_event.emit(e)

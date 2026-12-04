@@ -19,12 +19,12 @@
 # A Thing talks in two ways, and the verb says the way (J189):
 #
 #   - `think(id, marks)` — a thought, from the Thing to its mechanics: they
-#     hear it in `_on_thought`, every one, by priority, and nobody else. It
+#     hear it in `_on_received`, every one, by priority, and nobody else. It
 #     goes on the Thing's own channel; a Thing nobody listens to has none, and
 #     its thought reaches only the telemetry.
 #   - `manifest(id, marks, about)` — a fact the Thing makes happen in the space
 #     it shares with others. The Thing it is about hears it first: those of its
-#     mechanics that `hears` it, in `_on_event`, by priority, which may change
+#     mechanics that `hears` it, in `_on_received`, by priority, which may change
 #     its marks or hold it. Then, if nobody held it, the space: the public
 #     channel named by `space`, the space of its group, such as the Things of
 #     one match, or `air`, the world, when it is in no group; there the
@@ -195,6 +195,12 @@ func blocked(id: String) -> bool:
 	var union: Effect = effect()
 	return union != null and union.blocks_one_of(God.things.lineage(id))
 
+## The one hook of every Thing (D10a, sw1:R5): an event that reached it,
+## `e.channel` the channel it came by. In this major only a mechanic is wired
+## to the channels, so a Thing that is no mechanic hears nothing yet.
+func _on_received(_e: Event) -> void:
+	pass
+
 ## Whether it is `id`: `id` is in its chain, or a tag inside it is `id`, or
 ## one of its heirs (D9d). `coisa.is_a(&"metal")`.
 func is_a(id: String) -> bool:
@@ -271,7 +277,7 @@ func remove(thing: Thing) -> void:
 	thing._host = null
 	Effect.epoch += 1
 
-## A thought: every mechanic of the Thing hears it, in `_on_thought`, by
+## A thought: every mechanic of the Thing hears it, in `_on_received`, by
 ## priority, until one holds it; nobody else. With no channel of its own yet,
 ## nobody listens, and the thought reaches only the telemetry, without opening
 ## one. Returns the event, with the marks as the mechanics left them.
@@ -337,7 +343,8 @@ func _hear_about(e: Event) -> void:
 			while at > 0 and ears[at - 1]._priority > mechanic._priority:
 				at -= 1
 			ears.insert(at, mechanic)
+	e.channel = proper_name
 	for mechanic: Mechanic in ears:
-		mechanic._on_event(e)
+		mechanic._on_received(e)
 		if e.held:
 			return

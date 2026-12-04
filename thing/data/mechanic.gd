@@ -16,7 +16,7 @@
 #   }
 #
 #   extends Mechanic
-#   func _on_event(e: Event) -> void:
+#   func _on_received(e: Event) -> void:
 #       e.data["damage"] = maxi(0, int(e.data["damage"]) - int(attr("armor")))
 #
 # A mechanic acts directly only on its Thing, `host`; to reach another
@@ -58,15 +58,13 @@ func _on_attach() -> void:
 func _on_detach() -> void:
 	pass
 
-## A thought of its Thing: every one, by priority. `e.hold()` stops it, and
-## the mechanics after this one do not hear it.
-func _on_thought(_e: Event) -> void:
-	pass
-
-## A fact it hears: one about its Thing that it `hears`, before the fact
-## happens in the space, when it may change `e.data` or `e.hold()` it; or one
-## of its space that it `watches`, after. `e.target == host` tells which.
-func _on_event(_e: Event) -> void:
+## The one hook (D10a): every event it hears, by priority, `e.channel` the
+## channel it came by. A thought of its Thing comes on the Thing's channel; a
+## fact about its Thing that it `hears` comes there too, before the fact
+## happens in the space, when it may change `e.data` or `e.hold()` it; a fact
+## of its space that it `watches` comes on the space, after. `e.hold()` stops
+## it: the mechanics after this one do not hear it.
+func _on_received(_e: Event) -> void:
 	pass
 
 # --- Tools ---
@@ -176,11 +174,11 @@ func _detaching() -> void:
 # A thought or a fact on its way to the hook, unless an effect blocks it.
 func _thought(e: Event) -> void:
 	if not is_blocked():
-		_on_thought(e)
+		_on_received(e)
 
 func _watched(e: Event) -> void:
 	if not is_blocked():
-		_on_event(e)
+		_on_received(e)
 
 func _read_ears() -> void:
 	_priority = int(data.get("priority", 0))
