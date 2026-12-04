@@ -1,4 +1,4 @@
-# D5Star editor plugin. Its only job is registering the engine's seven
+# D5Star editor plugin. Its only job is registering the engine's six
 # autoloads in the right order, so a game never hand-writes them into
 # project.godot. Enable the plugin once in Project Settings > Plugins and
 # Godot persists the entries; headless and exported builds need nothing.
@@ -6,13 +6,13 @@
 # It lives in a folder of its own, `plugin/`, and `plugin.cfg`, which
 # Godot looks for at the root of the library, names it there.
 #
-# Order matters: Air (bus) and Log come first because Drive logs during
-# boot; God composes its hubs over Drive; The reads God.
+# Order matters: Log comes first because Drive logs during boot; God composes
+# its hubs over Drive; The reads God. The channels need no autoload: the class
+# Channel keeps its own catalog (D7).
 @tool
 extends EditorPlugin
 
 const _AUTOLOADS: Array = [
-	["Air",   "globals/air.gd"],
 	["Log",   "globals/log.gd"],
 	["Drive", "globals/drive/drive.gd"],
 	["God",   "globals/god/god.gd"],

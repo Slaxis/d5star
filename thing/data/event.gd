@@ -106,8 +106,8 @@ func told() -> String:
 
 # Makes the fact happen: the target first, then, if nobody held it, its
 # definition, its effect landing and its mechanics hearing it, then the space,
-# `space`, or the Air when the Thing that manifested it is on no channel.
-func _happen(space: Bus) -> void:
+# the public channel named `space`, the air when the Thing is in no group.
+func _happen(space: StringName) -> void:
 	if target != null:
 		target._hear_about(self)
 		if held:
@@ -117,10 +117,7 @@ func _happen(space: Bus) -> void:
 		_land(defined)
 		if held:
 			return
-	if space != null:
-		space.dispatch(self)
-	else:
-		Air.dispatch(self)
+	Channel.send(space, self)
 
 func _land(defined: Thing) -> void:
 	var written: Variant = defined.data.get("effect")

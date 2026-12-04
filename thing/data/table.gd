@@ -1,5 +1,6 @@
-# Table — where a game is played (J189), a native Thing: its channel, the space
-# every Thing put on it shares; the seeded rng of the match; its dice; and its
+# Table — where a game is played (J189), a native Thing: its space, the public
+# channel every Thing put on it shares, `<its proper name>/space`, closed when
+# the table dies; the seeded rng of the match; its dice; and its
 # phases, the facts it manifests in order on each turn.
 #
 #   {
@@ -35,11 +36,11 @@ var _things: Array[WeakRef] = []
 
 # --- Tools ---
 
-## Sets the table: a channel of its own, the rng seeded by `match_seed`, its
+## Sets the table: a space of its own, the rng seeded by `match_seed`, its
 ## dice, and no turn played.
 func start(match_seed: int) -> void:
-	if channel == null:
-		channel = Bus.new()
+	if space == Channel.AIR:
+		space = StringName(String(proper_name) + Channel.SPACE)
 	rng.seed = match_seed
 	turn = 0
 	var named: String = String(attribute("dice", ""))
@@ -48,14 +49,14 @@ func start(match_seed: int) -> void:
 		dice = Dice.new()
 	dice.above = self
 
-## Puts a Thing on the table: on its channel, under `under`, or under the table
+## Puts a Thing on the table: in its space, under `under`, or under the table
 ## itself, so that the effects of the Things above reach it.
 func put(thing: Thing, under: Thing = null) -> void:
-	thing.channel = channel
+	thing.space = space
 	thing.above = under if under != null else self
 	_things.append(weakref(thing))
 
-## Plays one turn: each phase, in order, is a fact on the channel, with the turn
+## Plays one turn: each phase, in order, is a fact in its space, with the turn
 ## in its mark `turn`; then each effect on the table counts a turn down.
 func play_turn() -> void:
 	var phases: Variant = attribute("phases", [])
@@ -65,6 +66,11 @@ func play_turn() -> void:
 	turn += 1
 
 # --- Library ---
+
+# Its space dies with it.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _proper_name != &"" and space == StringName(String(_proper_name) + Channel.SPACE):
+		Channel.close(space)
 
 func _count_down() -> void:
 	var alive: Array[WeakRef] = []
