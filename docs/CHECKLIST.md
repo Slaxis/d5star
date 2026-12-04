@@ -39,7 +39,7 @@
 | D10a | O gancho único, `_on_received` | D9d | dev | `e.channel` lido nos três caminhos (o canal da coisa, o espaço, um canal público); as 6 partidas iguais; sem o `dispatch` marcar o canal, o teste fica vermelho |
 | D10b | Escutar: `listens`, uma vez, onde passa primeiro | D10a | dev | `test_listens`: uma vez, onde passa primeiro; o porteiro segura no canal da coisa e o espaço não ouve; o canal de `on`; o aviso de quem escuta sem gancho; as 6 partidas iguais; o bench 0,95 a 1,01; sem a guarda de uma vez ou sem o envio no canal do alvo, fica vermelho |
 | D10c | Os dois envios: `send_to` e `send` | D10b | dev | `send_to` chega só no canal da coisa e nada pousa; o rally inteiro em `send`; as 6 partidas iguais; o bench 0,96 a 1,08; `send_to` pelo caminho público fica vermelho |
-| D18 | O mind refeito: a mecânica escuta só o host, o host repassa, e o peso de cada um decide a ordem | D10c | doing | |
+| D18 | O mind refeito: a mecânica escuta só o host, o host repassa, e o peso de cada um decide a ordem | D10c | dev | `test_listens`: a mecânica não escuta no espaço, só a coisa, e ouve uma vez; a coisa mais pesada ouve primeiro, mesmo chegando depois; `test_channel`: um ouvinte ouve uma vez com duas orelhas, e o peso por evento; as 6 partidas iguais; o bench ~1,4 da 0.17.2, guardado de novo em 0.17.11 (2727 ms) com o sim do autor; sem a regra de uma vez, sem o peso no espaço ou repassando o que já chegou, fica vermelho |
 | D11 | O `Universe`, a `Table` herdeira e o `World` como `Node` (a desdobrar) | D9a | todo | |
 | D12 | A `Specie` (a desdobrar) | D10c | todo | |
 | D13 | As Things comuns como conteúdo da lib (a desdobrar) | D12, D4 | todo | |
