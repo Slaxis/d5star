@@ -12,8 +12,8 @@
   { "id": "Thing.raquete", "abstract": true, "y": 20, "size": 8, "pace": 1, "skill": 4, "pontos": { "now": 0, "max": 99 },
     "species": { "x": "int", "y": "int", "size": "int", "pace": "int", "skill": "stat", "side": "text", "pontos": "box" },
     "inside": ["Mechanic.maquina"] },
-  { "id": "Thing.raquete.esquerda", "side": "esquerda", "x": 2 },
-  { "id": "Thing.raquete.direita", "side": "direita", "x": 77 },
+  { "id": "Thing.raquete.esquerda", "side": "esquerda", "lado": "oeste", "x": 2 },
+  { "id": "Thing.raquete.direita", "side": "direita", "lado": "leste", "x": 77 },
 
   { "id": "Mechanic.abertura", "listens": ["started"] },
   { "id": "Mechanic.voo", "listens": ["Event.inicio", "Event.rebatida", "Event.ponto", "Event.tick"] },
@@ -31,6 +31,7 @@
   { "id": "Lado.oeste", "oposto": "leste" },
   { "id": "Lado.leste", "oposto": "oeste" },
   { "id": "Ref.lado", "fields": { "oposto": "lado" } },
+  { "id": "Ref.thing", "fields": { "lado": "lado" } },
 
   { "id": "Event.saque", "abstract": true },
   { "id": "Event.saque.reto", "vy": 0, "weight": 2 },

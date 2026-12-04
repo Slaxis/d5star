@@ -342,7 +342,7 @@ func _split_id(entry: Dictionary, written: String) -> bool:
 		return false
 	var parent: String = chain[chain.size() - 2]
 	var own_name: String = chain[chain.size() - 1]
-	if natives.has(own_name):
+	if natives.has(own_name) and chain[0] != Refs.DEF:    # a declaration of Ref speaks of a native type too (D19)
 		_error(entry["path"], "'%s' takes the name of the native '%s'" % [_label(entry), own_name])
 		return false
 	entry["name"] = own_name

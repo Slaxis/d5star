@@ -219,6 +219,7 @@ func test_a_type_and_a_thing_never_share_a_name(h: TestHelper) -> void:
 			{ "id": "Interval.fifth", "semitones": 7, "inversion": "fourth" },
 			{ "id": "Interval.fourth", "semitones": 5, "inversion": "fifth" },
 			{ "id": "Ref.interval", "fields": { "inversion": "interval" } },
+			{ "id": "Ref.thing", "fields": { "home": "interval" } },
 			{ "id": "Musician.musician", "energy": 1 },
 		],
 	})
@@ -229,7 +230,7 @@ func test_a_type_and_a_thing_never_share_a_name(h: TestHelper) -> void:
 	h.assert_eq(intervals.ids() if intervals != null else [] as Array[String], ["unison", "fifth", "fourth"] as Array[String],
 		"the Things of the type interval")
 	var refs: KindDef = defs.get_def("ref") as KindDef
-	h.assert_eq(refs.ids() if refs != null else [] as Array[String], ["interval"] as Array[String], "and the declaration named as the type")
+	h.assert_eq(refs.ids() if refs != null else [] as Array[String], ["interval", "thing"] as Array[String], "and the declarations named as the type, a native's too")
 	var musicians: KindDef = defs.get_def("musician") as KindDef
 	h.assert_eq(musicians.ids() if musicians != null else [] as Array[String], ["musician"] as Array[String], "a Thing named as its type")
 	_wipe(ROOT)
