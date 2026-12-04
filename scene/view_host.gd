@@ -10,7 +10,7 @@
 #       "left":  { "anchors": [0, 0, 0, 1], "offsets": [0, 40, 280, -124] },
 #       "float": { "anchors": [0, 0, 1, 1], "offsets": [0, 0, 0, 0], "box": "free" }
 #     },
-#     "mechanics": ["view.turn_view"]
+#     "inside": ["view.turn_view"]
 #   }
 #
 # A slot is a box at its `anchors` and `offsets` (left, top, right, bottom): a column of

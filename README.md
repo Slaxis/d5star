@@ -109,18 +109,12 @@ e o `Game` não sobe: uma coisa `rules.x`, por exemplo, já que o
 A lib não fornece Def nenhum. Os fluxos de telas são coisas do Def `flow`,
 `flow.rally_flow`, e o `Game` pega deles o fluxo que as regras nomeiam.
 
-Uma coisa carrega partes como os blueprints do Caves of Qud (v0.13.0): ela
-as nomeia em `"parts": [...]`, e cada parte é uma coisa com `"kind": "part"`,
-com o seu def, em qualquer pasta, de preferência na do seu contexto,
-`things/economy/chem_reactor.json`. A parte dá os campos dela, no valor
-neutro, por baixo dos da coisa: a linha do `KindDef` tem todo campo que as
-partes dão, e a coisa escreve só o que difere. Um herdeiro soma as partes dele
-às do ancestral, cada uma uma vez só, e `"parts": {"-": ["shelter"]}` tira uma
-e deixa as outras (J204). De duas partes com o mesmo campo vale a nomeada por
-último, e o boot avisa, com as duas.
-Uma parte que não é coisa de kind part é erro, com o caminho. A mesma parte
-serve a qualquer tipo: o prédio que consome chem é um `chem_reactor`, e uma
-parte de um scrapper pode ser outro.
+O que vai dentro de uma coisa é uma lista só, `"inside": [...]` (D9c): o
+catálogo faz cada coisa que ela nomeia e a põe dentro de cada instância, uma
+mecânica, que se pluga, ou qualquer outra coisa, `{ "id": "thing.caixa",
+"inside": ["bola", "effect.embalo"] }`. `mechanics`, `parts` e `kind` não são
+mais campos: são erro, com o caminho. Uma coisa é o que a cadeia dela diz, e
+uma mecânica é herdeira de `mechanic`.
 
 ---
 
@@ -177,7 +171,7 @@ como um `class_name`, e uma coisa se acha pelo nome ou pelo id inteiro; um id
 sem ponto é um nome, e numa camada de mod muda só o que escreve. As nativas
 da lib são seis, em `"natives"` no `engine.json`: `thing`, `mechanic`,
 `event`, `effect`, `dice` e `table`; um jogo acrescenta as suas no
-`res://d5star.json`. `kind` e `parts` ainda valem até o D9c.
+`res://d5star.json`.
 
 **Uma mecânica** (J189) é o JSON dela e, quando faz alguma coisa, o
 `<id>.gd` dela, que estende `Mechanic` e reescreve só os ganchos:
@@ -233,21 +227,20 @@ de um campo em `mods` que coisa nenhuma tem. O contrato inteiro, com o
 **Mesclar.** Uma coisa escrita de novo, com o id e o def de uma que um módulo
 abaixo já tem, muda só o que escreve: um número com operador age sobre o de
 baixo, uma lista se junta, `{"-": [...]}` tira itens dela (J204), e o resto
-fica como estava. Uma linha sem def nem pai muda a coisa daquele id,
-`{ "id": "barracks", "cost": "+1" }`, pluga uma mecânica nela,
-`{ "id": "cria", "mechanics": ["birth"] }`, muda um campo da mecânica que ela
-pluga, `{ "id": "cria", "mechanics": { "birth": { "max": "+1" } } }`, ou tira a
-mecânica, `{ "id": "cria", "mechanics": { "-": ["birth"] } }`.
+fica como estava. Uma linha só com o nome muda a coisa daquele id,
+`{ "id": "barracks", "cost": "+1" }`, põe uma coisa dentro dela,
+`{ "id": "cria", "inside": ["birth"] }`, muda um campo da que está dentro,
+`{ "id": "cria", "inside": { "birth": { "max": "+1" } } }`, ou a tira,
+`{ "id": "cria", "inside": { "-": ["birth"] } }`.
 
-**Mecânicas por id (J204).** Uma coisa pluga cada mecânica uma vez, pelo nome:
-um herdeiro ou um patch que a nomeia de novo não pluga outra, e `birth` e
-`mechanic.birth` são a mesma. O `mechanics` pode ser um mapa, cada mecânica
-com os campos que a coisa dá a ela, mesclados por cima dos dados da própria
-mecânica quando ela pluga: a fazenda pluga `{ "work": { "dc": 12 } }`, a mina
-`{ "work": { "dc": "+4" } }` sobre o 10 do `work`, e o `mechanic.work` fica
-como estava. Um campo que a mecânica não tem é aviso no boot, menos
-`priority`, `hears` e `watches`, que a lib lê de toda mecânica. A lista de
-antes continua valendo, e o `parts` continua uma lista.
+**Dentro, por id (J204).** Uma coisa põe dentro dela cada coisa uma vez, pelo
+nome: um herdeiro ou um patch que a nomeia de novo não põe outra, e `birth` e
+`mechanic.birth` são a mesma. O `inside` pode ser um mapa, cada coisa com os
+campos que a de fora dá a ela, mesclados por cima dos dados dela quando entra:
+a fazenda põe `{ "work": { "dc": 12 } }`, a mina `{ "work": { "dc": "+4" } }`
+sobre o 10 do `work`, e o `mechanic.work` fica como estava. Um campo que a de
+dentro não tem é aviso no boot (`InsideValidator`), menos `priority`, `hears`
+e `watches`, que a lib lê de toda mecânica.
 
 `God.things.create(id)` monta a coisa a partir do script dela, com os dados.
 As pastas de conteúdo vêm da maior prioridade para a menor, então um mod que
@@ -374,7 +367,7 @@ Event                   Flow               Game               HookValidator
 JsonLoader              KindDef            Loader             Mechanic
 MediaHub                Menu               ModuleInfo         ModuleManager
 MultiplyOperator        Overlay            Palette            Parser
-ParserManager           PartsValidator     PathManager        Record
+ParserManager           InsideValidator    PathManager        Record
 Refs                    RefsValidator      ResourceManager    RuleHub
 RulesParser             SaveHub            SceneFlow          SceneLoader
 ScriptBindingValidator  ScriptLoader       SeedRng            ShaderLoader

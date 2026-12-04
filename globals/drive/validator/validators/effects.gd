@@ -7,7 +7,7 @@
 extends Validator
 class_name EffectValidator
 
-const RESERVED: Array[String] = ["id", "def", "ancestor", "parts", "mechanics", "kind", "abstract"]
+const RESERVED: Array[String] = ["id", "inside", "abstract"]
 
 func validate(hub: ThingHub) -> Array[String]:
 	var issues: Array[String] = []

@@ -64,8 +64,8 @@ func _name(thing: Thing) -> void:
 	_born[key] = count
 	thing.proper_name = StringName("%s#%d" % [key, count])
 
-func build_instance(thing_id: String, script_id: String, payload: Dictionary, parts: Array[String]) -> RefCounted:
-	return _catalog.build_instance(thing_id, script_id, payload, parts)
+func build_instance(thing_id: String, script_id: String, payload: Dictionary, inside: Array[String]) -> RefCounted:
+	return _catalog.build_instance(thing_id, script_id, payload, inside)
 
 # --- Type registry ---
 

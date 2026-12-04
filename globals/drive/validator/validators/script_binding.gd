@@ -44,15 +44,13 @@ func validate(_hub: ThingHub) -> Array[String]:
 					% [written, target.get_global_name()])
 	return issues
 
-# The native whose script a Thing's own must extend: for a Thing whose id
-# says its parent, the native its parents go up to; for a Thing of the
-# format of before, or the one such a chain reaches, the base of its kind.
+# The native whose script a Thing's own must extend: the native its chain
+# goes up to; `thing` for a name with no chain, or a chain that loops.
 func _root(raw: Dictionary, by_name: Dictionary, seen: Array) -> String:
 	var written: String = String(raw.get("id", "")).strip_edges().to_lower()
 	var id: String = Thing.name_of(written)
 	if not written.contains(Thing.ID_DOT) or seen.has(id):
-		var kind: String = String(raw.get("kind", "thing")).strip_edges().to_lower()
-		return "mechanic" if kind == "part" else "thing"
+		return "thing"
 	var parent: String = Thing.parent_of(written)
 	if Drive.is_native(parent):
 		return parent

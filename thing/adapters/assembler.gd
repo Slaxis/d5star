@@ -1,39 +1,34 @@
-# ThingAssembler — given an instance and its resolved ThingType,
-# creates the mechanics declared by the type and plugs them in.
+# ThingAssembler — given an instance and its resolved ThingType, makes
+# each Thing the type puts inside it (D9c) and puts it in, `owner.add`: a
+# mechanic among them plugs in, and hears the owner's channel. No scene
+# tree involvement.
 #
-# Mechanics are Things (RefCounted) — put inside the owner, `owner.add`,
-# which plugs each in: it hears the owner's channel. No scene tree
-# involvement.
+# What goes inside is a Thing too, so it may hold Things of its own, and
+# they go inside it the same way.
 #
-# A mechanic is a Thing too, so it may carry mechanics of its own, and
-# they are plugged into it the same way.
-#
-# The fields the Thing gives a mechanic (J204), `"mechanics": {"work":
-# {"dc": 12}}`, merge over the mechanic's own data before it plugs in, each
-# writing over the one before, as a layer of the Mesclar does: so its
-# `priority`, `hears` and `watches` may come from the Thing too.
+# The fields the Thing gives one inside it (J204), `"inside": {"work":
+# {"dc": 12}}`, merge over that Thing's own data before it goes in, each
+# writing over the one before, as a layer of the Mesclar does: so a
+# mechanic's `priority`, `hears` and `watches` may come from the Thing too.
 extends RefCounted
 class_name ThingAssembler
 
-func _attach_mechanics(owner: Thing, type: ThingType, catalog: ThingCatalog) -> void:
+func _put_inside(owner: Thing, type: ThingType, catalog: ThingCatalog) -> void:
 	if owner == null:
 		return
-	for id: String in type.mechanics:
+	for id: String in type.inside:
 		var made: RefCounted = catalog.create(id)
-		if made == null:
+		if not made is Thing:
+			Log.log(self, "warning", "ThingAssembler: '%s', inside '%s', is no Thing." % [id, type.type_id])
 			continue
-		if not made is Mechanic:
-			Log.log(self, "warning",
-				"ThingAssembler: type '%s' listed as a mechanic isn't a Mechanic." % id)
-			continue
-		var mechanic: Mechanic = made as Mechanic
+		var thing: Thing = made as Thing
 		for fields: Variant in type.parameters.get(Thing.name_of(id), []):
-			mechanic.data = ThingVariant.merge(mechanic.data, fields) as Dictionary
-		owner.add(mechanic)
+			thing.data = ThingVariant.merge(thing.data, fields) as Dictionary
+		owner.add(thing)
 
 func assemble(instance: RefCounted, type: ThingType, catalog: ThingCatalog) -> RefCounted:
 	if instance == null or type == null:
 		return instance
 	if instance is Thing:
-		_attach_mechanics(instance as Thing, type, catalog)
+		_put_inside(instance as Thing, type, catalog)
 	return instance

@@ -1,12 +1,15 @@
 # Tests for the host (D9a, sw1:R2): any Thing goes inside any Thing, `host.add(thing)`, and from then on
 # `thing.host` is its host and `host.inside` holds it; one relation in the place of `big_thing` and `above`. A
 # mechanic inside a Thing plugs into it; an effect on a host reaches every Thing inside it, at any depth; the host
-# owns what is inside it, and a Thing points to its host weakly.
+# owns what is inside it, and a Thing points to its host weakly. In the JSON, what goes inside a Thing is one
+# list, `"inside": [...]` (D9c), a mechanic or any Thing, with the fields the Thing gives each.
 #
-# They run on the rally's Things, which the runner activates.
+# They run on the rally's Things, which the runner activates, and on a mod of the user's that the test writes.
 extends RefCounted
 
 const TestHelper := preload("res://addons/d5star/tests/helper.gd")
+const ROOT: String = "user://test_host"
+const MOD: String = "rally_caixa"
 
 func tests() -> Array:
 	return [
@@ -18,6 +21,7 @@ func tests() -> Array:
 		"test_an_effect_is_no_effect_on_itself",
 		"test_the_host_owns_what_is_inside_and_is_pointed_to_weakly",
 		"test_the_table_puts_a_thing_inside_it_or_inside_another",
+		"test_inside_puts_any_thing_inside_a_thing_when_it_is_made",
 	]
 
 func test_any_thing_goes_inside_any_thing(h: TestHelper) -> void:
@@ -99,3 +103,51 @@ func test_the_table_puts_a_thing_inside_it_or_inside_another(h: TestHelper) -> v
 	h.assert_true(racket.host == court and ball.host == racket, "put on the table, or inside a Thing on it")
 	h.assert_true(court.dice != null and court.dice.host == court, "the dice are inside the table too")
 	h.assert_eq(ball.space, court.space, "and both talk in the table's space")
+
+# `inside` names what goes in, a Thing or a mechanic, and gives each its fields; an heir inherits it, and takes one
+# out with `{"-": [...]}`.
+func test_inside_puts_any_thing_inside_a_thing_when_it_is_made(h: TestHelper) -> void:
+	_wipe(ROOT)
+	var folder: String = ROOT + "/user/" + MOD
+	_write(folder + "/module.json", JSON.stringify({ "id": MOD, "requires": ["rally"] }))
+	_write(folder + "/content/things/caixa.json", JSON.stringify([
+		{ "id": "thing.caixa", "inside": { "bola": { "speed": 9 }, "effect.embalo": {} } },
+		{ "id": "thing.caixa.vazia", "inside": { "-": ["bola"] } },
+	]))
+	var modules: ModuleManager = Drive._m(ModuleManager.ID) as ModuleManager
+	var user_root: String = modules.user_root
+	modules.user_root = ROOT + "/user"
+	modules.scan_user()
+	var loaded: bool = Drive.set_module(MOD)
+	h.assert_true(loaded, "the mod activates, on top of the rally")
+	if loaded:
+		h.assert_eq(Drive.def_errors(), [] as Array[String], "its Things are placed")
+		var box: Thing = God.things.create("caixa") as Thing
+		var ball: Thing = null
+		for one: Thing in box.inside:
+			if one.thing_id == "bola":
+				ball = one
+		h.assert_true(ball != null and ball.host == box, "the ball, a Thing that is no mechanic, is inside the box")
+		h.assert_true(box.mechanics.size() == 1 and box.mechanics[0] is Effect, "and the rush, a mechanic, plugs into it")
+		h.assert_true(ball != null and ball.mechanics.size() == 1, "the ball holds its own flight, as its JSON says")
+		h.assert_eq(int(ball.attr("speed")) if ball != null else 0, 10, "it takes the box's 9 for speed, and the rush adds 1")
+		var empty: Thing = God.things.create("vazia") as Thing
+		h.assert_eq(empty.inside.size(), 1, "an heir inherits what is inside, and takes the ball out")
+	modules.user_root = user_root
+	modules.scan_user()
+	h.assert_true(Drive.set_module("rally"), "the rally is back")
+	_wipe(ROOT)
+
+func _write(path: String, text: String) -> void:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+
+func _wipe(path: String) -> void:
+	if not DirAccess.dir_exists_absolute(path):
+		return
+	for file: String in DirAccess.get_files_at(path):
+		DirAccess.remove_absolute(path.path_join(file))
+	for dir: String in DirAccess.get_directories_at(path):
+		_wipe(path.path_join(dir))
+	DirAccess.remove_absolute(path)
