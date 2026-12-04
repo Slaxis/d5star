@@ -1,5 +1,5 @@
 # ThingCatalog — loads ThingTypes from JSON, resolves the
-# `ancestor` chain via ThingVariant merge, caches prototypes, and
+# `ancestor` chain via the Species merge, caches prototypes, and
 # clones fresh instances on demand.
 #
 # A Thing whose id says its parent, `<parent>.<name>` (J188), comes from
@@ -52,10 +52,7 @@ func _is_thing_payload(raw: Dictionary) -> bool:
 	return raw.size() > 1
 
 func _merge_data(base: Dictionary, extra: Dictionary) -> Dictionary:
-	var merged: Variant = ThingVariant.merge(base, extra)
-	if merged is Dictionary:
-		return merged
-	return {}
+	return Species.merge_fields(base, extra)
 
 func _script(script_id: String) -> Script:
 	return God.things.script(script_id)

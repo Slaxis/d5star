@@ -12,6 +12,7 @@
     "universe": "thing/data/universe.gd",
     "table": "thing/data/table.gd",
     "tag": "thing/data/tag.gd",
+    "species": "thing/data/species.gd",
     "view": "scene/view.gd"
   }
 }

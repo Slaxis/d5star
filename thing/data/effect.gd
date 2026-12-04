@@ -79,16 +79,22 @@ class Change extends RefCounted:
 		out.steps.sort_custom(func(a: Array, b: Array) -> bool: return Effect._sooner(a[0], b[0]))
 		return out
 
-	func over(raw: Variant) -> Variant:
+	# The raw value with the change over it. A species whose script combines on
+	# its own takes each operation in order through `combine` (D12a).
+	func over(raw: Variant, kind: Species = null) -> Variant:
 		if sets:
 			return value
 		var out: Variant = raw
+		if kind != null and kind.combines_on_its_own():
+			for step: Array in steps:
+				out = kind.combine(out, step[1])
+			return out
 		var counted: bool = raw is int or raw is float
 		if counted:
 			out = (float(raw) + add) * mul
 		for step: Array in steps:
 			if not (counted and bool(step[2])):
-				out = ThingVariant.merge(out, step[1])
+				out = Species.merge(out, step[1])
 		return out
 
 # --- Tools ---
@@ -118,11 +124,12 @@ static func union_of(effects: Array[Effect]) -> Effect:
 		out = union(out, one)
 	return out
 
-## What the field `key` of its Thing reads, `raw`, with this effect over it.
-func over(key: String, raw: Variant) -> Variant:
+## What the field `key` of its Thing reads, `raw`, with this effect over it,
+## through the species of the field, `kind`, when it has one (D12a).
+func over(key: String, raw: Variant, kind: Species = null) -> Variant:
 	_work()
 	var change: Change = _fields.get(key)
-	return raw if change == null else change.over(raw)
+	return raw if change == null else change.over(raw, kind)
 
 ## What the field `key` of a mechanic reads, `raw`, with this effect over it:
 ## the changes written for its name and for the names it inherits.
@@ -229,8 +236,8 @@ func reaches(thing: Thing) -> bool:
 # that sets the field.
 static func _change(written: Variant, at: Array) -> Change:
 	var change := Change.new()
-	if written is String and not String(written).begins_with(ThingVariant.ESCAPE):
-		var op: ThingOperator = ThingVariant._operator_of(String(written))
+	if written is String and not String(written).begins_with(Species.ESCAPE):
+		var op: ThingOperator = Species.operator_of(String(written))
 		if op != null:
 			var operand: String = String(written).substr(op.symbol().length()).strip_edges()
 			var counted: bool = operand.is_valid_float() and ["+", "-", "*", "/"].has(op.symbol())
@@ -244,7 +251,7 @@ static func _change(written: Variant, at: Array) -> Change:
 			change.steps = [[at, written, counted]]
 			return change
 	change.sets = true
-	change.value = ThingVariant.merge(null, written)
+	change.value = Species.merge(null, written)
 	change.set_at = at
 	return change
 

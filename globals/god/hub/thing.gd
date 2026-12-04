@@ -251,6 +251,11 @@ func layers(thing_id: String) -> Array[Dictionary]:
 # Unified lookup: runtime-registered spec first, then the modules' Thing.
 # Use this when displaying arbitrary Thing data that may have been
 # injected at runtime by a generator rather than shipped as a file.
+## The type of a Thing of the content, its data merged over its ancestors'
+## (D12a); null when no Thing has that name.
+func type_of(thing_id: String) -> ThingType:
+	return _catalog.resolve_type(Thing.name_of(thing_id))
+
 func data(thing_id: String) -> Dictionary:
 	var runtime: Dictionary = _catalog.get_runtime_spec(thing_id)
 	if not runtime.is_empty():

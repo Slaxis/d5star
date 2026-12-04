@@ -154,7 +154,7 @@ func _register_operators(rm: ResourceManager, root: String) -> void:
 			continue
 		var op: Object = script.new()
 		if op is ThingOperator:
-			ThingVariant.register_operator(op as ThingOperator)
+			Species.register_operator(op as ThingOperator)
 
 func _ready() -> void:
 	_set_managers()

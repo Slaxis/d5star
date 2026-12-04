@@ -1,6 +1,6 @@
 # ThingType — the static type/template for a Thing or a Mechanic.
 # Resolved from JSON by the ThingCatalog, with the chain's inheritance
-# applied via ThingVariant.merge before storage. What it is born from is
+# applied via Species.merge_fields before storage. What it is born from is
 # its script, its own or one up its chain, a native at the root.
 #
 # What goes inside it goes by id (D9c, J204): `"inside": [...]` names each
@@ -41,7 +41,7 @@ func plug(written: Variant) -> void:
 	elif written is Dictionary:
 		for key: Variant in (written as Dictionary):
 			var value: Variant = (written as Dictionary)[key]
-			var op: ThingOperator = ThingVariant.operator(String(key))
+			var op: ThingOperator = Species.operator(String(key))
 			if op != null and op.handles_lists() and value is Array:
 				_operate(op, value as Array)
 			else:

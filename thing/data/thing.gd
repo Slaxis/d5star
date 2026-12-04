@@ -102,6 +102,9 @@ var _union_epoch: int = -1
 var _hearing: Dictionary = {}
 # Its own channel, while it hears for its mechanics.
 var _mind: Channel = null
+# The species of its fields, read once from `species` (D12a): field -> Species.
+var _declared: Dictionary = {}
+var _declared_epoch: int = -1
 # Its lineage, worked out once for the id and the ancestor it has (D16): an
 # instance keeps the one it was born with, across a change of module too.
 var _lineage: Array[StringName] = []
@@ -149,16 +152,28 @@ static func format_attr(value: Variant) -> Variant:
 
 ## What a field reads (J189): its value in `data`, the raw one, with the
 ## effects that reach the Thing over it, its own and those of the Things above
-## it. Normalised through `format_attr`, so callers can assume canonical form
-## for strings.
+## it, combined and settled by the species of the field (D12a). Normalised
+## through `format_attr`, so callers can assume canonical form for strings.
 func attribute(key: String, default_value: Variant = null) -> Variant:
 	if key == "":
 		return default_value
 	var value: Variant = data.get(key, default_value)
+	if _declared_epoch != Species.epoch:
+		_read_declared()
+	var kind: Species = _declared.get(key)
 	var union: Effect = effect()
 	if union != null:
-		value = union.over(key, value)
+		value = union.over(key, value, kind)
+	if kind != null:
+		value = kind.settle(value)
 	return format_attr(value)
+
+## The species of a field, as the Thing declares it in `species` (D12a); null
+## for a field it does not declare, which is of the native species.
+func species_of(key: String) -> Species:
+	if _declared_epoch != Species.epoch:
+		_read_declared()
+	return _declared.get(key)
 
 ## The alias of `attribute`.
 func attr(key: String, default_value: Variant = null) -> Variant:
@@ -340,6 +355,16 @@ func _apply_data(new_id: String, new_ancestor: String, new_data: Dictionary) -> 
 	thing_id = new_id
 	ancestor = new_ancestor
 	data = new_data.duplicate(true)
+	_declared_epoch = -1
+
+# Reads the species of its fields from `species`, once for the species known.
+func _read_declared() -> void:
+	_declared = {}
+	var written: Variant = data.get(Species.KEY)
+	if written is Dictionary:
+		for field: Variant in (written as Dictionary):
+			_declared[String(field)] = Species.find(String((written as Dictionary)[field]))
+	_declared_epoch = Species.epoch
 
 # Its own weight for `e`, from its `weights`.
 func _own_weight(e: Event) -> int:

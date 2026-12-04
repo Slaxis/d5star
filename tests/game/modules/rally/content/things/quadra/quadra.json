@@ -1,11 +1,15 @@
 [
   { "id": "table.quadra", "phases": ["event.tick"], "dice": "dice.rally", "width": 80, "height": 40, "margin": 2,
+    "species": { "width": "int", "height": "int", "margin": "int" },
     "inside": ["mechanic.placar", "mechanic.abertura"] },
   { "id": "dice.rally", "count": 2 },
 
-  { "id": "thing.bola", "x": 40, "y": 20, "vx": 1, "vy": 0, "speed": 2, "inside": ["mechanic.voo", "tag.rapida"] },
+  { "id": "thing.bola", "x": 40, "y": 20, "vx": 1, "vy": 0, "speed": 2, "inside": ["mechanic.voo", "tag.rapida"],
+    "species": { "x": "int", "y": "int", "vx": "int", "vy": "int", "speed": "rapidez" } },
+  { "id": "species.rapidez", "type": "int", "min": 0, "max": 12 },
   { "id": "tag.rapida" },
   { "id": "thing.raquete", "abstract": true, "y": 20, "size": 8, "pace": 1, "skill": 4,
+    "species": { "x": "int", "y": "int", "size": "int", "pace": "int", "skill": "int", "side": "text" },
     "inside": ["mechanic.maquina"] },
   { "id": "thing.raquete.esquerda", "side": "esquerda", "x": 2 },
   { "id": "thing.raquete.direita", "side": "direita", "x": 77 },

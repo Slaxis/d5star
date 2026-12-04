@@ -1,16 +1,16 @@
 # ThingOperator: one operation of the merge, by its symbol, such as "+" in
-# "+1", which adds 1 to an inherited 2. ThingVariant finds the operation a
+# "+1", which adds 1 to an inherited 2. Species finds the operation a
 # text opens with and calls it, and names none: each operation is a script of
 # its own, in the folder Drive reads at boot (`operators` in engine.json), so
 # a new operation is a new script there, or one a mod hands to
-# `ThingVariant.register_operator`.
+# `Species.register_operator`.
 #
 # What an operation does depends on the type of the inherited value, not of
 # the Thing: a table of one function per type, `on(type, fn)`, each taking
 # the inherited value and the operand, the text after the symbol, stripped. A
 # type missing from the table takes the operand as a value of its own
 # (`read`). So a new type enters from outside,
-# `ThingVariant.operator("+").on(TYPE_X, fn)`, without touching the
+# `Species.operator("+").on(TYPE_X, fn)`, without touching the
 # operation. An operation may also take a list, {"+": [...]}: `on_list(fn)`.
 @abstract
 extends RefCounted
