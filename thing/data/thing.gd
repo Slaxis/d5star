@@ -47,6 +47,11 @@ class_name Thing
 # id. An id with no dot is a name.
 const ID_DOT := "."
 
+## The catalog of the module, which God hands at boot (D14a): what a Thing
+## inherits, and what makes a Thing of a name. The Thing reads it, and never
+## calls God, a layer above it.
+static var catalog: ThingCatalog = null
+
 # --- Data ---
 
 ## Its name: `loot` for the Thing written `card.loot`.
@@ -207,7 +212,7 @@ func effect() -> Effect:
 ## inherits from: blocking `job` blocks every job.
 func blocked(id: String) -> bool:
 	var union: Effect = effect()
-	return union != null and union.blocks_one_of(God.things.lineage(id))
+	return union != null and union.blocks_one_of(catalog.lineage(id))
 
 ## The one hook of every Thing (D10a, sw1:R5): an event that reached it,
 ## `e.channel` the channel it came by. In this major only a mechanic is wired
@@ -242,7 +247,7 @@ func is_a(id: String) -> bool:
 ## the root of its chain. Shared: read it, never change it.
 func lineage() -> Array[StringName]:
 	if _lineage_id != thing_id or _lineage_ancestor != ancestor:
-		_lineage = God.things.lineage(thing_id if ancestor == "" else ancestor + ID_DOT + thing_id)
+		_lineage = catalog.lineage(thing_id if ancestor == "" else ancestor + ID_DOT + thing_id)
 		_lineage_id = thing_id
 		_lineage_ancestor = ancestor
 	return _lineage

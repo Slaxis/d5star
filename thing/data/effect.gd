@@ -182,7 +182,7 @@ func _attached() -> void:
 	_worked = false
 	var t: Thing = host
 	for id: StringName in Mechanic._names(data.get("lends", [])):
-		var lent: Mechanic = God.things.create(String(id)) as Mechanic
+		var lent: Mechanic = catalog.create(String(id)) as Mechanic
 		if lent != null:
 			_lent.append(lent)
 			t.add(lent)
