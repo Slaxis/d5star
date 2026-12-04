@@ -2,7 +2,7 @@
 
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
-| T1 | O autor testa à mão, num jogo, a build de `dev` | | todo | 2026-12-03, 0.17.2: a D5Star Demo (`host.py --play`, o `rally` e o `rally_turbo`), "tudo ok" |
+| T1 | O autor testa à mão, num jogo, a build de `dev` | | todo | 2026-12-03, 0.17.2: a D5Star Demo (`host.py --play`, o `rally` e o `rally_turbo`), "tudo ok"; 2026-12-03, 0.17.6: "considera t1 feito" (T16, T17, T18, D4, D15, D5, D6, D7) |
 | D1 | Outcome guarda `rolled` e `foe_rolled` | | dev | em `main` desde `afd3181`; o Pocket Festival e o Scrap Tribes já usam |
 | D2 | PathManager e AssetManager acham o arquivo exportado | | dev | em `main` desde `d58f38e`; o Scrap Tribes já usa |
 | T2 | O clone próprio, o Flow e o `CLAUDE.md` | | dev | `flow.py` abre o cabeçalho; `flow.py --workspace` lista a lib |

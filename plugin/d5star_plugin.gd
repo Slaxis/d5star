@@ -1,4 +1,4 @@
-# D5Star editor plugin. Its only job is registering the engine's six
+# D5Star editor plugin. Its only job is registering the engine's five
 # autoloads in the right order, so a game never hand-writes them into
 # project.godot. Enable the plugin once in Project Settings > Plugins and
 # Godot persists the entries; headless and exported builds need nothing.
@@ -18,7 +18,6 @@ const _AUTOLOADS: Array = [
 	["God",   "globals/god/god.gd"],
 	["The",   "globals/the.gd"],
 	["I18n",  "globals/i18n.gd"],
-	["Radio", "globals/radio.gd"],
 ]
 
 # The root of the library, one folder above the plugin's own. Derived,
