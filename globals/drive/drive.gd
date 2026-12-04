@@ -17,9 +17,6 @@ const PROJECT_CONFIG := "res://d5star.json"
 # the game, such as God.
 signal active_module_changed(module_id: String)
 
-# What the last validation found that stops the boot (D12c).
-var _broken: Array[String] = []
-
 var _managers: Dictionary = {}  # manager_id -> D5Manager
 var _config: Dictionary = {}    # engine.json, with the game's d5star.json over it
 
@@ -60,6 +57,11 @@ func _scan_files(root: String, ext: String, results: Array[String]) -> void:
 		if dir.current_is_dir():
 			_scan_files(entry_path, ext, results)
 			continue
+		# An exported game lists a file it converted as `x.gd.remap`, as the
+		# AssetManager reads it.
+		if entry.ends_with(".remap"):
+			entry = entry.get_basename()
+			entry_path = entry_path.get_basename()
 		if entry.get_extension().to_lower() == ext:
 			results.append(entry_path)
 	dir.list_dir_end()
@@ -118,7 +120,6 @@ func _set_managers() -> void:
 	_config = config
 	_register(ParserManager.new())
 	_register(ResourceManager.new())
-	_register(ValidatorManager.new())
 	_register(AssetManager.new())
 	var pm := PathManager.new()
 	pm.configure(config)
@@ -133,12 +134,10 @@ func _set_managers() -> void:
 	var am: AssetManager = _m(AssetManager.ID) as AssetManager
 	var pr: ParserManager = _m(ParserManager.ID) as ParserManager
 	var rm: ResourceManager = _m(ResourceManager.ID) as ResourceManager
-	var vm: ValidatorManager = _m(ValidatorManager.ID) as ValidatorManager
-	if am == null or pm == null or pr == null or rm == null or vm == null:
+	if am == null or pm == null or pr == null or rm == null:
 		return
 	pr.register_from_assets(am.list(pm.parsers_root()))
 	rm.register_from_assets(am.list(pm.loaders_root()))
-	vm.register_from_assets(am.list(pm.validators_root()))
 	_register_operators(rm, pm.operators_root())
 	dm.scan()
 
@@ -202,27 +201,24 @@ func active_module() -> String:
 		return ""
 	return mm.active()
 
-# Runs every registered Validator against the given ThingHub (which
-# carries the catalog + Drive access). Returns the aggregated list of
-# broken-ref messages. Called by ThingHub at end of module change.
-func validate_content(hub: ThingHub) -> Array[String]:
-	var vm: ValidatorManager = _m(ValidatorManager.ID) as ValidatorManager
-	if vm == null:
-		return []
-	_broken = vm.stops(hub)
-	return vm.validate(hub)
-
-# What the last validation found that stops the boot (D12c): an id that points
-# to nothing, one line each.
-func broken_content() -> Array[String]:
-	return _broken.duplicate()
-
-# Every reason the game must not boot: a Thing with no Def to hold it, and an
-# id that points to nothing (D12c, sw1:R1).
-func boot_errors() -> Array[String]:
-	var all: Array[String] = def_errors()
-	all.append_array(_broken)
-	return all
+# The scripts of a folder of the library's layout, by its key in engine.json
+# (`validators`, `operators`), sorted by path; an abstract one is left out:
+# it is there to be extended. Drive reads them and builds none: what they are
+# is the business of who asks, as God's ThingHub runs the validators (D14c).
+func scripts_of(key: String) -> Array[Script]:
+	var out: Array[Script] = []
+	var pm: PathManager = _m(PathManager.ID) as PathManager
+	var rm: ResourceManager = _m(ResourceManager.ID) as ResourceManager
+	if pm == null or rm == null:
+		return out
+	var paths: Array[String] = []
+	_scan_files(pm.library_folder(key), "gd", paths)
+	paths.sort()
+	for path: String in paths:
+		var script: Script = rm.load_resource(path) as Script
+		if script != null and not script.is_abstract():
+			out.append(script)
+	return out
 
 # --- Asset API ---
 

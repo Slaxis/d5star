@@ -136,7 +136,7 @@ func test_a_text_that_fills_an_undeclared_mark_warns_at_boot(h: TestHelper) -> v
 func test_a_ref_to_no_thing_stops_the_boot(h: TestHelper) -> void:
 	var validator := SpeciesValidator.new()
 	h.assert_eq(validator.stops(God.things), [] as Array[String], "the rally's court names a die that exists")
-	h.assert_eq(Drive.boot_errors(), [] as Array[String], "and the rally boots")
+	h.assert_eq(God.boot_errors(), [] as Array[String], "and the rally boots")
 	var court: Dictionary = God.things.type_of("quadra").data.duplicate(true)
 	court["dice"] = "dice.rali"
 	h.assert_eq(validator.broken_of("universe.match.quadra", court, God.things), [

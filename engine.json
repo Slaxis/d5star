@@ -1,7 +1,7 @@
 {
   "parsers": "globals/drive/parser/parsers",
   "loaders": "globals/drive/loader/loaders",
-  "validators": "globals/drive/validator/validators",
+  "validators": "globals/god/validator/validators",
   "operators": "thing/data/operators",
   "natives": {
     "thing": "thing/data/thing.gd",

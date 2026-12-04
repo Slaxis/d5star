@@ -29,7 +29,7 @@ func tests() -> Array:
 func test_every_id_the_demos_content_names_points_to_a_thing(h: TestHelper) -> void:
 	for module: String in ["rally", "rally_turbo"]:
 		h.assert_true(Drive.set_module(module), "%s activates" % module)
-		h.assert_eq(Drive.validate_content(God.things), [] as Array[String], "%s: every id it names is a Thing" % module)
+		h.assert_eq(God.things.validate(), [] as Array[String], "%s: every id it names is a Thing" % module)
 
 # A Thing in a folder of ideas is what its id says: the folder does not count.
 func test_the_folder_does_not_decide_the_def(h: TestHelper) -> void:

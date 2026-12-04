@@ -29,7 +29,7 @@ func merge_data(raw: Dictionary) -> void:
 # `fields` are the fields the modules declare as names of other Things, in the
 # Thing of the def `ref` with this Def's id (see Refs). A KindDef checks its
 # Things by them; a Def of data overrides this to check its data, and any rule
-# of its own. RefsValidator asks every Def at each module switch.
+# of its own. RefsValidator, God's, asks every Def at each module switch (D14c).
 func issues(_fields: Dictionary) -> Array[String]:
 	return []
 

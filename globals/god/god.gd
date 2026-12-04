@@ -39,6 +39,14 @@ func _ready() -> void:
 		Drive.active_module_changed.connect(hub.on_module_changed)
 	saves.apply_settings(saves.load_settings())
 
+# Every reason the game must not boot: a Thing with no Def to hold it, the
+# Drive's, and an id that points to nothing, which the validators of the
+# content find (D12c, sw1:R1; D14c).
+func boot_errors() -> Array[String]:
+	var all: Array[String] = Drive.def_errors()
+	all.append_array(things.broken())
+	return all
+
 # Every Hub of God, in the order they hear the module change.
 func hubs() -> Array[D5Hub]:
 	var all: Array[D5Hub] = [things, rules, media, saves]
