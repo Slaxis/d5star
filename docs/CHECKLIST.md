@@ -36,9 +36,9 @@
 | D9d | As tags | D9c | dev | a nativa `tag`; a bola do rally é `rapida` e o embalo só a alcança (as 6 partidas iguais); 2 testes em `test_host`; `reaches` sempre verdadeiro ou `is_a` sem as tags ficam vermelhos; o tempo 1,13 a 1,18 |
 | D16 | O tempo do host e das tags volta para perto do guardado | D9d | dev | o bench de 1,13–1,18 para 0,96–0,99 do guardado (a 0.17.7 na mesma hora: 2056–2195 ms; agora 1874–1943 ms); `is_a` 1,35 → 0,48 µs, `table()` 0,62 → 0,24 µs; 2 testes em `test_host`, e o cache sem a chave do id ou sem a época fica vermelho |
 | D17 | O `InsideValidator` avisa do que não faz sentido dentro | D9c | dev | `event.ponto` e `quadra` dentro de uma caixa são avisados com o porquê, a bola e os dados não; o rally sem aviso; sem a `table` na lista, o teste fica vermelho |
-| D10a | O gancho único, `_on_received` | D9d | doing | |
-| D10b | Escutar: `listens`, uma vez, onde passa primeiro | D10a | doing | |
-| D10c | Os dois envios: `send_to` e `send` | D10b | doing | |
+| D10a | O gancho único, `_on_received` | D9d | dev | `e.channel` lido nos três caminhos (o canal da coisa, o espaço, um canal público); as 6 partidas iguais; sem o `dispatch` marcar o canal, o teste fica vermelho |
+| D10b | Escutar: `listens`, uma vez, onde passa primeiro | D10a | dev | `test_listens`: uma vez, onde passa primeiro; o porteiro segura no canal da coisa e o espaço não ouve; o canal de `on`; o aviso de quem escuta sem gancho; as 6 partidas iguais; o bench 0,95 a 1,01; sem a guarda de uma vez ou sem o envio no canal do alvo, fica vermelho |
+| D10c | Os dois envios: `send_to` e `send` | D10b | dev | `send_to` chega só no canal da coisa e nada pousa; o rally inteiro em `send`; as 6 partidas iguais; o bench 0,96 a 1,08; `send_to` pelo caminho público fica vermelho |
 | D11 | O `Universe`, a `Table` herdeira e o `World` como `Node` (a desdobrar) | D9a | todo | |
 | D12 | A `Specie` (a desdobrar) | D10c | todo | |
 | D13 | As Things comuns como conteúdo da lib (a desdobrar) | D12, D4 | todo | |
