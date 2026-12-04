@@ -3,7 +3,7 @@
 # One instance per application. Its JSON:
 #
 #   {
-#     "id": "effect.fortified",
+#     "id": "Effect.fortified",
 #     "turns": 2,                  how many turns it lasts; -1, the default, forever
 #     "mods": {
 #       "defense": "+2",           a field of its Thing, by an operator

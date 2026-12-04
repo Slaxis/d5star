@@ -141,9 +141,9 @@ func test_a_world_is_a_node_that_holds_a_3d_map(h: TestHelper) -> void:
 func _tapped(e: Event, _channel: StringName) -> void:
 	_heard.append(String(e.thing_id))
 
-# A universe of a game with no turns, as a module would write it: `{ "id": "universe.vazio" }`.
+# A universe of a game with no turns, as a module would write it: `{ "id": "Universe.vazio" }`.
 func _bare() -> Universe:
-	God.things.register_type({ "id": "universe.vazio" })
+	God.things.register_type({ "id": "Universe.vazio" })
 	return God.things.create("vazio") as Universe
 
 func _hear(e: Event) -> void:

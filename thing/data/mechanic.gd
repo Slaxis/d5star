@@ -8,7 +8,7 @@
 # of the library a script overrides.
 #
 #   {
-#     "id": "mechanic.armor",
+#     "id": "Mechanic.armor",
 #     "listens": ["event.attack", "event.dawn"],   what it hears (D10b)
 #     "weights": { "event.attack": 10 },   how much each weighs to it (D18):
 #                                  the heaviest hears first; 0 when unsaid

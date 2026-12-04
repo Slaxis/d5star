@@ -52,5 +52,6 @@
 | D14c | A validação das Things é do `God` | D7 | dev | 0.17.14: os 9 validadores em `globals/god/validator/`, rodados pelo `ThingHub` (`God.things.validate()`); `God.boot_errors()`; sai o `ValidatorManager`; `Drive.scripts_of` lê a pasta, também numa build exportada; sem as referências quebradas no `God.boot_errors()`, vermelho; −29 chamadas |
 | D14d | O formato do conteúdo é do `Drive`: o `Content` | D12a | dev | 0.17.14: o `Content` (`resources/content/`) com o id em cadeia, a mescla e os operadores, que descem para lá; a `Species` combina por cima; `above` de `tests/layers.json` vazio; com o `DefManager` de volta na `Species`, vermelho; −4 chamadas |
 | D14e | O save: o disco só pelo `Drive`, o `The` sem Node | D7 | dev | 0.17.14: `Drive.read_json`, `write_json`, `has_file`, `remove_file`; o `SaveHub` sem `FileAccess`; o `The.snapshot()` é o quadro; o teste novo das camadas: só o `Drive` toca o disco (com um `FileAccess` de volta no `SaveHub`, vermelho); 2 testes em `test_save` |
-| T20a | O guia da 0.18, os recados e a tag de ensaio | D14e, T19 | doing | |
+| D19 | O tipo em CamelCase: a primeira palavra do id, e um tipo nunca é uma Thing | D9b | doing | |
+| T20a | O guia da 0.18, os recados e a tag de ensaio | D14e, T19, D19 | doing | |
 | T20b | A c4rd5 e a w4v3s na 0.18 (R1, R2) | T20a | doing | |

@@ -4,17 +4,17 @@
 # Species"). Every field is of a species: a Thing declares the species of its
 # fields, and its heirs inherit the declaration,
 #
-#   { "id": "thing.bola", "speed": 2, "species": { "speed": "rapidez", "x": "int" } }
+#   { "id": "Thing.bola", "speed": 2, "species": { "speed": "rapidez", "x": "int" } }
 #
 # and a field it does not declare is of the native species, which merges as
 # below. A species is a Thing of the content, one object shared by every field
 # of it; the values stay in each Thing's `data`:
 #
-#   { "id": "species.rapidez", "type": "int", "min": 0, "max": 6 }
+#   { "id": "Species.rapidez", "type": "int", "min": 0, "max": 6 }
 #
 # `type` is one of the words of TYPES, and a declaration may name a word
 # instead of a species: `"x": "int"`. A `ref` is the id of a Thing whose chain
-# reaches its `of` (D12c, sw1:R1): `{ "id": "species.dado", "type": "ref",
+# reaches its `of` (D12c, sw1:R1): `{ "id": "Species.dado", "type": "ref",
 # "of": "dice" }`; one that points to nothing stops the boot. A species combines two values of it, a
 # heir's over its ancestor's and an effect's over the raw one (`combine`), and
 # settles what a field reads (`settle`): its type, and a number between `min`

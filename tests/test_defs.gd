@@ -20,6 +20,8 @@ func tests() -> Array:
 		"test_the_def_is_the_root_of_the_chain",
 		"test_a_def_of_the_game_is_a_root_that_gives_no_data",
 		"test_a_name_is_unique",
+		"test_the_type_is_written_in_camel_case",
+		"test_a_type_and_a_thing_never_share_a_name",
 		"test_a_thing_of_the_same_id_changes_only_what_it_writes",
 		"test_a_declared_field_reads_lists_keys_and_values",
 		"test_a_declared_field_names_a_thing_of_its_def",
@@ -35,8 +37,8 @@ func test_every_id_the_demos_content_names_points_to_a_thing(h: TestHelper) -> v
 func test_the_folder_does_not_decide_the_def(h: TestHelper) -> void:
 	_wipe(ROOT)
 	var mod: String = _module("folder", {
-		"things/rackets/rackets.json": [{ "id": "thing.paddle", "size": 8 }],
-		"things/little_idea/bat.json": { "id": "thing.bat", "size": 4 },
+		"things/rackets/rackets.json": [{ "id": "Thing.paddle", "size": 8 }],
+		"things/little_idea/bat.json": { "id": "Thing.bat", "size": 4 },
 	})
 	var defs: DefManager = _manager("folder")
 	defs.apply_module_overrides([mod])
@@ -52,8 +54,8 @@ func test_the_id_writes_the_whole_chain(h: TestHelper) -> void:
 	_wipe(ROOT)
 	var mod: String = _module("dotted", {
 		"things/birth.json": [
-			{ "id": "mechanic.birth", "max": 3, "rate": 0.5 },
-			{ "id": "mechanic.birth.twins", "max": "+1" },
+			{ "id": "Mechanic.birth", "max": 3, "rate": 0.5 },
+			{ "id": "Mechanic.birth.twins", "max": "+1" },
 		],
 	})
 	var defs: DefManager = _manager("dotted")
@@ -76,17 +78,17 @@ func test_a_chain_that_is_not_whole_is_an_error(h: TestHelper) -> void:
 	_wipe(ROOT)
 	var mod: String = _module("broken", {
 		"things/birth.json": [
-			{ "id": "mechanic.birth", "max": 3 },
-			{ "id": "birth.twins" },
-			{ "id": "mechanic.labor.twins_too" },
+			{ "id": "Mechanic.birth", "max": 3 },
+			{ "id": "Birth.twins" },
+			{ "id": "Mechanic.labor.twins_too" },
 		],
 	})
 	var defs: DefManager = _manager("broken")
 	defs.apply_module_overrides([mod])
 	var path: String = mod + "/things/birth.json"
 	h.assert_eq(defs.errors(), [
-		path + ": 'birth.twins' is not the whole chain: write 'mechanic.birth.twins'",
-		path + ": 'mechanic.labor.twins_too' names 'labor' in its chain, and no Thing is 'labor'",
+		path + ": 'Birth.twins' writes the type 'Birth', which is the Thing 'Mechanic.birth': write 'Mechanic.birth.twins'",
+		path + ": 'Mechanic.labor.twins_too' names 'labor' in its chain, and no Thing is 'labor'",
 	] as Array[String], "each is said, with the chain to write")
 	var mechanics: KindDef = defs.get_def("mechanic") as KindDef
 	h.assert_eq(mechanics.ids() if mechanics != null else [] as Array[String], ["birth"] as Array[String],
@@ -101,9 +103,9 @@ func test_the_keys_of_before_are_errors(h: TestHelper) -> void:
 		"things/old.json": [
 			{ "id": "birth", "def": "mechanic", "max": 3 },
 			{ "id": "twins", "ancestor": "birth" },
-			{ "id": "thing.house", "mechanics": ["birth"] },
-			{ "id": "thing.hut", "parts": ["birth"] },
-			{ "id": "thing.part", "kind": "part" },
+			{ "id": "Thing.house", "mechanics": ["birth"] },
+			{ "id": "Thing.hut", "parts": ["birth"] },
+			{ "id": "Thing.part", "kind": "part" },
 		],
 	})
 	var defs: DefManager = _manager("old")
@@ -124,7 +126,7 @@ func test_the_keys_of_before_are_errors(h: TestHelper) -> void:
 func test_a_def_of_the_game_is_a_root_that_gives_no_data(h: TestHelper) -> void:
 	_wipe(ROOT)
 	var mod: String = _module("game_def", {
-		"things/k.json": [{ "id": "k.a", "size": 2 }],
+		"things/k.json": [{ "id": "K.a", "size": 2 }],
 	})
 	var defs: DefManager = _manager("game_def")
 	defs.apply_module_overrides([mod])
@@ -142,10 +144,10 @@ func test_the_def_is_the_root_of_the_chain(h: TestHelper) -> void:
 	_wipe(ROOT)
 	var mod: String = _module("roots", {
 		"things/people.json": [
-			{ "id": "thing.consumer", "abstract": true, "needs": 1 },
-			{ "id": "thing.consumer.scrapper", "hp": 10 },
-			{ "id": "thing.consumer.scrapper.civilian", "inside": ["birth"] },
-			{ "id": "mechanic.birth", "max": 3 },
+			{ "id": "Thing.consumer", "abstract": true, "needs": 1 },
+			{ "id": "Thing.consumer.scrapper", "hp": 10 },
+			{ "id": "Thing.consumer.scrapper.civilian", "inside": ["birth"] },
+			{ "id": "Mechanic.birth", "max": 3 },
 		],
 	})
 	var defs: DefManager = _manager("roots")
@@ -169,25 +171,67 @@ func test_a_name_is_unique(h: TestHelper) -> void:
 	_wipe(ROOT)
 	var mod: String = _module("names", {
 		"things/a.json": [
-			{ "id": "mechanic.birth", "max": 3 },
-			{ "id": "thing.birth", "max": 9 },
-			{ "id": "thing.mechanic" },
-			{ "id": "card.loot.big" },
+			{ "id": "Mechanic.birth", "max": 3 },
+			{ "id": "Thing.birth", "max": 9 },
+			{ "id": "Thing.mechanic" },
+			{ "id": "Card.loot.big" },
 		],
 	})
 	var defs: DefManager = _manager("names")
 	defs.apply_module_overrides([mod])
 	var path: String = mod + "/things/a.json"
 	h.assert_eq(defs.errors(), [
-		path + ": 'thing.mechanic' takes the name of the native 'mechanic'",
-		path + ": 'thing.birth' takes the name 'birth', which is 'mechanic.birth' in " + path + ": a name is unique",
-		path + ": 'card.loot.big' names 'loot' in its chain, and no Thing is 'loot'",
+		path + ": 'Thing.mechanic' takes the name of the native 'mechanic'",
+		path + ": 'Thing.birth' takes the name 'birth', which is 'Mechanic.birth' in " + path + ": a name is unique",
+		path + ": 'Card.loot.big' names 'loot' in its chain, and no Thing is 'loot'",
 	] as Array[String], "each is said, with its path")
 	var mechanics: KindDef = defs.get_def("mechanic") as KindDef
 	h.assert_eq(mechanics.ids() if mechanics != null else [] as Array[String], ["birth"] as Array[String],
 		"the first birth stays")
 	h.assert_eq(mechanics.table()["birth"].get("max") if mechanics != null else null, 3.0, "as it was written")
 	h.assert_true(defs.get_def("thing") == null, "and the Things that took a name are left out")
+	_wipe(ROOT)
+
+# The first word of an id is its type, in CamelCase (D19, "ok p tudo"); the library keeps it in snake case, as
+# the natives and the Defs are named. An id that writes its type in lower case is an error, with the id to write.
+func test_the_type_is_written_in_camel_case(h: TestHelper) -> void:
+	_wipe(ROOT)
+	var mod: String = _module("typed", {
+		"things/a.json": [{ "id": "thing.bola" }, { "id": "MapTemplate.ilha", "size": 3 }],
+	})
+	var defs: DefManager = _manager("typed")
+	defs.apply_module_overrides([mod])
+	h.assert_eq(defs.errors(), [mod + "/things/a.json: 'thing.bola' writes no type: the first word of an id is its type, in CamelCase: write 'Thing.bola' (D19)"] as Array[String],
+		"the type in lower case is said, with the id to write")
+	var maps: KindDef = defs.get_def("map_template") as KindDef
+	h.assert_eq(maps.ids() if maps != null else [] as Array[String], ["ilha"] as Array[String], "MapTemplate is kept as map_template")
+	h.assert_eq(Content.key("MapTemplate.Ilha"), "map_template.ilha", "an id as it is kept")
+	h.assert_eq(Content.written("map_template.ilha"), "MapTemplate.ilha", "and as content writes it")
+	_wipe(ROOT)
+
+# A type is no Thing (D19): a declaration of `Ref` takes the name of the type it speaks of, and a Thing may
+# have the name of its own type; a type that is the name of a Thing of another type is a chain cut short.
+func test_a_type_and_a_thing_never_share_a_name(h: TestHelper) -> void:
+	_wipe(ROOT)
+	var mod: String = _module("types", {
+		"things/a.json": [
+			{ "id": "Interval.unison", "semitones": 0 },
+			{ "id": "Interval.fifth", "semitones": 7, "inversion": "fourth" },
+			{ "id": "Interval.fourth", "semitones": 5, "inversion": "fifth" },
+			{ "id": "Ref.interval", "fields": { "inversion": "interval" } },
+			{ "id": "Musician.musician", "energy": 1 },
+		],
+	})
+	var defs: DefManager = _manager("types")
+	defs.apply_module_overrides([mod])
+	h.assert_eq(defs.errors(), [] as Array[String], "no error")
+	var intervals: KindDef = defs.get_def("interval") as KindDef
+	h.assert_eq(intervals.ids() if intervals != null else [] as Array[String], ["unison", "fifth", "fourth"] as Array[String],
+		"the Things of the type interval")
+	var refs: KindDef = defs.get_def("ref") as KindDef
+	h.assert_eq(refs.ids() if refs != null else [] as Array[String], ["interval"] as Array[String], "and the declaration named as the type")
+	var musicians: KindDef = defs.get_def("musician") as KindDef
+	h.assert_eq(musicians.ids() if musicians != null else [] as Array[String], ["musician"] as Array[String], "a Thing named as its type")
 	_wipe(ROOT)
 
 # Mesclar: the Things read with one name and one def are the layers of one
@@ -198,16 +242,16 @@ func test_a_thing_of_the_same_id_changes_only_what_it_writes(h: TestHelper) -> v
 	_wipe(ROOT)
 	var base: String = _module("layers_base", {
 		"things/birth.json": [
-			{ "id": "mechanic.birth", "max": 3, "rate": 0.5, "events": ["born"] },
-			{ "id": "mechanic.birth.twins" },
-			{ "id": "mechanic.drive", "pull": 1 },
+			{ "id": "Mechanic.birth", "max": 3, "rate": 0.5, "events": ["born"] },
+			{ "id": "Mechanic.birth.twins" },
+			{ "id": "Mechanic.drive", "pull": 1 },
 		],
 	})
 	var mod: String = _module("layers_mod", {
 		"things/changes.json": [
 			{ "id": "birth", "max": "+1", "events": ["twinned"] },
 			{ "id": "twins", "rate": "*2" },
-			{ "id": "mechanic.drive", "pull": "+2" },
+			{ "id": "Mechanic.drive", "pull": "+2" },
 			{ "id": "ghost", "cost": 1 },
 		],
 	})

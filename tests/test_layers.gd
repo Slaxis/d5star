@@ -84,8 +84,8 @@ func test_a_listed_call_that_is_gone_leaves_the_list(h: TestHelper) -> void:
 func test_a_thing_reads_the_catalog_god_hands_it(h: TestHelper) -> void:
 	h.assert_true(Thing.catalog != null and Thing.catalog == God.things.catalog(), "God hands its catalog at boot")
 	var own := ThingCatalog.new()
-	own.register_runtime_type({ "id": "thing.relic" })
-	own.register_runtime_type({ "id": "thing.relic.idol" })
+	own.register_runtime_type({ "id": "Thing.relic" })
+	own.register_runtime_type({ "id": "Thing.relic.idol" })
 	var kept: ThingCatalog = Thing.catalog
 	Thing.catalog = own
 	var idol: Thing = own.create("idol") as Thing

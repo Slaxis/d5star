@@ -21,8 +21,9 @@ escrita na 0.17 e na 0.18: o conteúdo em `modules/rally/content/things/quadra/`
 4. Conte o que falta: `python addons/d5star/tools/old_names.py .` lista cada nome da seção 1 que o projeto ainda
    escreve, com quantas vezes e em quantos arquivos. Com `--files`, diz onde.
 5. Comece pelo conteúdo. O boot da 0.18 recusa cada chave velha e cada id sem a cadeia inteira, com o arquivo e a
-   Thing, e diz o que escrever: `'raquete.esquerda' is not the whole chain: write 'thing.raquete.esquerda'`. Rode o
-   jogo e siga os erros do boot até ele abrir.
+   Thing, e diz o que escrever: `'thing.bola' writes no type: … write 'Thing.bola'`, ou `'Raquete.esquerda' writes
+   the type 'Raquete', which is the Thing 'Thing.raquete': write 'Thing.raquete.esquerda'`. Rode o jogo e siga os
+   erros do boot até ele abrir.
 6. Depois o código: a tabela da seção 1 e as seções 2 a 4.
 7. Confira contra o T19. No sw1: as mesmas sementes dão a mesma partida. No pf: os mesmos MIDI, byte a byte.
 8. Um defeito da lib vira um pedido `R<n>` a `d5star` no seu roadmap. A cabeça conserta e solta uma `rc.2`.
@@ -50,7 +51,7 @@ lê esta mesma tabela. Entre aspas está uma chave do JSON; sem aspas, um nome d
 | `manifest` | o fato público | `send(id, marcas, about)` |
 | `_on_event`, `_on_thought` | os dois ganchos da mecânica | `_on_received(e)`, um só |
 | `add_mechanic`, `remove_mechanic` | plugar e tirar uma mecânica | `add(coisa)` e `remove(coisa)`: qualquer Thing entra em qualquer Thing |
-| `"def"`, `"ancestor"` | de quem uma Thing herda | o id com a cadeia inteira: `"thing.raquete.esquerda"` |
+| `"def"`, `"ancestor"` | de quem uma Thing herda | o id com a cadeia inteira: `"Thing.raquete.esquerda"` |
 | `"mechanics"`, `"parts"` | o que vai dentro de uma Thing | `"inside": [...]`, uma lista só |
 | `"kind"` | `part`, ou o tipo de uma Thing | sai: a Thing é o que a cadeia dela diz. A chave fica reservada, e um campo do jogo com esse nome muda de nome |
 | `"hears"`, `"watches"` | o que a mecânica ouvia: o pensado para ela e o que acontecia no espaço | `"listens": [...]`, uma lista só |
@@ -59,10 +60,20 @@ lê esta mesma tabela. Entre aspas está uma chave do JSON; sem aspas, um nome d
 
 ### O id escreve a cadeia inteira
 
-O id vai da nativa até o nome, e `def` e `ancestor` saem. As nativas são as da lib (`thing`, `mechanic`, `event`,
-`effect`, `universe`, `tag`, `species`, `view`) e as que o jogo declara em `"natives"` no `d5star.json` (no sw1,
-`card`). Um Def também segue a regra: `flow.rally_flow`. O nome, o último pedaço, continua único:
-`God.things.create("esquerda")` acha a Thing pelo nome.
+O id vai do tipo até o nome, e `def` e `ancestor` saem. A primeira palavra é o tipo, e se escreve em CamelCase;
+as outras, em minúsculas (D19). Os tipos são as nativas da lib (`Thing`, `Mechanic`, `Event`, `Effect`,
+`Universe`, `Tag`, `Species`, `View`), as que o jogo declara em `"natives"` no `d5star.json` (no sw1, `Card`) e os
+Defs do jogo, escritos ou inferidos (`Flow.rally_flow`, `Interval.perfect_fourth`). A lib guarda o tipo em snake
+case, como sempre: `MapTemplate.ilha` é do Def `map_template`, e `get_def("map_template")` o acha. O nome, o último
+pedaço, continua único entre as Things: `God.things.create("esquerda")` acha a Thing pelo nome.
+
+**Um tipo não é uma Thing**, então os dois nunca disputam um nome:
+- uma declaração `Ref` tem o nome do tipo de que fala, como antes: `{ "id": "Ref.interval", "fields": {...} }`;
+- uma Thing pode ter o nome do próprio tipo: `Musician.musician`.
+
+Um id com o tipo em minúsculas é um erro de boot, e o contador o mostra numa linha própria. Um texto que escreve um
+id inteiro segue a mesma regra (`"phases": ["Event.tick"]`, `send("Event.posicao")`); o nome sozinho não tem tipo e
+não muda (`send("posicao")`).
 
 A quadra do rally na 0.17:
 
@@ -78,14 +89,14 @@ A quadra do rally na 0.17:
 E na 0.18:
 
 ```json
-{ "id": "universe.match.quadra", "phases": ["event.tick"], "dice": "thing.dice.rally",
-  "species": { "dice": "dado" }, "inside": ["mechanic.placar", "mechanic.abertura"] },
-{ "id": "thing.dice.rally", "count": 2 },
-{ "id": "species.dado", "type": "ref", "of": "dice" },
-{ "id": "thing.raquete", "abstract": true, "inside": ["mechanic.maquina"] },
-{ "id": "thing.raquete.esquerda", "side": "esquerda", "x": 2 },
-{ "id": "mechanic.voo", "listens": ["event.inicio", "event.rebatida", "event.ponto", "event.tick"] },
-{ "id": "event.saque.reto", "vy": 0, "weight": 2 }
+{ "id": "Universe.match.quadra", "phases": ["Event.tick"], "dice": "Thing.dice.rally",
+  "species": { "dice": "dado" }, "inside": ["Mechanic.placar", "Mechanic.abertura"] },
+{ "id": "Thing.dice.rally", "count": 2 },
+{ "id": "Species.dado", "type": "ref", "of": "dice" },
+{ "id": "Thing.raquete", "abstract": true, "inside": ["Mechanic.maquina"] },
+{ "id": "Thing.raquete.esquerda", "side": "esquerda", "x": 2 },
+{ "id": "Mechanic.voo", "listens": ["Event.inicio", "Event.rebatida", "Event.ponto", "Event.tick"] },
+{ "id": "Event.saque.reto", "vy": 0, "weight": 2 }
 ```
 
 ### O que vai dentro: `inside`
@@ -99,17 +110,17 @@ O `InsideValidator` avisa do que não faz sentido dentro, como um `universe` ou 
 
 ### As tags
 
-Escreva `{ "id": "tag.rapida" }` e `"inside": ["tag.rapida"]`. Para perguntar se uma Thing tem a tag, use
+Escreva `{ "id": "Tag.rapida" }` e `"inside": ["Tag.rapida"]`. Para perguntar se uma Thing tem a tag, use
 `coisa.is_a(&"rapida")`. Um efeito mira quem tem a tag com `"reaches": ["rapida"]`.
 
 ### Escutar: `listens`, `weights` e `on`
 
 - **`"listens": [ids]`** substitui `hears` e `watches`.
-  - Um nome pega os herdeiros: `event.saque` ouve `event.saque.reto`.
+  - Um nome pega os herdeiros: `Event.saque` ouve `Event.saque.reto`.
   - A mecânica recebe cada evento uma vez, onde ele passa primeiro. O que é enviado à Thing dela, ou é sobre ela,
     chega pelo canal da Thing, antes do fato, e a mecânica ainda pode mudar `e.data` ou segurar com `e.hold()`. O
     resto chega pelo espaço.
-- **`"weights": { "event.x": 10 }`** substitui o `"priority"` da mecânica, **com o sentido invertido**.
+- **`"weights": { "Event.x": 10 }`** substitui o `"priority"` da mecânica, **com o sentido invertido**.
   - Na 0.17, a `priority` menor ouvia antes. Na 0.18, o peso maior ouve antes, e quem não diz pesa 0.
   - Para pesar pelo evento ou pelo estado da Thing, sobrescreva `weight(e)`, nunca com sorteio.
   - O `"priority"` de um efeito continua, para a ordem dos efeitos.
@@ -119,15 +130,15 @@ Escreva `{ "id": "tag.rapida" }` e `"inside": ["tag.rapida"]`. Para perguntar se
 
 - **Os campos.** Uma Thing declara a espécie de cada campo, `"species": { "x": "int", "skill": "stat" }`, e as
   herdeiras herdam a declaração. Os tipos são `any`, `int`, `float`, `text`, `bool`, `list`, `map`, `thing` e `ref`.
-  Uma espécie própria é uma Thing: `{ "id": "species.rapidez", "type": "int", "min": 0, "max": 6 }`.
-- **As marcas de um evento.** Um evento declara as marcas que leva: `{ "id": "event.ponto", "species": { "lado": "text" } }`.
+  Uma espécie própria é uma Thing: `{ "id": "Species.rapidez", "type": "int", "min": 0, "max": 6 }`.
+- **As marcas de um evento.** Um evento declara as marcas que leva: `{ "id": "Event.ponto", "species": { "lado": "text" } }`.
   - Uma marca não declarada, ou fora da espécie, avisa no primeiro envio, uma vez.
-  - Um `{marca}` do texto, ou do `effect.on`, que não foi declarado avisa no boot.
+  - Um `{marca}` do texto, ou do `Effect.on`, que não foi declarado avisa no boot.
 - **As espécies que a lib traz:**
-  - `stat`: um inteiro de 0 para cima. `species.stat.<nome>` pode dar um `max`.
+  - `stat`: um inteiro de 0 para cima. `Species.stat.<nome>` pode dar um `max`.
   - `box`: `{ "now": 0, "min": 0, "max": 99 }`. Um número escrito por cima enche a caixa, e um mapa por cima a
     aumenta. O código usa `Box.fill` e `Box.empty`.
-  - `ref`: o campo nomeia uma Thing cuja cadeia chega ao `of`, como `{ "id": "species.dado", "type": "ref", "of": "dice" }`.
+  - `ref`: o campo nomeia uma Thing cuja cadeia chega ao `of`, como `{ "id": "Species.dado", "type": "ref", "of": "dice" }`.
     Um nome que não existe para o boot.
 
 ### O universo do módulo
@@ -135,7 +146,7 @@ Escreva `{ "id": "tag.rapida" }` e `"inside": ["tag.rapida"]`. Para perguntar se
 O `game.json` nomeia o universo do módulo: `"universe": "quadra"`.
 1. O `Game` monta esse universo, semeado, em `The.universe`.
 2. Ao abrir, o universo envia `started` sobre si mesmo.
-3. Uma mecânica dentro dele que escuta `started` é o boot do módulo. No rally é a `mechanic.abertura`, que põe a bola
+3. Uma mecânica dentro dele que escuta `started` é o boot do módulo. No rally é a `Mechanic.abertura`, que põe a bola
    e as raquetes na quadra. Um mod que troca a abertura abre a partida de outro jeito.
 
 ## 3. O código
@@ -148,7 +159,7 @@ Na 0.17:
 func _on_event(e: Event) -> void:
 	var ball: Thing = big_thing
 	var court: Table = table()
-	manifest("event.posicao", { "x": x, "y": y })
+	manifest("Event.posicao", { "x": x, "y": y })
 ```
 
 Na 0.18:
@@ -157,7 +168,7 @@ Na 0.18:
 func _on_received(e: Event) -> void:
 	var ball: Thing = host
 	var court: Match = universe() as Match
-	send("event.posicao", { "x": x, "y": y })
+	send("Event.posicao", { "x": x, "y": y })
 ```
 
 - **O gancho.** Uma mecânica que escuta alguma coisa escreve `_on_received`, ou o boot avisa. `e.channel` diz por
@@ -180,9 +191,9 @@ func _on_received(e: Event) -> void:
 
 | 0.17 | 0.18 |
 |---|---|
-| `thing.mind` | `thing.own_channel()` |
-| `thing.has_mind()` | `thing.has_own_channel()` |
-| `thing.channel`, o `Bus` do grupo | `thing.space`, o nome do canal público: `Channel.of(thing.space)` |
+| `Thing.mind` | `Thing.own_channel()` |
+| `Thing.has_mind()` | `Thing.has_own_channel()` |
+| `Thing.channel`, o `Bus` do grupo | `Thing.space`, o nome do canal público: `Channel.of(thing.space)` |
 | `Bus.new()` | `Channel.of(&"nome")`: o canal nasce quando alguém o pede, e `Channel.close(&"nome")` o fecha |
 | `Air.subscribe(id, cb, priority)` | `Channel.of(Channel.AIR).subscribe(id, cb, weight)`: o peso maior ouve antes |
 | `Air.dispatch(e)` | `Channel.send(Channel.AIR, e)` |
@@ -190,8 +201,8 @@ func _on_received(e: Event) -> void:
 
 ### O universo e a partida
 
-- **`Match`.** A `Table` vira a `Match` (`universe.match.<nome>` no JSON), uma Thing do módulo `d5star`, que todo
-  módulo carrega sem pedir. A mesa do sw1 pode ser herdeira dela: `universe.match.mesa`.
+- **`Match`.** A `Table` vira a `Match` (`Universe.match.<nome>` no JSON), uma Thing do módulo `d5star`, que todo
+  módulo carrega sem pedir. A mesa do sw1 pode ser herdeira dela: `Universe.match.mesa`.
 - **`Universe`.** A `Match` herda do `Universe`. O `Universe` hospeda, tem o espaço e o sorteio semeado (`rng`),
   `start(semente)` e `put(coisa, under)`. A `Match` acrescenta as fases, o turno (`play_turn()`) e o dado.
 - **`universe()`.** O `table()` da mecânica vira `universe()`, o primeiro universo subindo pelos hosts.
@@ -224,6 +235,10 @@ projeto que declare um deles não abre. Hoje isso acontece só com o sw1, que de
 
 Medido em 2026-12-04 com `tools/old_names.py`, na `v0.17.1` de cada projeto. São linhas de código (sem os
 comentários e os textos) e chaves de JSON.
+
+Os números abaixo não contam o tipo em CamelCase (D19), que veio depois. O contador o mostra na linha "id com o tipo
+em minúsculas": 339 no pf (com a cópia da w4v3s, que ele apaga), 988 no sw1 e nenhum na c4rd5. A w4v3s já está
+convertida.
 
 ### pf, o Pocket Festival
 
@@ -271,14 +286,14 @@ São 3761 no total.
 - **O `Box`.** O `class_name Box` de `game/modules/scrap_tribes/content/things/mechanic/box/box.gd` colide com o `Box`
   da lib, e o projeto não abre enquanto os dois existirem. Use o `box` da lib (seção 2) e apague o seu, ou dê outro
   nome ao seu.
-- **A mesa.** Vira uma herdeira da `Match`, `universe.match.mesa`, e no código `Table` vira `Match` e `table()` vira
+- **A mesa.** Vira uma herdeira da `Match`, `Universe.match.mesa`, e no código `Table` vira `Match` e `table()` vira
   `universe() as Match`.
 - **A carta.** Continua nativa pelo `"natives"` do `d5star.json` (`card`), e a c4rd5 sobe para a `v0.2.0-rc.1`.
 - **A prova** são as partidas do T19: as mesmas sementes dão a mesma partida.
 
 ### c4rd5
 
-Um nome só: o `big_thing` de `card.gd` vira `host`. É o K1 dela (o pedido `d5star:R1`), que sai na `v0.2.0-rc.1`.
+Um nome só: o `big_thing` de `Card.gd` vira `host`. É o K1 dela (o pedido `d5star:R1`), que sai na `v0.2.0-rc.1`.
 
 ### w4v3s
 

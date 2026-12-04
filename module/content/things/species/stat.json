@@ -1,4 +1,4 @@
 [
-  { "id": "species.stat", "type": "int", "min": 0 },
-  { "id": "species.box", "type": "map" }
+  { "id": "Species.stat", "type": "int", "min": 0 },
+  { "id": "Species.box", "type": "map" }
 ]

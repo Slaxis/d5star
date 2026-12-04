@@ -5,7 +5,7 @@
 # Things of its own, in a space of its own (Thing.space).
 #
 #   {
-#     "id": "view.turn_view",
+#     "id": "View.turn_view",
 #     "slot": "top",                                   the slot of the screen it stands in
 #     "title": { "pt": "Turno", "en": "Turn" },        for a tab, a tooltip or a menu
 #     "icon": "turn",                                  the id of its icon
@@ -23,7 +23,7 @@
 #
 # Writing a view is writing its JSON and its `<id>.gd`, a script that extends View and
 # overrides `build` and the hooks of a Mechanic, and only them: a helper starts with `_`
-# (HookValidator). A mod changes a view by its id, `{ "id": "view.turn_view", "slot":
+# (HookValidator). A mod changes a view by its id, `{ "id": "View.turn_view", "slot":
 # "bottom" }`, swaps its `<id>.gd`, takes it out of its screen or adds its own, and the host
 # mounts what the screen holds, with no change to the screen's scene.
 extends Mechanic

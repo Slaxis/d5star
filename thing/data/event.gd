@@ -19,7 +19,7 @@
 # is its definition, one per id, and each time it happens points to it:
 #
 #   {
-#     "id": "event.heatwave",
+#     "id": "Event.heatwave",
 #     "text": { "pt": "Calorão em {region}.", "en": "Heatwave in {region}." },
 #     "effect": { "on": "region", "turns": 4, "mods": { "housing": "*0.75" } },
 #     "inside": ["mechanic.panic"]
@@ -28,7 +28,7 @@
 # Its marks are declared as the fields of any Thing are (D12b, "evento é
 # basicamente uma thing de campos"), in `species`:
 #
-#   { "id": "event.chegada", "species": { "lado": "text", "y": "int", "bola": "thing" } }
+#   { "id": "Event.chegada", "species": { "lado": "text", "y": "int", "bola": "thing" } }
 #
 # The boot warns of a `{mark}` of its text or an `effect.on` it does not declare
 # (SpeciesValidator); and the first time a mark is sent that its definition does

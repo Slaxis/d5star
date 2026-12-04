@@ -21,6 +21,9 @@ GUIDE = Path(__file__).resolve().parent.parent / "docs" / "GUIA-0.18.md"
 TABLE = "O que não existe mais"
 SKIP = {"addons", "engine", ".godot", ".git"}
 TEXT = re.compile(r"\"[^\"]*\"|'[^']*'")
+# An id of the content whose type is in lower case (D19): the first word of an id is its type, in CamelCase.
+UNTYPED = re.compile(r'"id"\s*:\s*"[a-z][a-z0-9_]*\.')
+UNTYPED_ROW = "id com o tipo em minúsculas"
 
 
 def names(guide: Path = GUIDE) -> list[str]:
@@ -66,6 +69,9 @@ def count(root: Path) -> dict[str, list[str]]:
                     continue
                 hits = len(finder.findall(text))
                 found[name] += [f"{rel}:{at}"] * hits
+            if path.suffix == ".json":
+                found.setdefault(UNTYPED_ROW, [])
+                found[UNTYPED_ROW] += [f"{rel}:{at}"] * len(UNTYPED.findall(line))
     return found
 
 
@@ -81,7 +87,8 @@ def main() -> int:
         return 0
     print("| Nome | Quantas | Arquivos |\n|---|--:|--:|")
     for name, at in sorted(left.items(), key=lambda kv: -len(kv[1])):
-        print(f"| `{name}` | {len(at)} | {len({a.rsplit(':', 1)[0] for a in at})} |")
+        label = name if name == UNTYPED_ROW else f"`{name}`"
+        print(f"| {label} | {len(at)} | {len({a.rsplit(':', 1)[0] for a in at})} |")
     print(f"\n{sum(len(at) for at in left.values())} no total, em {len(left)} nomes")
     if args.files:
         for name, at in left.items():
