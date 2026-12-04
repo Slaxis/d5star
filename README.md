@@ -146,6 +146,23 @@ depois em cada módulo que ele pede, do mais perto ao mais longe, e por fim no
 O `module_changed` do `ModuleManager` diz as pastas de todos esses módulos, a
 do ativo primeiro.
 
+**O universo do módulo e o boot dele** (D11b, sw1:R6). As regras do jogo,
+`content/system/game.json`, nomeiam o universo, `"universe": "quadra"`: o
+`Game` o monta, o abre com a semente de `-- seed=<n>` (o relógio quando não
+há) e o guarda em `The.universe`. Um nome que não é coisa nenhuma, ou que não
+é herdeiro de `universe`, para o boot com o motivo; um jogo que não nomeia
+nenhum sobe sem universo. Aberto, o universo envia o fato `started` sobre si
+mesmo: a mecânica dentro dele que o escuta, `"listens": ["started"]`, é o boot
+do módulo, e um mod que põe outra mecânica nele, ou tira uma, sobe de outro
+jeito. No rally, a `mechanic.abertura` põe a bola e as raquetes na quadra.
+`Game.universe_error(id)`, `Game.open_universe(id, semente)` e
+`Game.pick_seed(args)` fazem cada passo sem cena, para os testes.
+
+O `Game` e o `World` são `Node` (D11b, "Pq game.gd é Node2D?", "E se eu quiser
+um mapa 3d?"). O `World` é a cena de um universo: lê `universe`, sai do fluxo
+com `go("transição")`, e o que mostra é um filho dele, um `Node2D` para um
+tabuleiro ou um `Node3D` para um mapa.
+
 ---
 
 ## Mods: o modelo do Caves of Qud

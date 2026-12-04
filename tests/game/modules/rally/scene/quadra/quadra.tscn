@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" path="res://addons/d5star/tests/game/modules/rally/scene/quadra/quadra.gd" id="1"]
 
-[node name="Quadra" type="Node2D"]
+[node name="Quadra" type="Node"]
 script = ExtResource("1")

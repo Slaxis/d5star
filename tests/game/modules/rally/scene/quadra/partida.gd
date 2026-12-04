@@ -1,20 +1,23 @@
-# A match of rally, with no screen: the court, the ball and the two rackets on it, and the turns. The scene plays
-# one to look at; the tests play them by seed.
+# A match of rally, with no screen: the court, opened by a seed, with what its opening put on it, the ball and the
+# two rackets (D11b), and the turns. The scene plays the court of the game; the tests play one by seed.
 extends RefCounted
 
 var court: Table = null
 var ball: Thing = null
 var rackets: Array[Thing] = []
 
-func start(match_seed: int) -> void:
-	court = God.things.create("quadra") as Table
-	court.start(match_seed)
-	ball = God.things.create("bola")
-	court.put(ball)
-	rackets = [God.things.create("esquerda"), God.things.create("direita")]
-	for racket: Thing in rackets:
-		court.put(racket)
-	court.send("event.inicio", { "lado": "direita" }, ball)
+## Plays on `on`, a court already open, or opens one of its own with `match_seed`.
+func start(match_seed: int, on: Table = null) -> void:
+	court = on
+	if court == null:
+		court = God.things.create("quadra") as Table
+		court.start(match_seed)
+	rackets.clear()
+	for one: Thing in court.inside:
+		if one.is_a("bola"):
+			ball = one
+		elif one.is_a("raquete"):
+			rackets.append(one)
 
 func play(turns: int) -> void:
 	for _turn: int in turns:

@@ -30,19 +30,6 @@ var turn: int = 0
 
 # --- Tools ---
 
-## Sets the table: the universe opened (`Universe.start`), its dice, and no
-## turn played. Every throw of its dice takes the universe's draw.
-func start(match_seed: int) -> void:
-	super(match_seed)
-	turn = 0
-	if dice != null:
-		remove(dice)
-	var named: String = String(attribute("dice", ""))
-	dice = God.things.create(Thing.name_of(named)) as Dice if named != "" else null
-	if dice == null:
-		dice = Dice.new()
-	add(dice)
-
 ## Plays one turn: each phase, in order, is a fact in its space, with the turn
 ## in its mark `turn`; then each effect on the table counts a turn down.
 func play_turn() -> void:
@@ -53,6 +40,18 @@ func play_turn() -> void:
 	turn += 1
 
 # --- Library ---
+
+# Opened as a universe (`Universe.start`), the table takes its dice and no turn
+# is played, before `started`. Every throw of its dice takes the universe's draw.
+func _opened() -> void:
+	turn = 0
+	if dice != null:
+		remove(dice)
+	var named: String = String(attribute("dice", ""))
+	dice = God.things.create(Thing.name_of(named)) as Dice if named != "" else null
+	if dice == null:
+		dice = Dice.new()
+	add(dice)
 
 # Each Thing on the table, the table first, then what is inside it, at any
 # depth, in the order it came; a mechanic is no Thing on the table.

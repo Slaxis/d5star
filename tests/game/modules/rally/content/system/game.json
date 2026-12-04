@@ -2,5 +2,6 @@
   "id": "rally",
   "name": "Rally",
   "version": "0.1.0",
-  "flow": "rally_flow"
+  "flow": "rally_flow",
+  "universe": "quadra"
 }

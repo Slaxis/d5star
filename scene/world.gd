@@ -1,13 +1,21 @@
-# World — gameplay scene rooted in 2D world coordinates. Hosts the
-# board, the camera, the player's interaction with the simulation.
-# Transitions out of the Flow via `go("transition_name")`.
+# World — a gameplay scene, a scene of a Universe (D11b, "o Universe é o
+# agregado e o World é uma cena daquele Universe"). It is a Node, not a Node2D:
+# what it shows is a child of its own, a Node2D for a board or a Node3D for a
+# map ("E se eu quiser um mapa 3d?"). It reads the universe of the game,
+# `universe`, and leaves the Flow with `go("transition_name")`.
 @abstract
 class_name World
-extends Node2D
+extends Node
 
 signal transition_requested(transition_name: String)
 
 var scene_flow: SceneFlow = SceneFlow.new()
+
+## The universe of the game, the one the module names (`The.universe`); null
+## when it names none.
+var universe: Universe:
+	get:
+		return The.universe
 
 func go(transition_name: String) -> void:
 	transition_requested.emit(transition_name)

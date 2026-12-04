@@ -1,10 +1,15 @@
 # Game entrypoint: activate the module the command line names, or the first one,
-# stop if any of its Things has no Def to hold it, load rules, hand the active
-# Flow to a Flow runtime that survives scene swaps.
-extends Node2D
+# stop if any of its Things has no Def to hold it, load rules, make and start the
+# universe the rules name (D11b), hand the active Flow to a Flow runtime that
+# survives scene swaps. It is a Node: what a game shows is its scenes' (D11b,
+# "Pq game.gd é Node2D?").
+extends Node
 class_name Game
 
 const MODULE_ARG: String = "module="
+## The seed of the universe on the command line, `-- seed=7`; the clock when
+## it says none.
+const SEED_ARG: String = "seed="
 
 var _flow: Flow = null
 
@@ -15,6 +20,34 @@ static func pick_module(modules: Array[ModuleInfo], args: PackedStringArray) -> 
 		if arg.begins_with(MODULE_ARG):
 			return arg.substr(MODULE_ARG.length()).strip_edges().to_lower()
 	return modules[0].id if not modules.is_empty() else ""
+
+# The seed the command line names, or the clock.
+static func pick_seed(args: PackedStringArray) -> int:
+	for arg: String in args:
+		if arg.begins_with(SEED_ARG) and arg.substr(SEED_ARG.length()).strip_edges().is_valid_int():
+			return int(arg.substr(SEED_ARG.length()).strip_edges())
+	return int(Time.get_unix_time_from_system())
+
+# What is wrong with the universe a game names, `id`: "" when it is a Thing
+# heir of `universe`, or when the game names none.
+static func universe_error(id: String) -> String:
+	if id == "":
+		return ""
+	var chain: Array[StringName] = God.things.lineage(id)
+	var root: String = String(chain.back()) if not chain.is_empty() else ""
+	if not Drive.is_native(root):
+		return "The universe '%s' is no Thing of the module." % id
+	if not Validator.extends_script(Drive.script_by_id(root), Universe):
+		return "The universe '%s' is no heir of 'universe': its chain ends in '%s'." % [id, root]
+	return ""
+
+# Makes the universe `id` and starts it with `match_seed`: it sends `started`,
+# the boot of the module. Null when it is no universe.
+static func open_universe(id: String, match_seed: int) -> Universe:
+	var made: Universe = God.things.create(id) as Universe
+	if made != null:
+		made.start(match_seed)
+	return made
 
 func _ready() -> void:
 	var modules: Array[ModuleInfo] = Drive.list_modules()
@@ -37,6 +70,16 @@ Modules: " + ", ".join(ids))
 	if not the_rules.is_valid():
 		_boot_error("Invalid rules — check content/system/game.json in module '" + module_id + "'.")
 		return
+	var named: String = the_rules.get_universe()
+	var wrong: String = universe_error(named)
+	if wrong != "":
+		_boot_error(wrong)
+		return
+	if named != "":
+		The.universe = open_universe(named, pick_seed(OS.get_cmdline_user_args()))
+		if The.universe == null:
+			_boot_error("The universe '%s' could not be made." % named)
+			return
 	# The flows of screens are Things of the Def `flow`, which D5Star infers.
 	var flow_id: String = the_rules.get_flow()
 	var flows: KindDef = Drive.def("flow") as KindDef
