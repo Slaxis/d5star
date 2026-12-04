@@ -56,9 +56,9 @@
   ],
   "above": {
     "globals/drive/drive.gd": [
+      "Species",
       "ThingHub",
-      "ThingOperator",
-      "ThingVariant"
+      "ThingOperator"
     ],
     "globals/drive/validator/validator.gd": [
       "Thing",
@@ -87,11 +87,11 @@
       "ThingType"
     ],
     "globals/drive/validator/validators/inside.gd": [
+      "Species",
       "Thing",
       "ThingHub",
       "ThingOperator",
-      "ThingType",
-      "ThingVariant"
+      "ThingType"
     ],
     "globals/drive/validator/validators/refs.gd": [
       "ThingHub"
@@ -100,12 +100,17 @@
       "Thing",
       "ThingHub"
     ],
+    "globals/drive/validator/validators/species.gd": [
+      "Species",
+      "ThingHub",
+      "ThingType"
+    ],
     "globals/god/hub/save.gd": [
       "I18n"
     ],
     "resources/manager/def.gd": [
-      "Thing",
-      "ThingVariant"
+      "Species",
+      "Thing"
     ],
     "resources/manager/validator.gd": [
       "ThingHub"

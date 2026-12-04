@@ -23,7 +23,7 @@ func _put_inside(owner: Thing, type: ThingType, catalog: ThingCatalog) -> void:
 			continue
 		var thing: Thing = made as Thing
 		for fields: Variant in type.parameters.get(Thing.name_of(id), []):
-			thing.data = ThingVariant.merge(thing.data, fields) as Dictionary
+			thing.data = Species.merge_fields(thing.data, fields as Dictionary) if fields is Dictionary else thing.data
 		owner.add(thing)
 
 func assemble(instance: RefCounted, type: ThingType, catalog: ThingCatalog) -> RefCounted:

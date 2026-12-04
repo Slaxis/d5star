@@ -134,7 +134,7 @@ func loaders_root() -> String:
 func validators_root() -> String:
 	return engine_root + "/" + validators_subpath
 
-# The operations of the merge, one script each: ThingVariant's "+" and others.
+# The operations of the merge, one script each: Species's "+" and others.
 func operators_root() -> String:
 	return engine_root + "/" + operators_subpath
 

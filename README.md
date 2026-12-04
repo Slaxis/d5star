@@ -186,9 +186,9 @@ id a escrever. O def é a raiz: uma nativa, ou um Def do jogo, que não dá dado
 nenhum às coisas dele (`flow.rally_flow`). O nome, o último pedaço, é único,
 como um `class_name`, e uma coisa se acha pelo nome ou pelo id inteiro; um id
 sem ponto é um nome, e numa camada de mod muda só o que escreve. As nativas
-da lib são oito, em `"natives"` no `engine.json`: `thing`, `mechanic`,
-`event`, `effect`, `dice`, `universe`, `table` e `tag`; um jogo acrescenta as
-suas no `res://d5star.json`.
+da lib são nove, em `"natives"` no `engine.json`: `thing`, `mechanic`,
+`event`, `effect`, `dice`, `universe`, `table`, `tag` e `species`; um jogo
+acrescenta as suas no `res://d5star.json`.
 
 **Uma mecânica** (J189) é o JSON dela e, quando faz alguma coisa, o
 `<id>.gd` dela, que estende `Mechanic` e reescreve só os ganchos:
@@ -280,6 +280,39 @@ fica como estava. Uma linha só com o nome muda a coisa daquele id,
 `{ "id": "cria", "inside": ["birth"] }`, muda um campo da que está dentro,
 `{ "id": "cria", "inside": { "birth": { "max": "+1" } } }`, ou a tira,
 `{ "id": "cria", "inside": { "-": ["birth"] } }`.
+
+**A espécie** (D12a, "Specie é o nosso Variant, é um campo que iterage com
+outras instancias da 'especie' dele [...] e pode escrever comportamentos
+especiais na combinação"). Todo campo de uma coisa é de uma `Species`. A coisa
+declara as dos seus campos em `"species"`, e os herdeiros herdam a declaração
+e põem a deles por cima:
+
+```json
+{ "id": "thing.bola", "speed": 2, "species": { "speed": "rapidez", "x": "int" } }
+{ "id": "species.rapidez", "type": "int", "min": 0, "max": 12 }
+```
+
+- Uma espécie é uma coisa do conteúdo, herdeira da nativa `species`: um
+  arquivo de JSON é uma espécie nova. A declaração também pode nomear uma
+  palavra, uma espécie só com o tipo: `any`, `int`, `float`, `text`, `bool`,
+  `list`, `map` ou `thing`. O campo que ninguém declara é da espécie nativa,
+  que mescla como sempre.
+- A espécie combina dois valores dela, `combine(base, escrito)`: o do herdeiro
+  sobre o do ancestral (e os campos que uma coisa dá a outra no `inside`), e o
+  de um efeito sobre o cru. E assenta o que o campo lê, `settle(valor)`: o
+  número do JSON vira `int` num `int`, e fica entre `min` e `max`. Um script
+  ao lado do JSON reescreve os dois, os ganchos da espécie. Com um `combine`
+  próprio, um efeito passa por ele, uma operação depois da outra, no lugar da
+  soma e do produto. As camadas de um mod (Mesclar) usam a mescla nativa.
+- Existe um objeto por espécie, guardado até a troca de módulo; os valores
+  continuam em `data`, e `attr()` devolve o valor já assentado.
+  `coisa.species_of("speed")` diz a espécie de um campo; `Species.keep(nome,
+  espécie)` entrega uma espécie de um mod ou de um teste.
+- O `SpeciesValidator` avisa no boot de um campo declarado de uma espécie
+  que não existe, de um valor de outro tipo (`"peso": "dez"` num `int`), e de
+  uma espécie de um tipo que não é nenhuma das palavras.
+- A mescla, que era do `ThingVariant`, é da `Species`: `Species.merge(base,
+  extra)`, e as operações se registram com `Species.register_operator`.
 
 **Dentro, por id (J204).** Uma coisa põe dentro dela cada coisa uma vez, pelo
 nome: um herdeiro ou um patch que a nomeia de novo não põe outra, e `birth` e
@@ -406,7 +439,7 @@ campos de um jogo guardam ids, então o jogo diz, como dado, numa coisa do tipo
 ## ⚠️ Nomes reservados
 
 GDScript **não tem namespace**. Todo `class_name` da lib ocupa o registro
-global do projeto inteiro. Um jogo que declarar qualquer um destes 70 nomes
+global do projeto inteiro. Um jogo que declarar qualquer um destes 71 nomes
 colide com a engine:
 
 ```
@@ -423,11 +456,11 @@ Parser                  ParserManager      PathManager        Record
 Refs                    RefsValidator      ResourceManager    RuleHub
 RulesParser             SaveHub            SceneFlow          SceneLoader
 ScriptBindingValidator  ScriptLoader       SeedRng            ShaderLoader
-SoundLoader             SubtractOperator   Table              Tag
-TextureLoader           Thing              ThingAssembler     ThingCatalog
-ThingHub                ThingOperator      ThingType          ThingVariant
-Universe                Validator          ValidatorManager   View
-ViewHost                World
+SoundLoader             Species            SpeciesValidator   SubtractOperator
+Table                   Tag                TextureLoader      Thing
+ThingAssembler          ThingCatalog       ThingHub           ThingOperator
+ThingType               Universe           Validator          ValidatorManager
+View                    ViewHost           World
 ```
 
 Três nomes já foram cedidos aos jogos de propósito, porque eram genéricos

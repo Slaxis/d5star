@@ -226,7 +226,7 @@ func thing(thing_id: String) -> Dictionary:
 		return {}
 	var out: Dictionary = written[0]
 	for i: int in range(1, written.size()):
-		out = ThingVariant.merge(out, written[i]) as Dictionary
+		out = Species.merge(out, written[i]) as Dictionary
 	return out
 
 # The layers of that Thing, each as it was written, the lowest priority first
@@ -615,10 +615,10 @@ func _data_of(thing_of: Dictionary, index: Dictionary, chain: Array) -> Variant:
 		else:
 			var inherited: Variant = _data_of(base, index, chain + [own_name])
 			if inherited != null:
-				data = ThingVariant.merge(inherited, _own(layers_of[0]))
+				data = Species.merge(inherited, _own(layers_of[0]))
 	if data != null:
 		for i: int in range(1, layers_of.size()):
-			data = ThingVariant.merge(data, _own(layers_of[i]))
+			data = Species.merge(data, _own(layers_of[i]))
 	thing_of["data"] = data
 	return data
 

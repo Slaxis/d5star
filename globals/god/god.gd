@@ -27,6 +27,11 @@ func _ready() -> void:
 	rules = RuleHub.new()
 	media = MediaHub.new()
 	saves = SaveHub.new()
+	# A species is a Thing of the content: God's hub makes it when a declaration
+	# names it, so the Thing never calls up for it (D12a); a module change
+	# forgets the ones made.
+	Species.maker = things.create
+	Drive.active_module_changed.connect(func(_module_id: String) -> void: Species.forget())
 	for hub: D5Hub in hubs():
 		Drive.active_module_changed.connect(hub.on_module_changed)
 	saves.apply_settings(saves.load_settings())

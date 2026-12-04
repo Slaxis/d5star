@@ -1,0 +1,106 @@
+# Tests for the Species (D12a, sw1:R1, "Specie é o nosso Variant, é um campo que iterage com outras instancias da
+# 'especie' dele [...] e pode escrever comportamentos especiais na combinação"): every field of a Thing is of a
+# species; a Thing declares the species of its fields in `species`, and its heirs inherit it; a species combines two
+# values of it, a heir's over its ancestor's and an effect's over the raw one, and settles what a field reads. A
+# species is a Thing of the content, one file of JSON, or a word of `Species.TYPES`.
+#
+# They run on the rally's Things, which declare their fields: the ball's speed is a `rapidez`, an int from 0 to 12.
+extends RefCounted
+
+const TestHelper := preload("res://addons/d5star/tests/helper.gd")
+
+func tests() -> Array:
+	return [
+		"test_a_declared_field_settles_by_its_species",
+		"test_an_heir_inherits_the_declaration",
+		"test_an_effect_over_a_field_goes_through_its_species",
+		"test_a_species_combines_a_heirs_value_its_own_way",
+		"test_a_new_species_is_one_file",
+		"test_a_field_of_no_species_or_of_another_type_is_a_warning",
+	]
+
+# What a declared field reads is settled by its species: a JSON number is an int for an `int`, and the rapidez
+# stays between its min and its max.
+func test_a_declared_field_settles_by_its_species(h: TestHelper) -> void:
+	var ball: Thing = God.things.create("bola") as Thing
+	h.assert_eq(typeof(ball.data["x"]), TYPE_FLOAT, "the JSON gives a float")
+	h.assert_eq(typeof(ball.attr("x")), TYPE_INT, "and the field of an int reads an int")
+	h.assert_eq(ball.species_of("speed").thing_id, "rapidez", "the speed is a rapidez")
+	ball.data["speed"] = 20
+	h.assert_eq(ball.attr("speed"), 12, "above its max, it reads the max")
+	ball.data["speed"] = -1
+	h.assert_eq(ball.attr("speed"), 0, "below its min, the min")
+	h.assert_true(ball.species_of("cor") == null, "a field it does not declare is of the native species")
+
+# A heir inherits the declarations of its chain, and adds its own over them.
+func test_an_heir_inherits_the_declaration(h: TestHelper) -> void:
+	var left: Thing = God.things.create("esquerda") as Thing
+	h.assert_eq(left.species_of("skill").thing_id, "int", "the left racket's skill is an int, as the racket declares")
+	h.assert_eq(left.species_of("side").thing_id, "text", "and its side a text")
+	var heir: Dictionary = Species.merge_fields({ "species": { "a": "int" }, "a": 1.0 }, { "species": { "b": "text" } })
+	h.assert_eq(heir["species"], { "a": "int", "b": "text" }, "a heir's declarations go over its ancestor's")
+
+# An effect over a field goes through its species: the rush can not take the ball past the max; and a species that
+# combines its own way takes each change through its `combine`.
+func test_an_effect_over_a_field_goes_through_its_species(h: TestHelper) -> void:
+	var ball: Thing = God.things.create("bola") as Thing
+	var rush := Effect.new()
+	rush.data = { "mods": { "speed": "+20" } }
+	ball.add(rush)
+	h.assert_eq(ball.attr("speed"), 12, "2 and 20 more, settled by the rapidez, is 12")
+	Species.keep("rapidez", _stubborn())
+	h.assert_eq(ball.attr("speed"), 2, "a rapidez that keeps what it had takes no change of an effect")
+	Species.forget()
+	h.assert_eq(ball.attr("speed"), 12, "and the rapidez of the content is back")
+
+# A species decides how a heir's value meets its ancestor's: the greater stays, for one that keeps the greater.
+func test_a_species_combines_a_heirs_value_its_own_way(h: TestHelper) -> void:
+	h.assert_eq(Species.merge_fields({ "a": 5.0, "species": { "a": "int" } }, { "a": "+1" })["a"], 6.0,
+		"the native combination works the operator on the inherited value")
+	Species.keep("maior", _greater())
+	h.assert_eq(Species.merge_fields({ "a": 5.0, "species": { "a": "maior" } }, { "a": 3.0 })["a"], 5.0,
+		"a species that keeps the greater keeps 5 over a heir's 3")
+	h.assert_eq(Species.merge_fields({ "a": 5.0, "species": { "a": "maior" } }, { "a": 8.0 })["a"], 8.0,
+		"and takes the heir's 8")
+	Species.forget()
+
+# A new species is one Thing of JSON: its type, its min and its max.
+func test_a_new_species_is_one_file(h: TestHelper) -> void:
+	God.things.register_type({ "id": "species.percent", "type": "float", "min": 0, "max": 100 })
+	var percent: Species = Species.find("percent")
+	h.assert_true(percent != null, "a Thing heir of species is a species")
+	h.assert_eq(percent.settle(150), 100.0, "150 percent reads 100")
+	h.assert_eq(typeof(percent.settle(5)), TYPE_FLOAT, "and an int reads a float")
+	h.assert_true(percent.fits(50.0) and not percent.fits("cinquenta"), "a number fits it, a text does not")
+
+# The boot warns of a field declared of a name that is no species, of a value of another type, and of a species of
+# no type it knows.
+func test_a_field_of_no_species_or_of_another_type_is_a_warning(h: TestHelper) -> void:
+	var validator := SpeciesValidator.new()
+	h.assert_eq(validator.validate(God.things), [] as Array[String], "the rally declares every field right")
+	var box: Dictionary = { "species": { "peso": "int", "cor": "nenhuma", "lado": "text" }, "peso": "dez", "lado": "esquerda" }
+	h.assert_eq(validator.issues_of("thing.caixa", box, God.things), [
+		"Thing 'thing.caixa': the field 'peso' is \"dez\", which is no int",
+		"Thing 'thing.caixa': the field 'cor' is of 'nenhuma', which is no species",
+	] as Array[String], "a text for an int, and a species no Thing is, are said; the side is right")
+	God.things.register_type({ "id": "species.enorme", "type": "huge" })
+	h.assert_eq(validator.issues_of("species.enorme", { "type": "huge" }, God.things), [
+		"Species 'species.enorme': its type 'huge' is none of any, int, float, text, bool, list, map, thing",
+	] as Array[String], "a species of a type no word names is said")
+
+# A rapidez that keeps what it had: an effect changes nothing.
+func _stubborn() -> Species:
+	return _species("func combine(base: Variant, _written: Variant) -> Variant:\n\treturn base\n", "rapidez")
+
+# A species that keeps the greater of two numbers.
+func _greater() -> Species:
+	return _species("func combine(base: Variant, written: Variant) -> Variant:\n\treturn maxf(float(base), float(written))\n", "maior")
+
+func _species(body: String, name: String) -> Species:
+	var script := GDScript.new()
+	script.source_code = "extends Species\n\n" + body
+	script.reload()
+	var made: Species = script.new()
+	made.thing_id = name
+	made.data = { "type": "float" }
+	return made
