@@ -215,6 +215,43 @@ func scripts_of(key: String) -> Array[Script]:
 			out.append(script)
 	return out
 
+# --- The player's files (D14e) ---
+#
+# The disk is the Drive's: what keeps the player's files, God's saves among
+# them, reads and writes them here, as JSON, and never opens a file itself.
+
+# The JSON of a file: a dictionary, a list, or any value; null when there is no
+# such file or it does not parse.
+func read_json(path: String) -> Variant:
+	if not FileAccess.file_exists(path):
+		return null
+	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return null
+	var text: String = file.get_as_text()
+	file.close()
+	var json := JSON.new()
+	return json.data if json.parse(text) == OK else null
+
+# Writes `data` as JSON, indented, in place of the file; false when the file
+# cannot be written.
+func write_json(path: String, data: Variant) -> bool:
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(JSON.stringify(data, "  "))
+	file.close()
+	return true
+
+func has_file(path: String) -> bool:
+	return FileAccess.file_exists(path)
+
+# Removes the file; false when there was none, or it stays.
+func remove_file(path: String) -> bool:
+	if not FileAccess.file_exists(path):
+		return false
+	return DirAccess.remove_absolute(ProjectSettings.globalize_path(path)) == OK
+
 # --- Asset API ---
 
 func list(asset_path: String) -> Array[Asset]:

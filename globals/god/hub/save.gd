@@ -1,6 +1,8 @@
 # SaveHub — what the player keeps between runs, in files of their own:
 # the saved match, one slot; the hall of fame, across matches; and the
 # settings, across installs. One of the Hubs that compose God; see god.gd.
+# The files are the Drive's to read and write (D14e): the saves never open
+# one themselves.
 #
 # It knows nothing above God, so it never calls The nor I18n. Whatever has
 # something to save hears `save_requested` and hands its part in with
@@ -47,12 +49,9 @@ func save_game() -> bool:
 		"module_id": Drive.active_module(),
 		"extras": _pending_extras.duplicate(true),
 	}
-	var file: FileAccess = FileAccess.open(save_path(), FileAccess.WRITE)
-	if file == null:
-		Log.log(self, "error", "God.saves: failed to open save file for write")
+	if not Drive.write_json(save_path(), payload):
+		Log.log(self, "error", "God.saves: failed to write the save file")
 		return false
-	file.store_string(JSON.stringify(payload, "  "))
-	file.close()
 	Log.log(self, "info", "God.saves: game saved (" + save_path() + ")")
 	return true
 
@@ -62,15 +61,9 @@ func add_extras(key: String, data: Variant) -> void:
 func load_game() -> Dictionary:
 	if not has_save():
 		return {}
-	var file: FileAccess = FileAccess.open(save_path(), FileAccess.READ)
-	if file == null:
-		Log.log(self, "error", "God.saves: failed to open save file for read")
-		return {}
-	var text: String = file.get_as_text()
-	file.close()
-	var parsed: Variant = JSON.parse_string(text)
+	var parsed: Variant = Drive.read_json(save_path())
 	if not parsed is Dictionary:
-		Log.log(self, "error", "God.saves: invalid save file format")
+		Log.log(self, "error", "God.saves: the save file does not read as a save")
 		return {}
 	return parsed as Dictionary
 
@@ -86,34 +79,20 @@ func apply_save(payload: Dictionary) -> void:
 	load_completed.emit(extras as Dictionary if extras is Dictionary else {})
 
 func has_save() -> bool:
-	return FileAccess.file_exists(save_path())
+	return Drive.has_file(save_path())
 
 func delete_save() -> void:
-	if has_save():
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path()))
+	if Drive.remove_file(save_path()):
 		Log.log(self, "info", "God.saves: save deleted")
 
 # --- Hall of Fame (persists across playthroughs) ---
 
 func load_hall_of_fame() -> Array:
-	if not FileAccess.file_exists(hall_path()):
-		return []
-	var file: FileAccess = FileAccess.open(hall_path(), FileAccess.READ)
-	if file == null:
-		return []
-	var text: String = file.get_as_text()
-	file.close()
-	var parsed: Variant = JSON.parse_string(text)
-	if parsed is Array:
-		return parsed as Array
-	return []
+	var parsed: Variant = Drive.read_json(hall_path())
+	return parsed as Array if parsed is Array else []
 
 func save_hall_of_fame(entries: Array) -> void:
-	var file: FileAccess = FileAccess.open(hall_path(), FileAccess.WRITE)
-	if file == null:
-		return
-	file.store_string(JSON.stringify(entries, "  "))
-	file.close()
+	Drive.write_json(hall_path(), entries)
 
 func add_hall_entry(entry: Dictionary) -> void:
 	var entries: Array = load_hall_of_fame()
@@ -132,14 +111,7 @@ func default_settings() -> Dictionary:
 
 func load_settings() -> Dictionary:
 	var defaults: Dictionary = default_settings()
-	if not FileAccess.file_exists(settings_path()):
-		return defaults
-	var file: FileAccess = FileAccess.open(settings_path(), FileAccess.READ)
-	if file == null:
-		return defaults
-	var text: String = file.get_as_text()
-	file.close()
-	var parsed: Variant = JSON.parse_string(text)
+	var parsed: Variant = Drive.read_json(settings_path())
 	if not parsed is Dictionary:
 		return defaults
 	var data: Dictionary = parsed as Dictionary
@@ -149,12 +121,8 @@ func load_settings() -> Dictionary:
 	return data
 
 func save_settings(data: Dictionary) -> void:
-	var file: FileAccess = FileAccess.open(settings_path(), FileAccess.WRITE)
-	if file == null:
+	if not Drive.write_json(settings_path(), data):
 		Log.log(self, "error", "God.saves: failed to write settings")
-		return
-	file.store_string(JSON.stringify(data, "  "))
-	file.close()
 
 # The settings, applied: the volume of each audio bus, and every key
 # announced, for the language, which is I18n's. A key that is not given takes
