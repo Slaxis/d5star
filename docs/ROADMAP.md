@@ -2,13 +2,21 @@
 
 O que veio antes da 0.17.0 está nas tags (`v0.1.0` a `v0.17.0`) e no histórico do git.
 
+Este roadmap é também o do workspace (`Gaming/`): a D5Star é o `home`, e a sessão aberta em `Gaming/` é a cabeça. Os
+itens `T` que um jogo executa dizem quem: a cabeça não escreve num jogo, ela deixa o recado em
+`Gaming/.claude/handoff/<jogo>.md` e confere pelo `flow.py`. A ordem é do autor (2026-12-03): "liberar o pocket festival
+primeiro e o sw1 depois"; depois o SW4RM e "um release major no framework base da lib, as things. mas eu te instruo
+pra frente".
+
 ## Releases
 
 | Release | Packs | O que o autor vê |
 |---|---|---|
 | 0.17.0 A tela feita de Things | | a View e o ViewHost (2026-11-18) |
 | 0.17.1 O clone próprio | P1, P2 | o que estava em `main` sem tag ganha versão, e a lib passa a ser mudada só no clone próprio, com plano |
-| Próxima | P3 | |
+| A reorganização | P4, P5, P6 | o pf e o sw1 montam a D5Star e as libs como submódulos, numa tag, e cada sessão escreve só no seu projeto |
+| O SW4RM | P7 | a lib de IA e enxame (antes F00LZ) existe, escrita em cima das Things da 0.18.0, e o sw1 a pede como pede as outras |
+| O major das Things | P3, P8, P10, P11, P12, P13, P14, P15, P16, P17 | a 0.18.0, pela spec do autor (`docs/SPEC-0.18.md`): o `Channel`, o `host`, o gancho único, o `Universe`, a `Specie` e as Things comuns, sem guardar nenhum jeito antigo; o pf e o sw1 se refatoram para ela |
 
 ## Packs
 
@@ -16,7 +24,21 @@ O que veio antes da 0.17.0 está nas tags (`v0.1.0` a `v0.17.0`) e no histórico
 |---|---|---|---|
 | P1 | Soltos depois da 0.17.0 | D1, D2 | 0.17.1 |
 | P2 | O nível do motor | T2 | 0.17.1 |
-| P3 | A suíte sem jogo | T3 | Próxima |
+| P3 | A rede | T3, T16, T17, T18, T19 | O major das Things |
+| P4 | O pf liberado | T4, T5 | A reorganização |
+| P5 | O sw1 liberado | T6, T7, T8, T9 | A reorganização |
+| P6 | O workspace arrumado | T10, T11, T12 | A reorganização |
+| P7 | O SW4RM | T13 | O SW4RM |
+| P8 | A spec | D3 | O major das Things |
+| P9 | Fora do workspace | T14, T15 | |
+| P10 | O Channel | D5, D6, D7, D8 | O major das Things |
+| P11 | O host | D9 | O major das Things |
+| P12 | O gancho único | D10 | O major das Things |
+| P13 | O Universe | D11 | O major das Things |
+| P14 | A Specie | D12 | O major das Things |
+| P15 | As Things comuns | D4, D13, D15 | O major das Things |
+| P16 | As camadas | D14 | O major das Things |
+| P17 | A migração | T20 | O major das Things |
 
 ## Backlog
 
@@ -25,7 +47,37 @@ O que veio antes da 0.17.0 está nas tags (`v0.1.0` a `v0.17.0`) e no histórico
 | D1 | 2026-11-19 Outcome guarda o que os dados de cada lado somaram, `rolled` e `foe_rolled` (`afd3181`) | 0.17.1 |
 | D2 | 2026-11-28 PathManager e AssetManager acham o arquivo de um jogo exportado pelo seu `.import` ou `.remap` (`d58f38e`) | 0.17.1 |
 | T2 | [D] 2026-12-03 "isolar a D5star": o clone próprio em `Gaming/d5star`, o Flow e o `CLAUDE.md` do repo | 0.17.1 |
-| T3 | [P] 2026-12-03 um projeto-hospedeiro no nível do motor (um Godot mínimo com a D5Star e as libs), para a suíte delas rodar sem um jogo | |
+| T3 | [P] 2026-12-03 o projeto-hospedeiro, que virou a D5Star Demo ([D] 2026-12-03 "chama o hospedeiro de d5star demo", "bota aqui em gaming, k3n msm", "faz o pong ai, seila, um jogo minimo", "maquina contra maquina so pra abrir como se fosse um fundo de tela"): `tools/host.py` gera em `Gaming/k3n/D5StarDemo` um projeto com a lib numa junção em `addons/d5star`, e o jogo dela mora na lib, em `tests/game/` com `.gdignore`: o `rally`, de raquete e bola, que passa por todas as nativas, e o mod `rally_turbo` (S1, aceito: a mescla e o sorteio pela família). A smoke e a partida por semente rodam sem jogo. Medido antes: na raiz da lib o `HookValidator` não reconhece a lib, então a demo fica fora dela | O major das Things |
+| T4 | [D] 2026-12-03 "liberar o pocket festival primeiro": o pf sobe `addons/d5star` para `v0.17.1` (hoje em `afd3181`). Quem: a sessão do pf, pelo `handoff/pf.md` | |
+| T5 | o pf troca a pasta `addons/w4v3s` pelo submódulo `Slaxis/w4v3s` em `v0.1.0`, e `game/modules/w4v3s` fica como cópia de `module/`, vigiada por um teste ([D] 2026-12-03, até o D4). Quem: a sessão do pf | |
+| T6 | o sw1 entra no Flow: `/flow init indie` (o `plan.json` vira `flow.json`, o `process.md` vira `flow.md`), `uses` com a D5Star, e o roadmap passa os itens do motor a pedidos. Quem: a sessão do sw1 | |
+| T7 | o sw1 sobe `addons/d5star` para `v0.17.1` (hoje em `d58f38e`, o mesmo código). Quem: a sessão do sw1 | |
+| T8 | a H3X4X e a C4RD5 no GitHub: o autor cria `Slaxis/h3x4x` e `Slaxis/c4rd5`, vazios; a cabeça envia `main`, `dev` e `v0.1.0` | |
+| T9 | o sw1 troca `engine/h3x4x` e `engine/c4rd5` pelos submódulos no mesmo caminho, provando com as mesmas sementes byte a byte. Quem: a sessão do sw1 | T8 |
+| T10 | [P] 2026-12-03 `Gaming/` como repo git pequeno e privado, só com `CLAUDE.md` e `.claude/`, para as regras e os recados terem histórico | |
+| T11 | as letras dos ids (`D`, `H`, `K`, `A`, e `S` para o SW4RM) e a versão inicial 0.1.0 da H3X4X e da C4RD5: confirmar antes do T8, porque a tag enviada não muda | |
+| T12 | apagar `Gaming/FLOW-SETUP.md`, como ele mesmo pede, quando o sw1 estiver liberado | T9 |
+| T13 | [D] 2026-12-03 o SW4RM, "o addon de IA", antes F00LZ: "as tecnicas de swarm intelligence so ficaram no brinquedo e nao foram pra lib. entao pronto, mais trabalho pra ca". `Gaming/libs/sw4rm` com o histórico do F00LZ (`engine/f00lz` do `main` do sw1), o Flow e o roadmap do J399 do sw1. Hoje o enxame vive no brinquedo (`k3n/ScrapWarriorsOne/tools/sw4rm/`) e no conteúdo do sw1 (`mechanic/*_brain`, `thing/ai/`, `mechanic/swarm/`) | |
+| T16 | o corredor de testes (o `run.gd` e o `test_helper.gd` que hoje moram no sw1) e as suítes do que não muda na 0.18.0: os módulos, os defs e a mescla de um mod, sobre o `rally` da demo (T3) | O major das Things |
+| T17 | as suítes do sorteio pela família, do Flow e das camadas: nenhuma camada chama a de cima, pela lista do autor (0.0 a 0.3) | O major das Things |
+| T18 | a medida: o tempo de N eventos na 0.17.1, numa partida do `rally` sem tela, para comparar depois do `Channel`. O mini-jogo com o resultado por semente guardado veio no T3 ([D] 2026-12-03) | O major das Things |
+| T19 | o resultado de hoje dos jogos, guardado antes da quebra ([D] 2026-12-03 "depois a gente reacopla direitinho nas pontas"): o sw1 grava as partidas de algumas sementes na 0.17.1 e o pf os MIDI dos estilos, para conferir depois da migração. Quem: as sessões do sw1 e do pf | O major das Things |
+| D5 | [D] 2026-12-03 "Channel": a classe `Channel` no lugar da `Bus`, com o catálogo por nome na própria classe (`Channel.of(nome)`, que cria o canal quando alguém o pede), ouvir por id e pelos herdeiros, com prioridade, segurar, fechar, e a telemetria, "garantir que todos os eventos passando no barramento são visiveis, tipo uma telemetria global de eventos de things": um ponto que vê todo evento de todo canal | O major das Things |
+| D6 | [D] 2026-12-03 o nome próprio de cada Thing viva, "god cria e nomeia concatenando": `scrapper#12`, dado pelo `God` ao montar, que não muda enquanto ela vive; o canal dela fecha quando ela morre | O major das Things |
+| D7 | [D] 2026-12-03 "Tem Air, tem Radio. só fica um certo?": as Things falam pelo `Channel`, o `mind` e o `channel` deixam de ser objetos da Thing, e a `Bus` e o `Air` saem; os autoloads caem para seis; a medida do T18 de novo, sem ficar mais lenta | O major das Things |
+| D8 | o tocador de som que hoje se chama `Radio` sai da lib (nenhum jogo o chama) e os autoloads caem para cinco; a w4v3s o recebe como item do roadmap dela | O major das Things |
+| D9 | sw1:R2 · sw1:R3 · sw1:R4 · [D] 2026-12-03 "host perfeito" e "big_thing, above kind, etc, tudo some e vira thing nativa": uma relação só de hospedagem, qualquer Thing dentro de qualquer Thing, as tags, e o id com a cadeia inteira (`thing.specie.stat`) como o único formato; saem `big_thing`, `above`, `kind`, `parts`, `def` e `ancestor`. A desdobrar em features antes de construir | O major das Things |
+| D10 | sw1:R5 · [D] 2026-12-03 "um _on_received(Event :e) em todas as things [...] e quem deveria obrigatoriamente sobreescrever? Mechanic": o gancho único, e os dois envios, no canal de alguém e num canal público; saem `think`, `manifest`, `_on_thought`, `_on_event`, `hears` e `watches`. A desdobrar | O major das Things |
+| D11 | sw1:R6 · [D] 2026-12-03 "o Universe é o agregado e o World é uma cena daquele Universe": a Thing `Universe` hospeda, o canal dela é o público de quem está dentro, e tem o sorteio semeado; a `Table` herda dela; o `World` (a cena) vira `Node`, para o mapa 3D ("E se eu quiser um mapa 3d?"); o `Game` vira `Node` e o módulo nomeia o universo dele. Do R6 fica de fora o arquivo em `user://` que escolhe o mod do boot. A desdobrar | O major das Things |
+| D12 | sw1:R1 · [D] 2026-12-03 "Specie é o nosso Variant, é um campo que iterage com outras instancias da 'especie' dele [...] e pode escrever comportamentos especiais na combinação": o campo tipado, a declaração no JSON, a combinação por espécie (os operadores de hoje), os efeitos por cima, as marcas de um evento declaradas ("evento é basicamente uma thing de campos"), e a referência a uma Thing que não existe para o boot. A desdobrar | O major das Things |
+| D13 | [D] 2026-12-03 "Common Shared Things [...] Ex Stat (um Variable) Box (Um variable com min, max, atual e função pra encher e esvaziar)": `Stat`, `Box`, `Dice` ("talvez seja thing comum msm"), `Table` e `Effect` como conteúdo da própria lib, num módulo dela. A desdobrar | O major das Things |
+| D14 | [D] 2026-12-03 "tudo que vc achar necessario pra deixar consistente nossa arquitetura": a Thing para de chamar o `God`, o disco passa só pelo `Drive` (a escrita do `SaveHub`), e o resto de Node sai do `The.snapshot()`. A desdobrar | O major das Things |
+| T20 | a migração: o conversor que reescreve os JSON no formato novo, o guia de cada jogo e de cada lib, os recados nos `handoff`, a h3x4x, a c4rd5 e a w4v3s numa versão em cima da 0.18.0, o README com os nomes reservados, e a tag. O pf religa primeiro, o autor testa nele, e depois o sw1. A desdobrar | O major das Things |
+| D3 | [D] 2026-12-03 "um release major no framework base da lib, as things. mas eu te instruo pra frente": o escopo vem do autor, e se desdobra com `/roadmap unfold`. A spec chegou em 2026-12-03 e está, com a análise e as decisões em aberto, em `docs/SPEC-0.18.md` | O major das Things |
+| D4 | w4v3s:R1 · [P] 2026-12-03 achar o módulo que uma lib traz: hoje o `ModuleManager` só olha `res://game/modules` e `user://modules`, então o `module/` daqui tem que ser copiado para dentro do jogo. Adotado para o major das Things, porque mexe no `ModuleManager` ([D] 2026-12-03); é também o que deixa a própria lib trazer as Things comuns (D13) | O major das Things |
+| D15 | [P] 2026-12-03 (S2 do T3, aceito) a cena de um módulo pedido vale para quem o pede: hoje o `PathManager.scene_path` só olha o módulo ativo e o `scene/` do jogo, então um mod que pede o jogo (`requires`) e só muda números perde as telas dele. Junto com o D4, que também ensina o `ModuleManager` a achar o que outro módulo traz | O major das Things |
+| T14 | o FlagFootballManager (parado, na D5Star 0.4.x) e a SugarLoaf entram no workspace; conferir se `sugar-loaf/engine/` é uma cópia antiga da D5Star | |
+| T15 | os jogos da LXZ entram no workspace quando o autor disser quais | |
 
 ## Pedidos
 

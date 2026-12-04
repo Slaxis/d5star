@@ -1,0 +1,273 @@
+# D5Star 0.18.0 · a spec do autor, a análise e o plano
+
+*2026-12-03. A seção 1 é do autor, palavra por palavra. As seções 2 a 6 são a leitura da cabeça do workspace
+sobre o código da 0.17.1 (`57d0103`) e sobre os dois jogos; nada delas foi construído. [P] marca proposta.*
+
+## 1. A spec [D]
+
+> Eu cheguei a seguinte visão de arquitetura. Primeiro nossas camadas:
+>
+>     (-2) Sistema Operacional
+>     (-1) Godot Engine 4.*
+>     ( 0) D5Star Core
+>         (0.0) Drive | Log
+>         (0.1) Radio <- Thing
+>         (0.2) God
+>         (0.3) The | i18n
+>     ( 1) D5Star Framework
+>         (1.*) ABC Things: Thing, Specie, Mechanic, Event
+>         (1.inf) Common Shared Things: World (Table), etc.
+>     ( 2) D5 Star Addons - Niche Things
+>         (2.*) H3x4x, Sw4rm, etc.
+>     ( 3) D5 Star Games + Modules
+>         (3.*) Pocket Festival, Scrap Tribes, Sugar Loaf, etc.
+>
+> o nosso recursos mais low level são o Drive e seus serviços e o log. isolam o sistema operacional log global. Ai
+> aqui eu tenho uma dúvida de como ta a implementação e da melhor pratica. Radio é o sistema de criar canais de
+> comunicação universal. Thing é quem vai comunicar. Então vou deixar elas no mesmo nível mas entendo que Thing
+> depende de Radio pra comunicar.
+>
+> ai nessa parte eu já começo a divergir da implementação de 0.17. as things hoje tem a comunicação local com suas
+> things e a comunicação global. mas ai elas tem um comunicador dentro delas. isso é completamente desnecessário. o
+> canal "privado" pode ser um canal no radio cujo nome é thing.something. é o próprio nome da thing o canal privado
+> da thing, então falar com o ancestor é falar pelo canal dele. então o ancestor manda msg pro seu canal e suas
+> subthings monitoram o canal dele. o framework cria o canal dinamicamente quando monta os caras (God). Então isso
+> ai já vai reduzir um peso das things e todo mundo vai ter um canal no radio. E isso muda um segundo fato
+> importante.
+>
+> ninguém acopla direto, ninguém conhece ninguém. todo comportamento é um envio de evento no radio e uma resposta a
+> evento no radio. radio publico ou radio privado. como as things conhecem seu ancestor, elas conseguem se acoplar
+> nesse radio ao entrarem no jogo e ler / enviar ai. as things "principais" vao se comunicar com as outras things
+> pelos canais públicos, que podem ser tantos o quanto necessários pro jogo.
+>
+> ai isso me da a ideia de uma abstração. um _on_received(Event :e) em todas as things, que loga os eventos
+> recebidos por aquela thing e um outro método genérico que é oq a thing faz. e quem deveria obrigatoriamente
+> sobreescrever? Mechanic, que é a thing que faz algo.
+>
+> Ai essa linha de raciocínio me levou para. Eu to programando uma espécie de "python". os meus .py na verdade são
+> jsons, eu escreveo esse json de um jeito que eu crio "objetos de primeira classe" - things. Só que as minhas
+> things tem comportamentos prototípicos que nem objetos python, que vc pode passar por ex funções como parâmetro
+> de outras funções, então tudo é "passável".
+>
+> Então a Thing garante essa universalidade de comportamentos pro nosso bloco básico. Dai do bloco básico eu vejo
+> emergir 3 espécies principais.
+> (1) "Specie" (que é um nome temporário ate a gente bater o martelo) que é o ThingVariant. O ThingVariant é nosso
+> Variant que é nosso "atributo genérico". pode ser um thing.specie.stat, que é um objeto representando AGI=10 de
+> um boneco num jogo. e stat pode ter operadores definidos pra decidir comportamentos. Será que é necessário ter um
+> atributo de thing que não seja um Specie? eu acho melhor que todos sejam Specie (nosso Variant). Entao esse cara é
+> o "atributo" das nossas classes "thing". é quando a thing tem q ter memoria de estado de um campo (outro nome que
+> eu pensei foi "Field", mas achei thing.Field muito sem graça. Variable, Specie, Symbol, Field foram nomes que eu
+> cogitei.
+> dai como tudo é comunicação em radio, o Event é nosso pack de data. imagino que um Event seja composto de algumas
+> Species, já que são os campos q serão transitados.
+> e Mechanic é o análogo a Função do python. E ai temos todos os elementos de construção de classe - atributos
+> (Species) Classes (Things ou Events) funções (Mechanics). e ai esses caras formam o lego pra construir tudo.
+> Acima dessa camada eu chamei de Common Shared Things, que são things escritas usando as base things que serviriam
+> para vários jogos. Ex Stat (um Variable) Box (Um variable com min, max, atual e função pra encher e esvaziar).
+> Enfim, things que constroem outras things comuns pra todos os games.
+> Acima dessa camada os add-ons seriam things especializadas pra tipos de game. Não seriam universais como do
+> framework mas poderiam produzir múltiplos games.
+> E ai na ultima camada os jogos modularizáveis e completamente moddaveis com os usuários podendo criar things e etc
+> na pasta pessoal deles e o conteúdo ser acrescentado de maneira natural ao game - cada jogo construído com D5Star
+> é um sandbox pro player que pagou pelo jogo.
+
+## 2. O que existe hoje, ao lado da spec
+
+### 2.1 As camadas
+
+| Spec | Hoje (0.17.1) | Diferença |
+|---|---|---|
+| 0.0 Drive, Log | `Log` não chama ninguém. `Drive` chama só o `Log` (4 vezes). | Já é assim. **A dúvida do autor:** o `Drive` não é o único que toca o sistema: o `SaveHub` (do `God`) abre arquivo direto em 11 pontos (save, hall, settings), o `Radio` de hoje faz `load()` de som, e o `game.gd` lê a linha de comando. A prática é o `Log` embaixo de tudo, sem depender de nada, e o disco só pelo `Drive`: falta levar a escrita em `user://` para um serviço do `Drive`. |
+| 0.1 Radio ← Thing | **`Radio` hoje é o tocador de música e efeitos** (`globals/radio.gd`, 118 linhas). Nenhum dos dois jogos o chama. O sistema de canais são três peças: a classe `Bus`, o autoload `Air` (o canal do mundo) e o `mind` de cada Thing. | O nome `Radio` está ocupado por outra coisa, que ninguém usa. E a Thing hoje depende **de cima**: `thing.gd` chama `God.things` (linhagem, bloqueio) e `I18n`; `event.gd` chama `God`, `I18n` e `Air`; `effect.gd` e `table.gd` chamam `God.things.create`. |
+| 0.2 God | `God` monta as Things: `ThingHub` → `ThingCatalog` → `ThingAssembler`. | Já é quem monta; passa a criar o canal. |
+| 0.3 The, i18n | `The` chama `God`. `I18n` não chama ninguém. | Já é assim. O `The.snapshot()` ainda lê nós do grupo `things`, de quando uma Thing era um Node: é resto. |
+| 1.* Thing, Specie, Mechanic, Event | Nativas: `thing`, `mechanic`, `event`, `effect`, `dice`, `table`, `view`. | **A Specie não existe.** O nome `ThingVariant` existe e é outra coisa: a mescla de dados com operadores (`"+1"` sobre 2 é 3). |
+| 1.inf Common Shared Things | `Table`, `Dice` e `Effect` são classes da lib, registradas por caminho no `engine.json`. `Stat` e `Box` vivem no Scrap Tribes. | A lib não tem conteúdo próprio (JSON): só scripts. Para trazer Things comuns ela precisa de um módulo dela, o que é o pedido `w4v3s:R1` (D4). |
+| fora da lista | `scene/` (Flow, View, Menu, Overlay, World, ViewHost), `media/` (Chroma, Palette), `resources/` (Def, KindDef, Codex, Record), `D5`. | A spec não diz em que camada ficam. |
+
+### 2.2 A comunicação
+
+Hoje uma Thing fala por quatro caminhos, com dois verbos:
+
+| Caminho | Verbo | Quem ouve | Onde mora |
+|---|---|---|---|
+| o pensamento | `think(id, marks)` | toda mecânica da Thing, em `_on_thought`, por prioridade | o `mind`, um `Bus` dentro da Thing, criado na primeira leitura (toda Thing com mecânica tem um) |
+| o fato sobre alguém | `manifest(id, marks, about)`, 1º passo | as mecânicas do alvo que dizem `hears`, em `_on_event`; podem mudar as marcas ou segurar (`e.hold()`) | um laço direto sobre `about.mechanics`, sem canal |
+| a definição do evento | 2º passo | o `effect` e as `mechanics` da Thing `event.<id>` do conteúdo | `Event._land` |
+| o fato no espaço | 3º passo | as mecânicas que dizem `watches`, e quem assinou | `thing.channel`, um `Bus` que a `Table` dá a quem está nela; sem canal, o `Air` |
+
+Isso cabe no desenho da spec sem perder nada:
+
+- o `mind` vira **o canal privado da Thing no Radio**, pelo nome dela;
+- o `hears` vira **ouvir o canal privado do hospedeiro** (o 1º passo passa a ser um envio nesse canal);
+- o `watches` vira **ouvir um canal público pelo nome**, e deixa de ser um só por Thing;
+- a ordem (alvo → definição → espaço), a prioridade e o `hold()` ficam como estão. É o que mantém as partidas iguais.
+
+### 2.3 Os atributos
+
+Hoje o estado de uma Thing é `data`, um dicionário com o JSON mesclado. Lê-se de dois jeitos: `attribute(key)`,
+que passa os efeitos por cima, ou `data[key]` cru. Três peças separadas fazem o que a Specie faria numa só:
+
+1. **`ThingVariant` + `ThingOperator`:** os operadores na carga (`"+1"`, `"*3"`, `{"-": [...]}`), por tipo do Godot.
+2. **`Effect.Change`:** os operadores na leitura (soma, produto, valor fixo), enquanto um efeito dura.
+3. **`Stat`, `Box` e afins:** os tipos de valor com regra (mínimo, máximo, encher, esvaziar), escritos em cada jogo.
+
+E os campos de um evento (as marcas) são um dicionário sem declaração: `e.data["damage"]` com erro de digitação
+não avisa ninguém.
+
+### 2.4 Quanto os jogos usam (medido em 2026-12-03)
+
+| | Scrap Tribes | Pocket Festival | h3x4x | c4rd5 | w4v3s |
+|---|:-:|:-:|:-:|:-:|:-:|
+| scripts `.gd` do jogo | 367 | 115 | | | |
+| `extends Mechanic` (e `Card`) | 114 (+31) | 4 | 0 | 1 | 4 |
+| `manifest(` / `think(` | 302 / 28 | 0 / 0 | 0 | 1 | 3 |
+| `_on_event` / `_on_thought` | 120 / 17 | 4 / 0 | 0 | 0 | 4 |
+| `big_thing` / `.above` / `.channel` | 376 / 346 / 118 | 1 / 0 / 2 | 0 | 5 | 1 |
+| `attr(` / `data[` cru | 621 / 2673 | 0 / 361 | 0 / 17 | 5 / 0 | 1 / 9 |
+| chamada direta com cast, `(x as Classe).metodo(` | 750 | | | | |
+| `"hears"` / `"watches"` nos JSON | 23 / 61 | | | | |
+| `Radio.` (o de som) | 0 | 0 | 0 | 0 | 0 |
+
+O Pocket Festival quase não usa a Thing viva: ele lê o conteúdo pelas tabelas (`KindDef`). **Quem paga a mudança
+é o Scrap Tribes.** A lib não tem suíte: os testes do motor moram no sw1 (`test_thing`, `test_merge`,
+`test_natives`, `test_globals`, `test_modules`, `test_defs`, `test_mod`, `test_draw`).
+
+## 3. Onde a spec bate no código
+
+1. **Uma Thing viva não tem nome próprio.** `thing_id` é o nome do tipo: duzentos scrappers são todos `scrapper`.
+   "É o próprio nome da thing o canal privado" pede um nome por instância, dado pelo `God` ao montar.
+2. **"Ancestor" já é outra coisa.** Na lib, `ancestor` é a herança (`card` em `card.loot`), escrita em centenas de
+   JSON. Na spec, é a Thing que hospeda. Hoje a hospedagem tem dois nomes: `big_thing` (a mecânica → a Thing dela)
+   e `above` (a Thing → a de cima, por onde os efeitos descem: scrapper → tribo → mesa).
+3. **O ponto já é a herança.** `<pai>.<nome>`, com um ponto só, desde a 0.15. A spec escreve `thing.specie.stat`
+   (a cadeia inteira) e também `thing.something` para o canal. O nome de instância precisa de outro sinal.
+4. **A vida do canal.** Hoje a Thing é `RefCounted`: some quando ninguém a segura, e o `Bus` dela some junto. Um
+   canal guardado no Radio pelo nome não some sozinho.
+5. **"Ninguém conhece ninguém" e a leitura.** A regra de hoje: a mecânica age só na Thing dela, alcança as outras
+   por um fato, e **ler outra Thing é livre**. O sw1 tem 750 chamadas diretas com cast e 2673 leituras cruas.
+6. **Um gancho só.** `_on_thought` e `_on_event` viram `_on_received`. A mecânica precisa saber por qual canal o
+   evento veio. E há mecânicas sem gancho nenhum, só com dados ou sem nada (`founder`, `pillar`, `shrine`).
+7. **O log de todo evento recebido.** O torneio genético do sw1 roda partidas sem tela, e é o caminho quente.
+8. **"Todos os atributos são Species."** Um objeto por campo, por instância, custa memória e tempo na criação, e
+   as 2673 leituras cruas leem o dicionário.
+9. **A Thing depende de cima** (2.1): para ficar em 0.1, a linhagem tem de chegar à Thing pronta, sem ela chamar
+   o `God`.
+
+## 4. Os pedidos dos jogos que a spec já responde
+
+| Pedido | O quê | Na spec |
+|---|---|---|
+| `sw1:R2` | Things dentro de Things, "sem me preocupar se é thing ou thingpart" | o hospedeiro e o canal dele; `kind: part` e `parts` saem |
+| `sw1:R5` | Cmd, Event e Effect | o Cmd é o envio no canal privado do alvo; o Event, num canal público; o Effect já existe |
+| `sw1:R3` | as tags voltam | uma mecânica sem gancho e sem dado é uma tag |
+| `sw1:R4` | o ponto reservado para a cadeia de defs | o id com a cadeia inteira, `thing.specie.stat` |
+| `sw1:R1` | a referência a uma Thing que não existe para o boot | um campo declarado como Specie de referência se confere sozinho |
+| `w4v3s:R1` (D4) | achar o módulo que uma lib traz | é o que deixa a lib e os addons trazerem Things comuns |
+| `sw1:R6` | o boot do módulo | fora da spec; cabe à parte |
+| `sw1:R7` | o som de um lugar | vai para a w4v3s, com o tocador de som que hoje se chama `Radio` |
+| `sw1:R8` (h3x4x) | a peça do tabuleiro | depois do major, em cima dele |
+
+## 5. O plano [P]
+
+**O princípio:** cada passo sai com o jeito antigo ainda valendo, com aviso no boot, e a prova é a do sw1: as
+mesmas sementes dão a mesma partida, byte a byte, antes e depois. Foi assim que a 0.15 trocou `ThingData` por
+`Thing`. O jeito antigo sai numa versão posterior, quando os jogos tiverem migrado.
+
+| Pack | O quê | Quebra o jogo? | Tamanho |
+|---|---|:-:|:-:|
+| **A. A rede** | A suíte da lib num projeto-hospedeiro (o T3): os testes do motor que hoje moram no sw1, trazidos para cá. Mais a medida de tempo de uma partida sem tela, para o Radio não poder deixar mais lento. | não | médio |
+| **B. O Radio** | O `Radio` vira o sistema de canais por nome (a classe `Bus` continua sendo o canal; o `Air` vira um canal público dele). O tocador de som sai da lib. O `God` dá nome a cada Thing que monta e abre o canal dela quando alguém ouve. `mind` e `channel` deixam de ser objetos da Thing e passam a ser nomes no Radio. A Thing para de chamar o `God`. | não | grande |
+| **C. A Thing dentro da Thing** | Uma relação só de hospedagem no lugar de `big_thing` e `above`. Qualquer Thing entra em qualquer Thing. `kind: part` e `parts` saem. As tags. O id com a cadeia inteira. | não, com os nomes antigos como apelido | grande |
+| **D. O gancho único** | `_on_received(e)` em toda Thing, com o log, e o método que a `Mechanic` é obrigada a escrever. Os verbos de enviar: no canal de alguém, num canal público. O `HookValidator` avisa dos ganchos antigos. | não | médio |
+| **E. A Specie** | O atributo como objeto: o tipo declarado por campo, os operadores por tipo de Specie, os efeitos por cima, as marcas de um evento declaradas. `attr()` continua devolvendo o valor; o objeto vem quando alguém o pede. A referência quebrada para o boot. | não, se `data` continuar sendo o depósito | muito grande |
+| **F. As Things comuns** | O módulo da própria lib e o de um addon (D4). `Stat` e `Box` sobem do sw1 para cá. `Table`, `Dice` e `Effect` passam a ser conteúdo da lib. | não | médio |
+| **G. O fecho** | O README, a lista de nomes reservados, o guia de migração para cada jogo e cada lib. | não | pequeno |
+
+A ordem é a da tabela: B depende de A, C e D de B, E de C, F de E.
+
+**Duas versões, e não uma [P]:** a **0.18.0** fecha A a D (a comunicação, que a spec descreve inteira) e a
+**0.19.0** fecha E e F (a Specie, que ainda tem o nome e a escrita no JSON em aberto, e que toca 2673 leituras).
+Assim o sw1 ganha uma tag para migrar no meio do caminho, em vez de esperar tudo.
+
+## 6. O que o autor decide
+
+1. **O nome de cada Thing viva.** [P] `<nome>#<n>`, dado pelo `God` ao montar: `scrapper#12`. O ponto fica só
+   para a herança.
+2. **A palavra para quem hospeda.** [P] `ancestor` continua sendo a herança, como está nos JSON, e a hospedagem
+   ganha uma palavra só no lugar de `big_thing` e `above`. Qual?
+3. **Ler outra Thing continua livre?** [P] Sim: a referência viaja dentro do evento ("tudo é passável"), ler é
+   livre, mudar é só em si mesma, e todo o resto é evento. A lib avisa, não proíbe: o sw1 migra as 750 chamadas
+   diretas no ritmo dele.
+4. **O log de `_on_received`.** [P] Desligado por padrão, ligado por nível de log, para o torneio não pagar.
+5. **A Specie.** [P] Todo atributo é uma Specie no modelo, mas o objeto só nasce quando alguém o pede; `data`
+   continua guardando os valores. O nome: `Specie`, `Field`, `Variable`, `Symbol`, ou `Attribute` (o verbo
+   `attribute()` já é do autor). E o `ThingVariant` de hoje vira a base dela ou muda de nome.
+6. **Uma versão ou duas** (seção 5).
+7. **O tocador de som que hoje é o `Radio`.** [P] Vai para a w4v3s, com o `sw1:R7`. Ninguém o chama hoje.
+8. **"World (Table)".** `World` hoje é a cena de jogo (`scene/world.gd`) e `Table` é a mesa da partida. A `Table`
+   passa a se chamar `World`, ou são duas coisas?
+9. **Dentro ou fora deste major:** o `sw1:R6` (o boot do módulo) e a escrita em disco do `SaveHub` indo para o
+   `Drive`.
+
+## 7. As respostas do autor (2026-12-03)
+
+| # | Resposta [D] | O que fica |
+|---|---|---|
+| 1 | "boa [...] god cria e nomeia concatenando, por mim ok" | Decidido: o `God` dá a cada Thing viva um nome próprio, o nome do tipo mais um número (`scrapper#12`), que não muda enquanto ela vive. |
+| 2 | "me da opcoes" | Aberto: a palavra para quem hospeda. |
+| 4 | "sera que é necessario esse acoplamento ou a gente deixa p logar quando precisar? minha questao aqui era garantir que todos os eventos passando no barramento são visiveis, tipo uma telemetria global de eventos de things" | Decidido: a Thing não loga. O Radio mostra todo evento de todo canal a quem quiser ouvir (a telemetria); `_on_received(e)` fica só como o gancho único. |
+| 5 | "Specie é o nosso Variant, é um campo que iterage com outras instancias da 'especie' dele (dai a sugestao de nome) e pode escrever comportamentos especiais na combinação. a thing é o ABC compositor que garante prototipagem e acoplamento via evento global, dai especie eh um campo de dados nessa thing, evento é basicamente uma thing de campos, e mechanic seria analogo a função, e classe seria uma thing com specie e mechanic" | Decidido: o nome é `Specie`, e o que a define é a combinação com outras da mesma espécie. |
+| 6 | "nao entendi" | Aberto: uma tag ou duas. |
+| 8 | "o PF pegou 'Table' Do SW1 pra fazer o composer. Table é um nome dado especifico do SW1 pq é uma mesa de tabuleiro. Qual é o nome pra uma classe que represente o 'mundo' generico criado pra encher de things? esse mundo também é uma thing que pode ter coisas especiais (ex, ser transitado por Flows) e que é onde o player constroi o 'mundo' do game. certamente SW1 e PF fazem isso diferente, entao vai ser parte do trabalho refatora-los pra 0.18.0 que sai com essas definições" | Aberto: o nome. Decidido: existe uma Thing genérica de mundo abaixo da `Table`, e os dois jogos se refatoram para ela na 0.18.0. |
+| 9 | "tudo que vc achar necessario pra deixar consistente nossa arquitetura" | Decidido: entra o que a consistência das camadas pedir, a critério da cabeça. |
+| 3, 7 | sem resposta | Valem as propostas, até o autor dizer outra coisa: ler outra Thing é livre; o tocador de som vai para a w4v3s. |
+
+## 8. A segunda rodada de respostas (2026-12-03)
+
+| # | Resposta [D] | O que fica |
+|---|---|---|
+| 2 | "host perfeito" | Decidido: `host` é a palavra para quem hospeda, no lugar de `big_thing` e `above`. `ancestor` continua sendo a herança. |
+| 8 | "vamo de world" | Decidido: a Thing genérica de mundo se chama `World`. A classe-base das telas de jogo, que hoje tem esse nome (`scene/world.gd`), muda de nome ([P] `Stage`). A `Table` fica como herdeira do `World`, com o que é de tabuleiro. |
+| Flow | "o Flow é a maneira nativa do D5Star de conectar as cenas. [...] eu acho que ainda nao temos um 'UI' D5Star, um control node nativo nosso. Mas eu sei que a gente tem uma classe pra representar as escolhas em memoria durante o jogo que transitam de um menu para um WORLD, ja pensando agora no nome novo. então The e essa classe de armazenamento servem como estado do jogo, o Flow transita as cenas entre menus e worlds" | Decidido: o `Flow`, o `The` e o `Record` ficam como estão. O `Flow` leva de um menu a um mundo, e o `Record`, no `The.board`, carrega as escolhas. O `The.board` não vira estado de uma Thing. |
+| 6 | sem objeção à leitura da cabeça | Uma tag só, `v0.18.0`, com tudo; construída em packs dentro de `dev`. |
+
+## 9. A terceira rodada (2026-12-03)
+
+| Assunto | Resposta [D] | O que fica |
+|---|---|---|
+| A compatibilidade | "big_thing, above kind, etc, tudo some e vira thing nativa. nao tem problema se pf e sw1 tiverm que 'refatorar tudo' pra nova api. NAO SE PREOCUPA COM COMPATIBILIDADE, QUEBRA TUDO DEIXANDO TUDO MELHOR e depois a gente reacopla direitinho nas pontas" | Decidido: a 0.18.0 não guarda nenhum jeito antigo, nem como apelido. O princípio da seção 5 (cada passo com o antigo valendo) cai. Os jogos se refatoram depois, contra a API nova. |
+| Air e Radio | "Tem Air, tem Radio. só fica um certo? Agora pensando em Thing, Event, Mechanic, World, acho que nem Air e nem Radio combinam com esses nomes de abstraçao, parecem off" | Decidido: fica um só. Aberto: o nome, na família de Thing, Event, Mechanic e World. |
+| A tela de jogo | "como assim a tela de jogo, Stage? Ese nome ainda nao me convenceu muito" | Aberto: o nome da classe-base de cena que hoje se chama `World`. |
+| O dado | "no P15 eu acho ate a parte de dice roll é um addon. ou todo jogo tem aleatoriedade? hmmm talvez seja thing comum msm" | Aberto, com tendência a Thing comum. |
+
+## 10. A quarta rodada (2026-12-03)
+
+| Assunto | Resposta [D] | O que fica |
+|---|---|---|
+| O mundo | "eu acho melhor voltar pra Universe -> World. o Universe é o agregado e o World é uma cena daquele Universe. Fica o nome atual do World e muda pra Universe o macro" | Decidido, e troca a linha 8 da seção 8: a Thing genérica que hospeda as outras se chama **`Universe`**. `World` continua sendo a classe-base da cena de jogo (`scene/world.gd`), sem mudar de nome: é uma cena de um `Universe`. A `Table` herda do `Universe`. |
+| O canal | "Channel. Nao precisa mais ser um autoload? Pq o God vai instanciar nele? como é isso?" | Decidido: o nome é **`Channel`**, no lugar de `Bus`, `Air` e `Radio`. Aberto: o catálogo de canais na própria classe ou num autoload. |
+
+## 11. O plano que vale (2026-12-03)
+
+Troca a seção 5, depois das decisões das seções 7 a 10. O autor aprovou a lista ("bele go") e o `World` como
+`Node` ("E se eu quiser um mapa 3d?").
+
+**O que mudou no princípio:** não há jeito antigo guardado. A prova de cada pack é a suíte da própria lib, com um
+mini-jogo dentro. Os jogos guardam o resultado de hoje (T19) e o conferem depois de refatorados.
+
+| Pack | O que entrega | Pronto quando |
+|---|---|---|
+| P3 A rede | A lib abre como projeto Godot e roda a suíte dela; o mini-jogo; a medida de tempo | A suíte roda sem nenhum jogo; existe o número de tempo da 0.17.1 |
+| P10 O Channel | `Channel.of(nome)`, um método estático sobre um catálogo da própria classe (sem autoload: o canal fica abaixo do `God`); o nome próprio de cada Thing viva; a telemetria; saem `Bus`, `Air` e o `Radio` de som | Nenhuma Thing guarda um canal; um ouvinte vê todo evento de uma partida; a medida não piorou |
+| P11 O host | Uma relação só de hospedagem; qualquer Thing dentro de qualquer Thing; as tags; o id com a cadeia inteira como único formato | Um efeito no host alcança quem está dentro, em qualquer profundidade |
+| P12 O gancho único | `_on_received(e)`, obrigatório na `Mechanic`; enviar no canal de alguém ou num canal público | Uma mecânica se escreve com um gancho só |
+| P13 O Universe | A Thing `Universe`; a `Table` herda dela; o `World` (a cena) é um `Node`; o `Game` é um `Node` e o módulo nomeia o universo | Um jogo sem turno monta um `Universe` sem `Table`; um `World` mostra um mapa 3D sem raiz 2D |
+| P14 A Specie | O campo tipado, a combinação por espécie, os efeitos por cima, as marcas declaradas, a referência quebrada para o boot | Uma espécie nova se escreve num arquivo só; uma marca digitada errado avisa no boot |
+| P15 As Things comuns | O módulo da própria lib e o de um addon (D4); `Stat`, `Box`, `Dice`, `Table` e `Effect` como conteúdo | Um jogo novo usa `Stat` e `Box` sem escrever nenhum; o pf apaga a cópia do módulo da w4v3s |
+| P16 As camadas | A Thing não chama o `God`; o disco só pelo `Drive`; o `The` sem resto de Node | O teste das camadas passa com a lista do autor |
+| P17 A migração | O conversor dos JSON, os guias, os recados, as três libs em cima da 0.18.0, o README, a tag | O pf e o sw1 rodam na `v0.18.0`, com o resultado guardado igual, e o autor testou os dois |
+
+Fora deste major: o kit de UI (janela, lista, botão como Things da lib), o arquivo em `user://` que escolhe o mod
+do boot (resto do `sw1:R6`), o som de um lugar (`sw1:R7`, da w4v3s), a peça do tabuleiro (`sw1:R8`, da h3x4x) e o
+SW4RM, que vem depois, em cima disso.

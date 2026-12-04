@@ -1,0 +1,32 @@
+{
+  "rally/1": {
+    "direita": 5,
+    "embalos": 2,
+    "esquerda": 4
+  },
+  "rally/2": {
+    "direita": 3,
+    "embalos": 1,
+    "esquerda": 2
+  },
+  "rally/3": {
+    "direita": 4,
+    "embalos": 2,
+    "esquerda": 3
+  },
+  "rally_turbo/1": {
+    "direita": 7,
+    "embalos": 2,
+    "esquerda": 5
+  },
+  "rally_turbo/2": {
+    "direita": 5,
+    "embalos": 3,
+    "esquerda": 6
+  },
+  "rally_turbo/3": {
+    "direita": 4,
+    "embalos": 1,
+    "esquerda": 4
+  }
+}

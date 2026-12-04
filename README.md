@@ -354,3 +354,34 @@ ficar exatamente em `res://addons/d5star/`, que é também o que o `plugin.cfg`
 exige.
 
 Todo o resto dos caminhos internos vem do `engine.json`.
+
+---
+
+## A demo: a lib roda sem jogo
+
+A D5Star Demo é um projeto Godot em volta da lib, para que ela rode e se teste sem jogo nenhum (T3). Ela é gerada,
+nunca escrita à mão:
+
+```bash
+python tools/host.py                                           # monta (ou remonta) a demo
+python tools/host.py --play                                    # abre com tela: a partida que joga sozinha
+python tools/host.py --play rally_turbo                        # o mesmo, com o mod
+python tools/host.py --run res://addons/d5star/tests/smoke.tscn   # cada módulo boota limpo
+python tools/host.py --run res://addons/d5star/tests/match.tscn   # a mesma semente, o mesmo placar
+```
+
+- A pasta é `Gaming/k3n/D5StarDemo` (outra com `--dir`): um `project.godot`, um `d5star.json` e a lib montada em
+  `addons/d5star` por uma junção, exatamente onde um jogo a monta. Os autoloads vêm da lista do plugin.
+- O jogo da demo mora na lib, em `tests/game/`, atrás de um `.gdignore`: um jogo que monta a lib nunca o vê, nem no
+  editor nem na build. Por isso nada em `tests/` declara `class_name`: a pasta ignorada não entra no registro.
+- O módulo `rally` é um jogo de raquete e bola, máquina contra máquina, em turnos fixos e sem a física do Godot, que
+  passa por todas as nativas: a `Table` (a quadra, a semente, a fase `event.tick`), as `Thing` (a bola e as
+  raquetes), as `Mechanic` (o voo, a máquina, o placar), os `Event` (a chegada, a rebatida, o ponto), o `Dice` (o
+  d5\* de cada rebatida) e o `Effect` (`effect.embalo`, a bola mais rápida depois de um ponto, que acaba sozinho). O
+  saque sai de um sorteio pela família `event.saque`.
+- O mod `rally_turbo` pede o `rally` e muda os números dele por mescla (`"speed": "+1"`, `"size": "-2"`), e traz um
+  saque a mais, que entra no sorteio só por existir.
+- A cena da quadra fica no nível do jogo, `tests/game/scene/quadra/`, porque a lib só acha uma cena no módulo ativo
+  ou no jogo, não num módulo que o ativo pede.
+- `tests/match.json` guarda o placar de cada módulo em cada semente; `-- record` o escreve de novo, quando uma
+  mudança de regra muda a partida de propósito.
