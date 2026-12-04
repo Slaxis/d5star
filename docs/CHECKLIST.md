@@ -26,9 +26,9 @@
 | T17 | O teste das camadas: nenhuma camada chama a de cima | T16 | dev | 0.17.4: `tests/test_layers.gd`, 4 testes verdes, 37 chamadas para cima em 21 arquivos listadas em `tests/layers.json`; um `God` no `log.gd` fica vermelho, e uma chamada listada que sumiu também |
 | T18 | A medida de tempo na 0.17.1, no `rally` | T3 | dev | 0.17.3, `e21350f`: 20.000 turnos, 74.230 eventos, mediana 1.961 ms guardada; a lib intacta dá 0,99 a 1,12 vez; um laço de 3.000 voltas no despacho dá 1,71, vermelho |
 | T19 | O resultado de hoje do sw1 e do pf, guardado (sessões dos jogos) | | todo | |
-| D5 | A classe `Channel`, o catálogo por nome e a telemetria | T17, T18 | todo | |
-| D6 | O nome próprio de cada Thing viva | D5 | todo | |
-| D7 | As Things falam pelo `Channel`; a `Bus` e o `Air` saem | D6 | todo | |
+| D5 | A classe `Channel`, o catálogo por nome e a telemetria | T17, T18 | dev | 0.17.6: `channel/channel.gd`; 6 testes em `test_channel`; com a telemetria muda, 4 ficam vermelhos; o bench conta pela telemetria os mesmos 74.230 eventos, 1,03 vez a base |
+| D6 | O nome próprio de cada Thing viva | D5 | dev | 0.17.6: `bola#3`, `voo#7`, dados pelo `God` antes das mecânicas entrarem; sem o nomeador, o teste do nome fica vermelho |
+| D7 | As Things falam pelo `Channel`; a `Bus` e o `Air` saem | D6 | dev | 0.17.6: a Thing pensa no canal do nome dela e manifesta no `space`; sem `Bus`, `Air` e `mind`, seis autoloads; as 6 partidas guardadas iguais; sem fechar o canal na morte, o teste fica vermelho |
 | D8 | O tocador de som sai da lib | D7 | todo | |
 | D9 | O host: Things dentro de Things, as tags, o id com a cadeia (a desdobrar) | D7 | todo | |
 | D10 | O gancho único e os dois envios (a desdobrar) | D9 | todo | |
