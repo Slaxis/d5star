@@ -41,4 +41,4 @@
 | D12 | A `Specie` (a desdobrar) | D10 | todo | |
 | D13 | As Things comuns como conteúdo da lib (a desdobrar) | D12, D4 | todo | |
 | D14 | As camadas: nada chama a de cima (a desdobrar) | D7 | todo | |
-| T20 | A migração: o conversor, os guias, as libs e a tag (a desdobrar) | D8, D11, D13, D14, T19 | todo | |
+| T20 | A migração: os guias, as libs e a tag, sem conversor (a desdobrar) | D8, D11, D13, D14, T19 | todo | |
