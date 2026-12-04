@@ -21,6 +21,10 @@ D5.versus(ataque, defesa, rng)  # a disputa com as estrelas e os zeros de cada l
 
 Consumida como **git submodule** em `res://addons/d5star/`.
 
+**Vindo da 0.17?** A 0.18 quebra tudo, sem apelidos e sem conversor. Use o `docs/GUIA-0.18.md`: ele traz os passos,
+o que saiu e o que entrou no lugar, e quanto cada jogo e cada lib do workspace ainda tem a mudar.
+`python addons/d5star/tools/old_names.py .`, rodado na raiz do jogo, conta o que falta.
+
 ---
 
 ## Instalação
@@ -579,8 +583,9 @@ python tools/host.py --run res://addons/d5star/tests/bench.tscn       # o tempo 
   com uma segunda junção, e o `rally` a pede com `"requires": ["placar"]`.
 - As suítes (T16) vieram do Scrap Tribes e rodam no `tests/run.tscn`: `test_rally` (cada módulo boota como um
   jogo, a mesma semente dá o mesmo placar), `test_modules`, `test_merge`, `test_defs` (só o que a 0.18.0
-  mantém), `test_mod` (o `rally_turbo` e um mod de usuário escrito em `user://`), `test_layers` (T17, D14) e
-  `test_save` (a língua e os arquivos do jogador, D14b e D14e).
+  mantém), `test_mod` (o `rally_turbo` e um mod de usuário escrito em `user://`), `test_layers` (T17, D14),
+  `test_save` (a língua e os arquivos do jogador, D14b e D14e) e `test_guide` (T20a: a lib não escreve nenhum nome
+  que o guia da 0.18 diz que saiu, e toda chave que o boot recusa está no guia).
 - **As camadas** (T17, D14), da spec do autor: 0.0 `Drive` e `Log` (com `util/` e `resources/`), 0.1 a Thing e o
   canal, 0.2 `God`, 0.3 `The` e `I18n`, e acima de todas as telas, o boot e o plugin; 1.5, o módulo da lib.
   Nenhum arquivo usa uma classe ou um autoload de uma camada acima da sua: o `above` de `tests/layers.json`
