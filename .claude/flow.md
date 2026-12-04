@@ -49,6 +49,10 @@ the request it answers.
 - Every `class_name` is global. A new one enters the list **Nomes reservados** of `README.md`, with its count.
 - The layout invariants of `README.md` hold: the lib locates itself from `globals/drive/drive.gd` and
   `plugin/d5star_plugin.gd`, and lives exactly at `res://addons/d5star/`.
+- **The rally goes first** ([D] 2026-12-03, "o rally eh o nosso mock game"): a feature that changes what a game
+  uses changes the demo's `rally` (`tests/game/`) to use it, in the same branch, and records its match again when
+  the match changes. The rally is the first game of every new capability, so the cost of a change shows there
+  before a game pays it.
 - What a game reads is API: a key, a hook, a `class_name`, a native's path. Changing one is a breaking change:
   it moves `y`, and its merge commit says what each game has to change.
 

@@ -386,7 +386,12 @@ python tools/host.py --run res://addons/d5star/tests/bench.tscn       # o tempo 
   ou no jogo, não num módulo que o ativo pede.
 - As suítes (T16) vieram do Scrap Tribes e rodam no `tests/run.tscn`: `test_rally` (cada módulo boota como um
   jogo, a mesma semente dá o mesmo placar), `test_modules`, `test_merge`, `test_defs` (só o que a 0.18.0
-  mantém) e `test_mod` (o `rally_turbo` e um mod de usuário escrito em `user://`).
+  mantém), `test_mod` (o `rally_turbo` e um mod de usuário escrito em `user://`) e `test_layers` (T17).
+- **As camadas** (T17), da spec do autor: 0.0 `Drive` e `Log`, 0.1 a Thing e o canal, 0.2 `God`, 0.3 `The` e
+  `I18n`, e acima de todas as telas, o boot e o plugin. Nenhum arquivo usa uma classe ou um autoload de uma
+  camada acima da sua, fora as chamadas de hoje listadas em `tests/layers.json` (37, em 21 arquivos), que o D14
+  tira. Uma chamada nova para cima é vermelho, e uma listada que sumiu tem de sair da lista.
+- **O rally vai na frente:** uma feature que muda o que um jogo usa muda o `rally` para usá-la, no mesmo branch.
 - `tests/match.json` guarda o placar de cada módulo em cada semente; `record` na linha de comando o escreve
   de novo, quando uma mudança de regra muda a partida de propósito.
 - A medida de tempo (T18), `tests/bench.tscn`: 20.000 turnos do `rally` sem tela (74.230 eventos), a mediana de

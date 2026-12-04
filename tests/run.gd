@@ -20,6 +20,7 @@ const SUITES: Array[String] = [
 	"res://addons/d5star/tests/test_merge.gd",
 	"res://addons/d5star/tests/test_defs.gd",
 	"res://addons/d5star/tests/test_mod.gd",
+	"res://addons/d5star/tests/test_layers.gd",
 ]
 
 func _ready() -> void:
