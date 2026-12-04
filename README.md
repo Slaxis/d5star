@@ -474,6 +474,10 @@ campos de um jogo guardam ids, então o jogo diz, como dado, numa coisa do tipo
 { "id": "Ref.bot", "fields": { "plays[]": "class" } }
 ```
 
+- A declaração fica fora dos nomes das coisas (D22, sw1:R11): o nome dela é o
+  do tipo de que fala, e nunca toma o de uma coisa. `Ref.hexel` vive ao lado de
+  `Hexel.hexel`, o catálogo nunca faz uma declaração, e
+  `God.things.create("hexel")` acha a coisa.
 - Um caminho desce pelas chaves de um dicionário, `battle.hit.stat`. `[]` lê
   cada item de uma lista, `{}` cada chave de um dicionário, e `*` cada valor:
   `battle.*.stat`, `marks.*`, `start.*{}`.

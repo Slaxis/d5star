@@ -214,7 +214,7 @@ func _names() -> Array[String]:
 	var seen: Dictionary = {}
 	for def_id: String in Drive.defs():
 		var kind: KindDef = Drive.def(def_id) as KindDef
-		if kind != null:
+		if kind != null and def_id != Refs.DEF:    # a declaration is no Thing (D22)
 			for id: String in kind.ids():
 				seen[Thing.name_of(id)] = true
 	for spec: Dictionary in _catalog.runtime_specs():

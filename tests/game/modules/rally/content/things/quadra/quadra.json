@@ -30,6 +30,7 @@
 
   { "id": "Lado.oeste", "oposto": "leste" },
   { "id": "Lado.leste", "oposto": "oeste" },
+  { "id": "Lado.lado", "oposto": "lado" },
   { "id": "Ref.lado", "fields": { "oposto": "lado" } },
   { "id": "Ref.thing", "fields": { "lado": "lado" } },
 

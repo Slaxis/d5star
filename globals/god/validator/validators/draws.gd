@@ -7,7 +7,7 @@ class_name DrawValidator
 
 func validate(hub: ThingHub) -> Array[String]:
 	var issues: Array[String] = []
-	for raw: Dictionary in Drive.list_all_content():
+	for raw: Dictionary in content():
 		var written: String = String(raw.get("id", "")).strip_edges().to_lower()
 		if written == "":
 			continue

@@ -11,7 +11,7 @@ class_name ClassRefValidator
 
 func validate(_hub: ThingHub) -> Array[String]:
 	var issues: Array[String] = []
-	var all_content: Array[Dictionary] = Drive.list_all_content()
+	var all_content: Array[Dictionary] = content()
 	for raw: Dictionary in all_content:
 		var owner_id: String = String(raw.get("id", "")).strip_edges().to_lower()
 		var owner_label: String = owner_id if owner_id != "" else "<no-id>"

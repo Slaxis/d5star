@@ -20,7 +20,7 @@ func validate(_hub: ThingHub) -> Array[String]:
 	var issues: Array[String] = []
 	if Drive.script_by_id("thing") == null and Drive.script_by_id("mechanic") == null:
 		return issues   # engine bases missing — Loader/ancestor validators cover that
-	var all_content: Array[Dictionary] = Drive.list_all_content()
+	var all_content: Array[Dictionary] = content()
 	var by_name: Dictionary = things_by_name(all_content)
 	for raw: Dictionary in all_content:
 		var written: String = String(raw.get("id", "")).strip_edges().to_lower()
