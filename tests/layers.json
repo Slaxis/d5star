@@ -111,30 +111,12 @@
       "ThingHub",
       "ThingType"
     ],
-    "globals/god/hub/save.gd": [
-      "I18n"
-    ],
     "resources/manager/def.gd": [
       "Species",
       "Thing"
     ],
     "resources/manager/validator.gd": [
       "ThingHub"
-    ],
-    "resources/module.gd": [
-      "I18n"
-    ],
-    "resources/record.gd": [
-      "I18n"
-    ],
-    "thing/data/event.gd": [
-      "I18n"
-    ],
-    "thing/data/thing.gd": [
-      "I18n"
-    ],
-    "thing/data/type.gd": [
-      "I18n"
     ]
   }
 }

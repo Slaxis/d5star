@@ -2,22 +2,28 @@
 # the saved match, one slot; the hall of fame, across matches; and the
 # settings, across installs. One of the Hubs that compose God; see god.gd.
 #
-# It knows nothing above God, so it never calls The. Whatever has
+# It knows nothing above God, so it never calls The nor I18n. Whatever has
 # something to save hears `save_requested` and hands its part in with
 # `add_extras()`, and takes it back from `load_completed`, after the
-# module and the language of the save are back. The is the first, with
-# its session: the board and the Things. It keeps nothing of the module.
+# module of the save is back: The with its session, the board, and I18n with
+# the language (D14b). The settings are the same: it applies what is its own,
+# the volume, and announces them (`settings_applied`), and I18n takes the
+# language. It keeps nothing of the module.
 extends D5Hub
 class_name SaveHub
 
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 
 signal save_requested()                     # every part hands its own in, with add_extras()
 signal load_completed(extras: Dictionary)   # every part takes its own back, by its key
+signal settings_applied(settings: Dictionary)  # every key a part reads, the language among them
 
 # Where the files live. A test points it at a folder of its own, so it
 # never touches the player's.
 var folder: String = "user://"
+
+## The settings applied last, every key with its default when it was not given.
+var settings: Dictionary = {}
 
 var _pending_extras: Dictionary = {}
 
@@ -39,7 +45,6 @@ func save_game() -> bool:
 		"version": SAVE_VERSION,
 		"timestamp": Time.get_datetime_string_from_system(),
 		"module_id": Drive.active_module(),
-		"lang": I18n.lang,
 		"extras": _pending_extras.duplicate(true),
 	}
 	var file: FileAccess = FileAccess.open(save_path(), FileAccess.WRITE)
@@ -69,17 +74,14 @@ func load_game() -> Dictionary:
 		return {}
 	return parsed as Dictionary
 
-# The module and the language of the save come back first, then every
-# part takes its own back.
+# The module of the save comes back first, then every part takes its own
+# back: the language is I18n's part.
 func apply_save(payload: Dictionary) -> void:
 	if payload.is_empty():
 		return
 	var module_id: String = String(payload.get("module_id", ""))
 	if module_id != "" and Drive.active_module() != module_id:
 		Drive.set_module(module_id)
-	var lang: String = String(payload.get("lang", I18n.lang))
-	if lang != "":
-		I18n.set_lang(lang)
 	var extras: Variant = payload.get("extras", {})
 	load_completed.emit(extras as Dictionary if extras is Dictionary else {})
 
@@ -154,17 +156,17 @@ func save_settings(data: Dictionary) -> void:
 	file.store_string(JSON.stringify(data, "  "))
 	file.close()
 
-# The settings, applied: the language, and the volume of each audio bus.
-# A key that is not given takes its default. God has the saved ones
-# applied when it builds its Hubs; an options screen applies them again
-# after a change.
+# The settings, applied: the volume of each audio bus, and every key
+# announced, for the language, which is I18n's. A key that is not given takes
+# its default. God has the saved ones applied when it builds its Hubs; an
+# options screen applies them again after a change.
 func apply_settings(data: Dictionary) -> void:
-	var settings: Dictionary = default_settings()
+	settings = default_settings()
 	settings.merge(data, true)
-	I18n.set_lang(String(settings["lang"]))
 	_apply_bus_volume("Master", float(settings["volume_master"]))
 	_apply_bus_volume("Music", float(settings["volume_music"]))
 	_apply_bus_volume("SFX", float(settings["volume_sfx"]))
+	settings_applied.emit(settings.duplicate(true))
 
 func _apply_bus_volume(bus_name: String, linear: float) -> void:
 	var idx: int = AudioServer.get_bus_index(bus_name)

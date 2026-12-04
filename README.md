@@ -41,6 +41,11 @@ Log · Drive · God · The · I18n
 Depois de habilitado uma vez, as entradas ficam gravadas no `project.godot`;
 builds headless e exportadas não precisam de nada.
 
+O `I18n` escolhe a língua do jogo, avisa a troca (`lang_changed`) e a guarda nas
+configurações e no save, como uma parte dele. Ler um texto `{ "pt": ..., "en": ... }`
+na língua de agora é do `Lang`, embaixo de tudo: uma coisa, um `Record` ou um módulo
+o usam sem chamar o `I18n`, que fica acima deles (D14b).
+
 Para clonar um jogo que já usa a lib:
 
 ```bash
@@ -479,7 +484,7 @@ campos de um jogo guardam ids, então o jogo diz, como dado, numa coisa do tipo
 ## ⚠️ Nomes reservados
 
 GDScript **não tem namespace**. Todo `class_name` da lib ocupa o registro
-global do projeto inteiro. Um jogo que declarar qualquer um destes 72 nomes
+global do projeto inteiro. Um jogo que declarar qualquer um destes 73 nomes
 colide com a engine:
 
 ```
@@ -490,17 +495,18 @@ Def                     DefManager         Dice               Directories
 DirectoriesParser       DivideOperator     DrawValidator      Effect
 EffectValidator         Event              Flow               Game
 HookValidator           InsideValidator    JsonLoader         KindDef
-Loader                  Match              Mechanic           MediaHub
-Menu                    ModuleInfo         ModuleManager      MultiplyOperator
-Overlay                 Palette            Parser             ParserManager
-PathManager             Record             Refs               RefsValidator
-ResourceManager         RuleHub            RulesParser        SaveHub
-SceneFlow               SceneLoader        ScriptBindingValidator ScriptLoader
-SeedRng                 ShaderLoader       SoundLoader        Species
-SpeciesValidator        SubtractOperator   Tag                TextureLoader
-Thing                   ThingAssembler     ThingCatalog       ThingHub
-ThingOperator           ThingType          Universe           Validator
-ValidatorManager        View               ViewHost           World
+Lang                    Loader             Match              Mechanic
+MediaHub                Menu               ModuleInfo         ModuleManager
+MultiplyOperator        Overlay            Palette            Parser
+ParserManager           PathManager        Record             Refs
+RefsValidator           ResourceManager    RuleHub            RulesParser
+SaveHub                 SceneFlow          SceneLoader        ScriptBindingValidator
+ScriptLoader            SeedRng            ShaderLoader       SoundLoader
+Species                 SpeciesValidator   SubtractOperator   Tag
+TextureLoader           Thing              ThingAssembler     ThingCatalog
+ThingHub                ThingOperator      ThingType          Universe
+Validator               ValidatorManager   View               ViewHost
+World
 ```
 
 Três nomes já foram cedidos aos jogos de propósito, porque eram genéricos

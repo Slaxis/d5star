@@ -156,7 +156,7 @@ func told() -> String:
 			shown[mark] = named.text("name", named.thing_id) if named.data.has("name") else named.thing_id
 		else:
 			shown[mark] = value
-	return I18n.format(defined.text("text"), shown)
+	return Lang.format(defined.text("text"), shown)
 
 # --- Library ---
 

@@ -253,12 +253,12 @@ func lineage() -> Array[StringName]:
 	return _lineage
 
 ## Bilingual text resolution: `data[key]` is either a raw string or an
-## `{ "pt": ..., "en": ... }` dict; I18n picks the active language.
+## `{ "pt": ..., "en": ... }` dict; Lang reads it in the language of now (D14b).
 func text(key: String, default_value: String = "") -> String:
 	if key == "":
 		return default_value
 	var value: Variant = data.get(key, default_value)
-	return I18n.text(value, default_value)
+	return Lang.text(value, default_value)
 
 ## Its own channel, `Channel.of(proper_name)`, opened if it was not: where
 ## its mechanics hear what is sent to it.

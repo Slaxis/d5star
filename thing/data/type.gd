@@ -113,4 +113,4 @@ func text(key: String, default_value: String = "") -> String:
 	if key == "":
 		return default_value
 	var value: Variant = data.get(key, default_value)
-	return I18n.text(value, default_value)
+	return Lang.text(value, default_value)
