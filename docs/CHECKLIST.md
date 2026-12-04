@@ -18,8 +18,8 @@
 | T12 | Apagar o `FLOW-SETUP.md` | T9 | done | 2026-12-03: apagado; o que era duradouro está no `CLAUDE.md` de `Gaming/` |
 | T13 | O SW4RM, escrito em cima das Things da 0.18.0 | T9, T20 | todo | |
 | D3 | O major das Things (escopo do autor) |  | done | 2026-12-03: a spec, a análise e as decisões do autor em `docs/SPEC-0.18.md`; desdobrada nos packs P3 e P10 a P17 |
-| D4 | A D5Star acha o módulo que uma lib traz (w4v3s:R1) |  | todo | |
-| D15 | A cena de um módulo pedido vale para o mod que o pede | D4 | todo | |
+| D4 | A D5Star acha o módulo que uma lib traz (w4v3s:R1) |  | dev | 0.17.5: o `rally` pede o `placar` da lib de teste montada em `addons/placar` e as 6 partidas guardadas ficam iguais; 3 testes de lib em `test_modules`; sem a leitura das libs o rally nem ativa |
+| D15 | A cena de um módulo pedido vale para o mod que o pede | D4 | dev | 0.17.5: o `rally_turbo` joga na quadra do `rally`; com o `scene_path` olhando só o ativo, o boot do turbo e o teste da cena ficam vermelhos |
 | T14 | FlagFootballManager e SugarLoaf no workspace | | todo | |
 | T15 | Os jogos da LXZ no workspace | | todo | |
 | T16 | O corredor de testes e as suítes de módulos, defs e mescla | T3 | dev | 0.17.3, `ccbebe7`: `tests/run.tscn` com 28 testes verdes (rally 3, módulos 9, mescla 6, defs 8, mod 2); com o `+` da lib subtraindo, 12 ficam vermelhos; com o turbo em `+2`, 2 |
