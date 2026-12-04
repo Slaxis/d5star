@@ -3,7 +3,7 @@
 # from the middle, toward the side that scored, with a serve drawn from the family `event.saque`.
 extends Mechanic
 
-func _on_event(e: Event) -> void:
+func _on_received(e: Event) -> void:
 	var ball: Thing = host
 	if e.is_a("event.tick"):
 		for _step: int in int(ball.attr("speed", 1)):

@@ -18,7 +18,7 @@
 #   func build(root: Control) -> void:
 #       _label = Label.new()
 #       root.add_child(_label)
-#   func _on_event(e: Event) -> void:
+#   func _on_received(e: Event) -> void:
 #       _label.text = str(e.data.get("turn", 0))
 #
 # Writing a view is writing its JSON and its `<id>.gd`, a script that extends View and

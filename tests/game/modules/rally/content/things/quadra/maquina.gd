@@ -6,7 +6,7 @@ extends Mechanic
 
 var _ball_y: int = -1
 
-func _on_event(e: Event) -> void:
+func _on_received(e: Event) -> void:
 	var racket: Thing = host
 	if e.is_a("event.posicao"):
 		var left: bool = String(racket.attr("side")) == "esquerda"

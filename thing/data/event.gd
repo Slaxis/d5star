@@ -2,12 +2,12 @@
 # both ways a Thing talks, and the verb says the way:
 #
 #   - `think(id, marks)`: a thought, from the Thing to its mechanics, which
-#     only they hear (Mechanic._on_thought).
+#     only they hear (Mechanic._on_received).
 #   - `manifest(id, marks, target)`: a fact the Thing makes happen in the
 #     space it shares with others. It reaches first its target, whose
 #     mechanics that hear it may change its marks or hold it, as a Caves of
 #     Qud handler returns false; then, if nobody held it, the space, where
-#     whoever watches it hears it (Mechanic._on_event).
+#     whoever watches it hears it (Mechanic._on_received).
 #
 # An event is a Thing: its id says what happened, `event.born`, or a word of
 # before such as `leader_died`; its data are its marks, the values its text
@@ -28,7 +28,7 @@
 # `told()` is its text with the marks filled. When it happens and nobody held
 # it, its effect lands, an Effect written inline or the id of one, on `on`: the
 # target, the default, the source, or the Thing a mark holds; then the
-# mechanics of the definition hear it, in `_on_event`, by priority; then the
+# mechanics of the definition hear it, in `_on_received`, by priority; then the
 # space.
 #
 # An event lives while someone holds it: GDScript frees it the moment the last
@@ -50,6 +50,10 @@ var source: Thing = null
 var target: Thing = null
 ## Whether someone held it: nobody after them hears it, and it does not land.
 var held: bool = false
+## The channel it came by, as the one who hears it reads it (D10a): the name
+## of a Thing's own channel, of a space, or of a public channel; the proper
+## name of the Thing that defines it, while its definition's mechanics hear it.
+var channel: StringName = &""
 
 # --- Tools ---
 
@@ -127,6 +131,7 @@ func _land(defined: Thing) -> void:
 		var made: Effect = _effect(written, defined)
 		if lands_on != null and made != null:
 			lands_on.add(made)
+	channel = defined.proper_name
 	var ears: Array[Mechanic] = []
 	for mechanic: Mechanic in defined.mechanics:
 		var at: int = ears.size()
@@ -135,7 +140,7 @@ func _land(defined: Thing) -> void:
 		ears.insert(at, mechanic)
 	for mechanic: Mechanic in ears:
 		if not mechanic.is_blocked():
-			mechanic._on_event(self)
+			mechanic._on_received(self)
 			if held:
 				return
 
