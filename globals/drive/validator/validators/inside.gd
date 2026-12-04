@@ -7,27 +7,48 @@
 # operation of lists, `{"-": ["work"]}`: every id of it is checked the same
 # way, and each field given must be one that Thing has, or one the library
 # reads of every mechanic.
+#
+# What makes no sense inside a Thing is a warning too (D17): a heir of
+# `event`, which happens and is gone, or of `table`, which holds a game and
+# sits inside nothing; an effect lands through an event, and a Thing goes on
+# a table with `Table.put`.
 extends Validator
 class_name InsideValidator
 
 const KEY := "inside"
 # The fields of every mechanic, read when it plugs in, which it need not write.
 const EARS: Array[String] = ["priority", "hears", "watches"]
+# The natives whose Things never go inside another, with why (D17).
+const NEVER_INSIDE: Dictionary = {
+	&"event": "an event happens and is gone",
+	&"table": "a table holds a game and sits inside nothing",
+}
 
 func validate(hub: ThingHub) -> Array[String]:
 	var issues: Array[String] = []
 	var all_content: Array[Dictionary] = Drive.list_all_content()
 	var by_name: Dictionary = things_by_name(all_content)
 	for raw: Dictionary in all_content:
-		var id: String = String(raw.get("id", "")).strip_edges().to_lower()
-		if id == "":
+		issues.append_array(issues_of(raw, by_name, hub))
+	return issues
+
+## What it says of one Thing as written, `raw`, among the Things `by_name`
+## (`Validator.things_by_name`).
+func issues_of(raw: Dictionary, by_name: Dictionary, hub: ThingHub) -> Array[String]:
+	var issues: Array[String] = []
+	var id: String = String(raw.get("id", "")).strip_edges().to_lower()
+	if id == "":
+		return issues
+	for named: String in _listed(raw, KEY):
+		var name: String = Thing.name_of(named)
+		if not by_name.has(name) and not Drive.is_native(name):
+			issues.append("Thing '%s': '%s', inside it, is no Thing" % [id, named])
 			continue
-		for named: String in _listed(raw, KEY):
-			var name: String = Thing.name_of(named)
-			if not by_name.has(name) and not Drive.is_native(name):
-				issues.append("Thing '%s': '%s', inside it, is no Thing" % [id, named])
-			else:
-				issues.append_array(_fields(hub, id, named, raw.get(KEY)))
+		var root: Array[StringName] = hub.lineage(named) if hub != null else [] as Array[StringName]
+		if not root.is_empty() and NEVER_INSIDE.has(root.back()):
+			issues.append("Thing '%s': '%s', inside it, is a heir of '%s': %s" % [id, named, root.back(), NEVER_INSIDE[root.back()]])
+		else:
+			issues.append_array(_fields(hub, id, named, raw.get(KEY)))
 	return issues
 
 # The ids a field of a Thing names, lowercased: the items of a list; or, of a

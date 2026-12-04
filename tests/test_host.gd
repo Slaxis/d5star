@@ -27,6 +27,7 @@ func tests() -> Array:
 		"test_an_effect_reaches_only_what_has_its_tag",
 		"test_a_mechanic_finds_its_new_table_once_its_thing_moves",
 		"test_the_kept_lineage_follows_a_new_id",
+		"test_an_event_or_a_table_inside_a_thing_is_a_warning",
 	]
 
 func test_any_thing_goes_inside_any_thing(h: TestHelper) -> void:
@@ -193,6 +194,18 @@ func test_the_kept_lineage_follows_a_new_id(h: TestHelper) -> void:
 	h.assert_true(e.is_a("event.saque"), "an event is what its id says")
 	e.thing_id = "ponto"
 	h.assert_true(e.is_a("event.ponto") and not e.is_a("event.saque"), "and, given a new id, what the new one says")
+
+# What makes no sense inside a Thing, a heir of `event` or of `table`, is a warning at the boot (D17). The box is
+# checked among the rally's Things, and never activated: a warning of the boot would make the run red.
+func test_an_event_or_a_table_inside_a_thing_is_a_warning(h: TestHelper) -> void:
+	var validator := InsideValidator.new()
+	h.assert_eq(validator.validate(God.things), [] as Array[String], "the rally puts nothing odd inside")
+	var by_name: Dictionary = Validator.things_by_name(Drive.list_all_content())
+	var box: Dictionary = { "id": "thing.caixa", "inside": ["bola", "event.ponto", "quadra", "dice.rally"] }
+	h.assert_eq(validator.issues_of(box, by_name, God.things), [
+		"Thing 'thing.caixa': 'event.ponto', inside it, is a heir of 'event': an event happens and is gone",
+		"Thing 'thing.caixa': 'quadra', inside it, is a heir of 'table': a table holds a game and sits inside nothing",
+	] as Array[String], "an event and a table inside the box are said; the ball and the dice are not")
 
 func _write(path: String, text: String) -> void:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
