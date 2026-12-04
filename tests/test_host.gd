@@ -117,8 +117,8 @@ func test_inside_puts_any_thing_inside_a_thing_when_it_is_made(h: TestHelper) ->
 	var folder: String = ROOT + "/user/" + MOD
 	_write(folder + "/module.json", JSON.stringify({ "id": MOD, "requires": ["rally"] }))
 	_write(folder + "/content/things/caixa.json", JSON.stringify([
-		{ "id": "thing.caixa", "inside": { "bola": { "speed": 9 }, "effect.embalo": {} } },
-		{ "id": "thing.caixa.vazia", "inside": { "-": ["bola"] } },
+		{ "id": "Thing.caixa", "inside": { "bola": { "speed": 9 }, "effect.embalo": {} } },
+		{ "id": "Thing.caixa.vazia", "inside": { "-": ["bola"] } },
 	]))
 	var modules: ModuleManager = Drive._m(ModuleManager.ID) as ModuleManager
 	var user_root: String = modules.user_root
@@ -202,7 +202,7 @@ func test_an_event_or_a_table_inside_a_thing_is_a_warning(h: TestHelper) -> void
 	var validator := InsideValidator.new()
 	h.assert_eq(validator.validate(God.things), [] as Array[String], "the rally puts nothing odd inside")
 	var by_name: Dictionary = Validator.things_by_name(Drive.list_all_content())
-	var box: Dictionary = { "id": "thing.caixa", "inside": ["bola", "event.ponto", "quadra", "universe", "thing.dice.rally"] }
+	var box: Dictionary = { "id": "Thing.caixa", "inside": ["bola", "event.ponto", "quadra", "universe", "thing.dice.rally"] }
 	h.assert_eq(validator.issues_of(box, by_name, God.things), [
 		"Thing 'thing.caixa': 'event.ponto', inside it, is a heir of 'event': an event happens and is gone",
 		"Thing 'thing.caixa': 'quadra', inside it, is a heir of 'universe': a universe holds a game and sits inside nothing",

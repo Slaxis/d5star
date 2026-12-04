@@ -5,8 +5,15 @@
 # before any Thing exists, and a Thing, a Species, an effect read with it too.
 #
 # The id writes the whole chain (D9b, sw1:R4): its def, the Things it inherits
-# from, and its name, `thing.raquete.esquerda` is the Thing `esquerda`, a heir
+# from, and its name, `Thing.raquete.esquerda` is the Thing `esquerda`, a heir
 # of `raquete`, a heir of the native `thing`. An id with no dot is a name.
+#
+# The first word is the type, in CamelCase, and every other word is lower case
+# (D19, "ok p tudo"): `Interval.perfect_fourth`, `MapTemplate.ilha`. So a type
+# and a Thing never share a name: `Ref.interval` is the Thing `interval`, of the
+# type `Ref`, and `Musician.musician` a Thing named as its type. The library
+# keeps a type in snake case, `map_template`, as the natives and the Defs are
+# named; `key` is an id as it is kept.
 #
 # The merge (Mesclar, J188; before D12a, ThingVariant): a dictionary over a
 # dictionary merges key by key, a list over a list joins it, and any other
@@ -40,11 +47,43 @@ static func name_of(id: String) -> String:
 	return key if at < 0 else key.substr(at + ID_DOT.length())
 
 ## The name of the Thing an id inherits from, the link before its name: `raquete`
-## for `thing.raquete.esquerda`; "" for a name.
+## for `Thing.raquete.esquerda`, the type `map_template` for `MapTemplate.ilha`;
+## "" for a name.
 static func parent_of(id: String) -> String:
-	var key: String = String(id).strip_edges().to_lower()
-	var at: int = key.rfind(ID_DOT)
-	return "" if at < 0 else name_of(key.substr(0, at))
+	var kept: String = key(id)
+	var at: int = kept.rfind(ID_DOT)
+	return "" if at < 0 else name_of(kept.substr(0, at))
+
+## An id as the library keeps it: its type in snake case, `MapTemplate.Ilha` is
+## `map_template.ilha`; a name, or any other word, in lower case.
+static func key(id: String) -> String:
+	var text: String = String(id).strip_edges()
+	var at: int = text.find(ID_DOT)
+	if at < 0:
+		return text.to_lower()
+	return type_key(text.substr(0, at)) + text.substr(at).to_lower()
+
+## A type as the library keeps it: `MapTemplate` is `map_template`, `Thing` is
+## `thing`; a word written in lower case stays as it is.
+static func type_key(word: String) -> String:
+	if word == "" or word[0] == word[0].to_lower():
+		return word.to_lower()
+	return word.to_snake_case()
+
+## Whether an id with a dot writes its type as a type: its first word in
+## CamelCase. A name has no type to write.
+static func typed(id: String) -> bool:
+	var text: String = String(id).strip_edges()
+	return not text.contains(ID_DOT) or (text[0] != text[0].to_lower())
+
+## An id as content writes it: its type in CamelCase. `map_template.ilha` is
+## `MapTemplate.ilha`.
+static func written(id: String) -> String:
+	var kept: String = key(id)
+	var at: int = kept.find(ID_DOT)
+	if at < 0:
+		return kept
+	return kept.substr(0, at).to_pascal_case() + kept.substr(at)
 
 # The operation joins the merge, or takes the place of the one with its symbol.
 static func register_operator(op: ThingOperator) -> void:

@@ -83,8 +83,8 @@ func test_a_module_that_cannot_be_activated_changes_nothing(h: TestHelper) -> vo
 # and the base it requires, with no Drive in between.
 func test_a_manager_takes_the_new_module_on_its_own(h: TestHelper) -> void:
 	_wipe(ROOT)
-	_module("base", [], true, { "things/k.json": [{ "id": "k.a" }] })
-	_module("mod", ["base"], true, { "things/k.json": [{ "id": "k.b" }] })
+	_module("base", [], true, { "things/k.json": [{ "id": "K.a" }] })
+	_module("mod", ["base"], true, { "things/k.json": [{ "id": "K.b" }] })
 	var modules: ModuleManager = _modules()
 	var defs: DefManager = DefManager.new()
 	defs.defs_root = ROOT + "/no_defs"

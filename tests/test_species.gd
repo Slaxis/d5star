@@ -80,7 +80,7 @@ func test_a_species_combines_a_heirs_value_its_own_way(h: TestHelper) -> void:
 
 # A new species is one Thing of JSON: its type, its min and its max.
 func test_a_new_species_is_one_file(h: TestHelper) -> void:
-	God.things.register_type({ "id": "species.percent", "type": "float", "min": 0, "max": 100 })
+	God.things.register_type({ "id": "Species.percent", "type": "float", "min": 0, "max": 100 })
 	var percent: Species = Species.find("percent")
 	h.assert_true(percent != null, "a Thing heir of species is a species")
 	h.assert_eq(percent.settle(150), 100.0, "150 percent reads 100")
@@ -97,7 +97,7 @@ func test_a_field_of_no_species_or_of_another_type_is_a_warning(h: TestHelper) -
 		"Thing 'thing.caixa': the field 'peso' is \"dez\", which is no int",
 		"Thing 'thing.caixa': the field 'cor' is of 'nenhuma', which is no species",
 	] as Array[String], "a text for an int, and a species no Thing is, are said; the side is right")
-	God.things.register_type({ "id": "species.enorme", "type": "huge" })
+	God.things.register_type({ "id": "Species.enorme", "type": "huge" })
 	h.assert_eq(validator.issues_of("species.enorme", { "type": "huge" }, God.things), [
 		"Species 'species.enorme': its type 'huge' is none of any, int, float, text, bool, list, map, thing, ref",
 	] as Array[String], "a species of a type no word names is said")

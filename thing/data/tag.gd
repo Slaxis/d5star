@@ -2,8 +2,8 @@
 # hook and no data, which the content names as a heir, and puts inside what
 # it marks.
 #
-#   { "id": "tag.metal" },
-#   { "id": "thing.espada", "inside": ["tag.metal"] }
+#   { "id": "Tag.metal" },
+#   { "id": "Thing.espada", "inside": ["tag.metal"] }
 #
 # `coisa.is_a(&"metal")` asks, and an effect with `"reaches": ["metal"]`
 # reaches only the Things that are metal. A tag goes in and out as any Thing,

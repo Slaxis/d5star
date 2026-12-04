@@ -2,7 +2,7 @@
 # (D13a, "talvez seja thing comum msm"): the d5* of `D5`, thrown
 # `count` times, read for its total, its stars (each 5 that adds) and its zeros
 # (each 0 that turns the chain down). A game names its own die as a heir,
-# `{ "id": "dice.d5", "count": 2 }` for the 2d5*, and its numbers are
+# `{ "id": "Dice.d5", "count": 2 }` for the 2d5*, and its numbers are
 # attributes, so an effect may change them.
 #
 # Every throw takes the rng it is given, the seeded rng of a match, so the same

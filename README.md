@@ -21,6 +21,10 @@ D5.versus(ataque, defesa, rng)  # a disputa com as estrelas e os zeros de cada l
 
 Consumida como **git submodule** em `res://addons/d5star/`.
 
+**Vindo da 0.17?** A 0.18 quebra tudo, sem apelidos e sem conversor. Use o `docs/GUIA-0.18.md`: ele traz os passos,
+o que saiu e o que entrou no lugar, e quanto cada jogo e cada lib do workspace ainda tem a mudar.
+`python addons/d5star/tools/old_names.py .`, rodado na raiz do jogo, conta o que falta.
+
 ---
 
 ## Instalação
@@ -100,7 +104,7 @@ lê uma chave com `Drive.setting(chave, padrão)`.
 
 Toda coisa embaixo de `content/things/` de um módulo escreve no id a cadeia
 inteira (D9b): a primeira palavra é o Def dela, depois as coisas de que ela
-herda, e por último o nome, `thing.raquete.esquerda`; a pasta onde ela está
+herda, e por último o nome, `Thing.raquete.esquerda`; a pasta onde ela está
 não conta. O Def é o tipo da coisa, então se escreve no singular, `biome.x`,
 como o `ref` da lib; o arquivo e a pasta, que guardam muitas, podem ficar no
 plural, `things/biomes/biomes.json`.
@@ -112,12 +116,12 @@ e o `Game` não sobe: uma coisa `rules.x`, por exemplo, já que o
 `RulesDef` lê o JSON dele inteiro e não guarda coisa.
 
 A lib não fornece Def nenhum. Os fluxos de telas são coisas do Def `flow`,
-`flow.rally_flow`, e o `Game` pega deles o fluxo que as regras nomeiam.
+`Flow.rally_flow`, e o `Game` pega deles o fluxo que as regras nomeiam.
 
 O que vai dentro de uma coisa é uma lista só, `"inside": [...]` (D9c): o
 catálogo faz cada coisa que ela nomeia e a põe dentro de cada instância, uma
-mecânica, que se pluga, ou qualquer outra coisa, `{ "id": "thing.caixa",
-"inside": ["bola", "effect.embalo"] }`. `mechanics`, `parts` e `kind` não são
+mecânica, que se pluga, ou qualquer outra coisa, `{ "id": "Thing.caixa",
+"inside": ["bola", "Effect.embalo"] }`. `mechanics`, `parts` e `kind` não são
 mais campos: são erro, com o caminho. Uma coisa é o que a cadeia dela diz, e
 uma mecânica é herdeira de `mechanic`.
 
@@ -147,7 +151,7 @@ continua sobrepondo o conteúdo dos dois. `libraries` e `library_module` no
 
 **O módulo da própria lib** (D13a). A D5Star traz o módulo `d5star`, em
 `addons/d5star/module/`, com as coisas comuns a todo jogo: o dado
-(`thing.dice`) e a partida (`universe.match`). Todo módulo o carrega sem
+(`Thing.dice`) e a partida (`Universe.match`). Todo módulo o carrega sem
 pedir, abaixo de tudo o que pede, então o que um jogo escreve vale por cima.
 Um módulo do jogo com o id `d5star` toma o lugar dele, e `core_module` no
 `d5star.json` muda o id (vazio: nenhum).
@@ -166,7 +170,7 @@ há) e o guarda em `The.universe`. Um nome que não é coisa nenhuma, ou que nã
 nenhum sobe sem universo. Aberto, o universo envia o fato `started` sobre si
 mesmo: a mecânica dentro dele que o escuta, `"listens": ["started"]`, é o boot
 do módulo, e um mod que põe outra mecânica nele, ou tira uma, sobe de outro
-jeito. No rally, a `mechanic.abertura` põe a bola e as raquetes na quadra.
+jeito. No rally, a `Mechanic.abertura` põe a bola e as raquetes na quadra.
 `Game.universe_error(id)`, `Game.open_universe(id, semente)` e
 `Game.pick_seed(args)` fazem cada passo sem cena, para os testes.
 
@@ -189,31 +193,36 @@ dela no nome, em qualquer pasta do seu `content/`:
   para uma mecânica, sem `class_name`. Uma coisa sem script nasce do script
   do pai.
 
-O id escreve a cadeia inteira, `<def>.<...>.<nome>`, e é o único formato
-(D9b): `thing.raquete.esquerda` é a coisa `esquerda`, herdeira de `raquete`,
-herdeira da nativa `thing`. Ninguém escreve `def` nem `ancestor`: os dois são
+O id escreve a cadeia inteira, `<Tipo>.<...>.<nome>`, e é o único formato
+(D9b): `Thing.raquete.esquerda` é a coisa `esquerda`, herdeira de `raquete`,
+herdeira da nativa `thing`. A primeira palavra é o tipo, em CamelCase, e as
+outras são minúsculas (D19); a lib guarda o tipo em snake case, então
+`MapTemplate.ilha` é do Def `map_template`. Um tipo não é uma coisa: a
+declaração `Ref.interval` fala do tipo `Interval`, e `Musician.musician` é uma
+coisa com o nome do próprio tipo. O tipo em minúsculas é erro de boot, com o id
+a escrever. Ninguém escreve `def` nem `ancestor`: os dois são
 erro, com o caminho. A cadeia tem de ser a inteira, a do pai mais o nome:
-`raquete.esquerda` é erro quando `raquete` é `thing.raquete`, e o boot diz o
+`raquete.esquerda` é erro quando `raquete` é `Thing.raquete`, e o boot diz o
 id a escrever. O def é a raiz: uma nativa, ou um Def do jogo, que não dá dado
-nenhum às coisas dele (`flow.rally_flow`). O nome, o último pedaço, é único,
+nenhum às coisas dele (`Flow.rally_flow`). O nome, o último pedaço, é único,
 como um `class_name`, e uma coisa se acha pelo nome ou pelo id inteiro; um id
 sem ponto é um nome, e numa camada de mod muda só o que escreve. As nativas
 da lib são sete, em `"natives"` no `engine.json`: `thing`, `mechanic`,
 `event`, `effect`, `universe`, `tag` e `species`; um jogo acrescenta as suas
 no `res://d5star.json`. O dado e a partida são coisas do módulo da lib
-(D13a), e a cadeia passa por elas: `thing.dice.rally`, `universe.match.quadra`.
+(D13a), e a cadeia passa por elas: `Thing.dice.rally`, `Universe.match.quadra`.
 
 **Uma mecânica** (J189) é o JSON dela e, quando faz alguma coisa, o
 `<id>.gd` dela, que estende `Mechanic` e reescreve só os ganchos:
 `_on_attach()`, `_on_detach()` e `_on_received(e)`, o gancho único (D10a):
 todo evento que ela ouve chega ali, e `e.channel` diz por qual canal veio. O dado
-diz o que ela ouve numa lista só (D10b), `"listens": ["event.tick",
-"event.ponto"]`. Ela escuta só no canal da coisa dela, o mind (D18): o que é
+diz o que ela ouve numa lista só (D10b), `"listens": ["Event.tick",
+"Event.ponto"]`. Ela escuta só no canal da coisa dela, o mind (D18): o que é
 endereçado à coisa chega ali primeiro, antes do espaço, quando pode mudar
 `e.data` ou `e.hold()`; o que acontece no espaço da coisa, ou nos canais
 públicos de `"on": ["radio.global"]`, a coisa ouve e repassa ali, uma vez. Quem
 pesa mais ouve primeiro: `weight(e)`, que toda coisa tem, lê `"weights":
-{ "event.ponto": 5 }` (o herdeiro pesa igual, 0 quando não diz), e uma coisa
+{ "Event.ponto": 5 }` (o herdeiro pesa igual, 0 quando não diz), e uma coisa
 pesa o tanto da mecânica mais pesada dela; no empate, a ordem de chegada. Um
 script pode reescrever `weight` para pesar pelas marcas, nunca por sorteio. Uma mecânica que diz `listens` escreve `_on_received`, ou o boot
 avisa (`HookValidator`); a que não ouve nada, como um efeito, não precisa. A
@@ -241,18 +250,18 @@ Universe"). O `Universe` é a coisa que guarda um jogo: o que está numa partida
 está dentro dele, em qualquer profundidade; ele tem o sorteio semeado,
 `rng`, e um espaço próprio, o canal público de quem está dentro; ele não fica
 dentro de nada. `start(semente)` o abre. Um jogo sem turno escreve só
-`{ "id": "universe.festa" }`. A `Match`, a partida (D13a; antes `Table`:
+`{ "id": "Universe.festa" }`. A `Match`, a partida (D13a; antes `Table`:
 "eu quero mudar o nome table, acho q faz sentido pro sw1 mas nao eh um bom nome
 generico"), é um universo com turno, do módulo da lib: as fases (`"phases"`),
 a conta dos turnos e o dado (`"dice"`, dentro dela), `play_turn()`, e o dado
 jogado com o sorteio dela, `versus(ataque, defesa)` e `against(base,
-dificuldade)`. Um jogo escreve a sua como herdeira, `universe.match.mesa`.
+dificuldade)`. Um jogo escreve a sua como herdeira, `Universe.match.mesa`.
 Uma mecânica acha o universo da coisa dela com `universe()`, e a partida com
 `universe() as Match`.
 
 **As tags** (D9d). Uma tag é uma coisa dentro de outra, da nativa `tag`, sem
-gancho e sem dado: `{ "id": "tag.rapida" }` e a bola com
-`"inside": ["mechanic.voo", "tag.rapida"]`. `coisa.is_a(&"rapida")` pergunta
+gancho e sem dado: `{ "id": "Tag.rapida" }` e a bola com
+`"inside": ["Mechanic.voo", "Tag.rapida"]`. `coisa.is_a(&"rapida")` pergunta
 o que a coisa é, pela cadeia dela ou por uma tag dentro dela, ou herdeira de
 uma. Um efeito com `"reaches": ["rapida"]` alcança só as coisas que são uma
 delas; sem `reaches`, alcança todas. A tag entra e sai como qualquer coisa,
@@ -305,8 +314,8 @@ declara as dos seus campos em `"species"`, e os herdeiros herdam a declaração
 e põem a deles por cima:
 
 ```json
-{ "id": "thing.bola", "speed": 2, "species": { "speed": "rapidez", "x": "int" } }
-{ "id": "species.rapidez", "type": "int", "min": 0, "max": 12 }
+{ "id": "Thing.bola", "speed": 2, "species": { "speed": "rapidez", "x": "int" } }
+{ "id": "Species.rapidez", "type": "int", "min": 0, "max": 12 }
 ```
 
 - Uma espécie é uma coisa do conteúdo, herdeira da nativa `species`: um
@@ -329,7 +338,7 @@ e põem a deles por cima:
   min, max, atual e função pra encher e esvaziar)") vêm do módulo da lib, e um
   jogo as nomeia sem escrever nenhuma. O `stat` é um número de uma coisa, um
   `int` de 0 para cima (a AGI de 10), e uma espécie do jogo herda dele:
-  `{ "id": "species.stat.rapidez", "max": 12 }`. O `box` é uma reserva,
+  `{ "id": "Species.stat.rapidez", "max": 12 }`. O `box` é uma reserva,
   `{ "now": 3, "max": 5 }`: o `now` fica sempre entre o `min` (0 quando não
   diz) e o `max` (sem `max`, sem teto). Um número ou uma operação escrita sobre
   um box vai para o `now`, então um efeito de `"mods": { "vida": "+2" }` o
@@ -340,13 +349,13 @@ e põem a deles por cima:
   que não existe, de um valor de outro tipo (`"peso": "dez"` num `int`), e de
   uma espécie de um tipo que não é nenhuma das palavras.
 - Um campo de uma espécie `ref` guarda o id de uma coisa cuja cadeia chega
-  ao `of` dela (D12c, sw1:R1): `{ "id": "species.dado", "type": "ref",
+  ao `of` dela (D12c, sw1:R1): `{ "id": "Species.dado", "type": "ref",
   "of": "dice" }`, e a quadra declara `"dice": "dado"`. Um id que não é coisa
   nenhuma, ou que é coisa de outro tipo, **para o boot**, com a coisa e o campo.
 - As marcas de um evento (D12b, "evento é basicamente uma thing de campos")
-  se declaram do mesmo jeito, na definição dele: `{ "id": "event.chegada",
+  se declaram do mesmo jeito, na definição dele: `{ "id": "Event.chegada",
   "species": { "lado": "text", "y": "int", "bola": "thing" } }`. O boot avisa
-  de um `{marca}` do `text` ou de um `effect.on` que ela não declara; e a
+  de um `{marca}` do `text` ou de um `Effect.on` que ela não declara; e a
   primeira vez que se envia uma marca que a definição não declara, ou de outra
   espécie, o `Event.make` avisa, uma vez por evento e marca a cada módulo. Um
   evento que não declara nada não é conferido.
@@ -360,10 +369,10 @@ e põem a deles por cima:
 
 **Dentro, por id (J204).** Uma coisa põe dentro dela cada coisa uma vez, pelo
 nome: um herdeiro ou um patch que a nomeia de novo não põe outra, e `birth` e
-`mechanic.birth` são a mesma. O `inside` pode ser um mapa, cada coisa com os
+`Mechanic.birth` são a mesma. O `inside` pode ser um mapa, cada coisa com os
 campos que a de fora dá a ela, mesclados por cima dos dados dela quando entra:
 a fazenda põe `{ "work": { "dc": 12 } }`, a mina `{ "work": { "dc": "+4" } }`
-sobre o 10 do `work`, e o `mechanic.work` fica como estava. Um campo que a de
+sobre o 10 do `work`, e o `Mechanic.work` fica como estava. Um campo que a de
 dentro não tem é aviso no boot (`InsideValidator`), menos `listens`,
 `weights` e `on`, que a lib lê de toda mecânica. Também é aviso o que não faz
 sentido dentro (D17): uma herdeira de `event`, que acontece e passa, ou de
@@ -383,7 +392,7 @@ fora dele não é de coisa nenhuma, qualquer que seja o nome. O
 coisa.
 
 **Sorteio pela família** (J205). Um sorteio diz o molde, não a lista:
-`{ "from": "event.weather" }` tira uma das coisas da família de `weather`,
+`{ "from": "Event.weather" }` tira uma das coisas da família de `weather`,
 as que herdam dele, nunca uma `abstract`, cada uma pelo seu `weight` (1
 quando não diz, e a de 0 nunca sai). Um clima, uma arena ou uma carta nova
 entra no sorteio só por existir, a de um mod também, sem ninguém editar
@@ -422,10 +431,10 @@ lib não sabe nenhuma cor: o jogo diz quais são, como dado (J141).
   sem chroma pinta a imagem como foi desenhada.
 
 ```json
-{ "id": "chroma.two_tone", "keys": { "main": "#ffffff", "second": "#808080" } }
-{ "id": "chroma.qud", "keys": { "foreground": "#000000", "detail": "#ffffff" }, "palette": "qud_colors" }
-{ "id": "chroma.nes", "keys": "nes_day" }
-{ "id": "palette.nes_day", "colors": { "sky": "#5c94fc", "brick": "#c84c0c" } }
+{ "id": "Chroma.two_tone", "keys": { "main": "#ffffff", "second": "#808080" } }
+{ "id": "Chroma.qud", "keys": { "foreground": "#000000", "detail": "#ffffff" }, "palette": "qud_colors" }
+{ "id": "Chroma.nes", "keys": "nes_day" }
+{ "id": "Palette.nes_day", "colors": { "sky": "#5c94fc", "brick": "#c84c0c" } }
 ```
 
 ```gdscript
@@ -455,12 +464,12 @@ campos de um jogo guardam ids, então o jogo diz, como dado, numa coisa do tipo
 `ref` para cada tipo dele, com o id do tipo de que fala:
 
 ```json
-{ "id": "ref.mutant", "fields": {
+{ "id": "Ref.mutant", "fields": {
     "element": "element",
     "habitat[]": "biome",
     "stats{}": "stat",
     "res": { "def": "element", "also": ["luxury"] } } }
-{ "id": "ref.bot", "fields": { "plays[]": "class" } }
+{ "id": "Ref.bot", "fields": { "plays[]": "class" } }
 ```
 
 - Um caminho desce pelas chaves de um dicionário, `battle.hit.stat`. `[]` lê
@@ -568,10 +577,10 @@ python tools/host.py --run res://addons/d5star/tests/bench.tscn       # o tempo 
 - O jogo da demo mora na lib, em `tests/game/`, atrás de um `.gdignore`: um jogo que monta a lib nunca o vê, nem no
   editor nem na build. Por isso nada em `tests/` declara `class_name`: a pasta ignorada não entra no registro.
 - O módulo `rally` é um jogo de raquete e bola, máquina contra máquina, em turnos fixos e sem a física do Godot, que
-  passa pelas nativas e pelas coisas comuns: a `Match` (a quadra, a semente, a fase `event.tick`), as `Thing` (a bola e as
+  passa pelas nativas e pelas coisas comuns: a `Match` (a quadra, a semente, a fase `Event.tick`), as `Thing` (a bola e as
   raquetes), as `Mechanic` (o voo, a máquina, o placar), os `Event` (a chegada, a rebatida, o ponto), o `Dice` (o
-  d5\* de cada rebatida) e o `Effect` (`effect.embalo`, a bola mais rápida depois de um ponto, que acaba sozinho). O
-  saque sai de um sorteio pela família `event.saque`.
+  d5\* de cada rebatida) e o `Effect` (`Effect.embalo`, a bola mais rápida depois de um ponto, que acaba sozinho). O
+  saque sai de um sorteio pela família `Event.saque`.
 - O mod `rally_turbo` pede o `rally` e muda os números dele por mescla (`"speed": "+1"`, `"size": "-2"`), e traz um
   saque a mais, que entra no sorteio só por existir.
 - A cena da quadra fica no módulo `rally`, em `scene/quadra/`, e o `rally_turbo` joga nela sem ter uma (D15).
@@ -579,8 +588,9 @@ python tools/host.py --run res://addons/d5star/tests/bench.tscn       # o tempo 
   com uma segunda junção, e o `rally` a pede com `"requires": ["placar"]`.
 - As suítes (T16) vieram do Scrap Tribes e rodam no `tests/run.tscn`: `test_rally` (cada módulo boota como um
   jogo, a mesma semente dá o mesmo placar), `test_modules`, `test_merge`, `test_defs` (só o que a 0.18.0
-  mantém), `test_mod` (o `rally_turbo` e um mod de usuário escrito em `user://`), `test_layers` (T17, D14) e
-  `test_save` (a língua e os arquivos do jogador, D14b e D14e).
+  mantém), `test_mod` (o `rally_turbo` e um mod de usuário escrito em `user://`), `test_layers` (T17, D14),
+  `test_save` (a língua e os arquivos do jogador, D14b e D14e) e `test_guide` (T20a: a lib não escreve nenhum nome
+  que o guia da 0.18 diz que saiu, e toda chave que o boot recusa está no guia).
 - **As camadas** (T17, D14), da spec do autor: 0.0 `Drive` e `Log` (com `util/` e `resources/`), 0.1 a Thing e o
   canal, 0.2 `God`, 0.3 `The` e `I18n`, e acima de todas as telas, o boot e o plugin; 1.5, o módulo da lib.
   Nenhum arquivo usa uma classe ou um autoload de uma camada acima da sua: o `above` de `tests/layers.json`

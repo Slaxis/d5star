@@ -128,12 +128,12 @@ func _on(h: TestHelper) -> bool:
 	var folder: String = ROOT + "/user/" + MOD
 	_write(folder + "/module.json", JSON.stringify({ "id": MOD, "requires": ["rally"] }))
 	_write(folder + "/content/things/ouvido.json", JSON.stringify([
-		{ "id": "mechanic.ouvido", "listens": ["event.ponto"], "on": ["radio.teste"] },
-		{ "id": "mechanic.porteiro", "weights": { "event.ponto": 1 }, "listens": ["event.ponto"] },
-		{ "id": "mechanic.ouvido.forte", "weights": { "event.ponto": 5 } },
-		{ "id": "thing.alvo", "inside": ["ouvido"] },
-		{ "id": "thing.guardado", "inside": ["ouvido", "porteiro"] },
-		{ "id": "thing.pesado", "inside": ["forte"] },
+		{ "id": "Mechanic.ouvido", "listens": ["event.ponto"], "on": ["radio.teste"] },
+		{ "id": "Mechanic.porteiro", "weights": { "event.ponto": 1 }, "listens": ["event.ponto"] },
+		{ "id": "Mechanic.ouvido.forte", "weights": { "event.ponto": 5 } },
+		{ "id": "Thing.alvo", "inside": ["ouvido"] },
+		{ "id": "Thing.guardado", "inside": ["ouvido", "porteiro"] },
+		{ "id": "Thing.pesado", "inside": ["forte"] },
 	]))
 	_write(folder + "/content/things/ouvido.gd", "\n".join([
 		"extends Mechanic",

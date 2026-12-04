@@ -38,7 +38,7 @@ pra frente".
 | P14 | A Species | D12a, D12b, D12c | O major das Things |
 | P15 | As Things comuns | D4, D13a, D13b, D15 | O major das Things |
 | P16 | As camadas | D14a, D14b, D14c, D14d, D14e | O major das Things |
-| P17 | A migração | T20a, T20b | O major das Things |
+| P17 | A migração | D19, T20a, T20b | O major das Things |
 
 ## Backlog
 
@@ -88,6 +88,7 @@ pra frente".
 | D14c | [D] 2026-12-04 desdobrado do D14: a validação das Things é do `God`: os validadores saem do `Drive` para `globals/god/validator/`, o `ThingHub` os roda na troca de módulo, e `God.boot_errors()` junta o que para o boot | O major das Things |
 | D14d | [D] 2026-12-04 desdobrado do D14: o formato do conteúdo é do `Drive`: o id em cadeia e a mescla das camadas, com os operadores, são do `Content` (0.0), que o `DefManager` usa para ler as Things; a `Species` combina por cima dela | O major das Things |
 | D14e | [D] 2026-12-04 desdobrado do D14: o save: o disco só pelo `Drive` (o `SaveHub` lê e escreve os arquivos do jogador por ele) e o `The.snapshot()` sem o resto de Node; o teste das camadas confere que só o `Drive` toca o disco | O major das Things |
+| D19 | [P] 2026-12-04 achado na A20 da w4v3s: o nome único da 0.18 deixava uma declaração `ref` (`ref.interval`, que fala de `interval`) e uma Thing com o nome do próprio tipo (`musician.musician`) sem jeito de se escrever, e a suíte não pegava porque o rally não declarava `ref`. [D] 2026-12-04 "qq tu acha de usar camel case num caso e lower case no outro?" e "ok p tudo": a primeira palavra do id é o tipo, em CamelCase e obrigatória (`Thing.raquete.esquerda`, `Interval.perfect_fourth`, `Ref.interval`, `Musician.musician`), as outras minúsculas; a lib guarda o tipo em snake case (`MapTemplate` é `map_template`); um tipo não é uma Thing, então os dois nunca disputam um nome; o boot recusa o tipo minúsculo e diz o id a escrever; as nativas viram `Thing`, `Mechanic`, `Event`, `Effect`, `Universe`, `Tag`, `Species`, `View`, e as do jogo também (`Card`); o rally ganha um tipo `Lado` e a declaração `Ref.lado`; entra antes da `rc.1` | O major das Things |
 | T20a | [D] 2026-12-04 desdobrado do T20 ("1 sim 2 sim 3 sim 4 sim 5 sim"): o guia da 0.18, um arquivo só, `docs/GUIA-0.18.md`: o que saiu e o que entra no lugar, e uma seção por jogo e por lib com quanto cada um usa hoje; um teste confere que nada que o guia diz que saiu ficou na lib; os recados nos `handoff` do pf e do sw1; a tag de ensaio `v0.18.0-rc.1` em `dev`, que os dois fixam para se refatorar em paralelo, e a `v0.18.0` depois do teste do autor no pf | O major das Things |
 | T20b | [D] 2026-12-04 desdobrado do T20: a c4rd5 e a w4v3s numa versão em cima da 0.18 (os pedidos R1 e R2), cada uma com a tag de ensaio `-rc.1`; a h3x4x fica como está (só usa `God.media.script`); a prova é a dos jogos: a w4v3s pelo MIDI do T19 do pf, a c4rd5 na migração do sw1 | O major das Things |
 | D3 | [D] 2026-12-03 "um release major no framework base da lib, as things. mas eu te instruo pra frente": o escopo vem do autor, e se desdobra com `/roadmap unfold`. A spec chegou em 2026-12-03 e está, com a análise e as decisões em aberto, em `docs/SPEC-0.18.md` | O major das Things |

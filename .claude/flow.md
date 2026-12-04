@@ -29,6 +29,8 @@ cites its id, and the author's hand test of `dev` is the gate. The history the g
 | `bus/`, `media/`, `util/` | the bus, chroma and palette, `D5` (the d5*) and `SeedRng` |
 | `README.md` | the reference, in Portuguese |
 | `docs/ROADMAP.md`, `docs/CHECKLIST.md` | the plan |
+| `docs/GUIA-0.18.md` | the guide of the migration from 0.17, what each game and lib changes (T20a) |
+| `tools/` | `host.py`, the D5Star Demo; `old_names.py`, what a project still writes of 0.17, by the guide |
 
 The longer contract (Thing, Mechanic, Event, Effect, Dice, Table) is still `docs/D5STAR.md` of Scrap Tribes.
 

@@ -5,9 +5,9 @@
 # sends in order on each turn. A game names its own as a heir:
 #
 #   {
-#     "id": "match.mesa",
+#     "id": "Universe.match.mesa",
 #     "phases": ["event.pre", "event.turn", "event.post"],
-#     "dice": "dice.d5"
+#     "dice": "Thing.dice.d5"
 #   }
 #
 # The match runs no mechanic by itself: whatever moves in a phase is a mechanic

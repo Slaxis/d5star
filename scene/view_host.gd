@@ -4,7 +4,7 @@
 # and builds each view in its slot, in the order the screen holds them.
 #
 #   {
-#     "id": "thing.hud",
+#     "id": "Thing.hud",
 #     "slots": {
 #       "top":   { "anchors": [0, 0, 1, 0], "offsets": [0, 0, 0, 36], "box": "row" },
 #       "left":  { "anchors": [0, 0, 0, 1], "offsets": [0, 40, 280, -124] },

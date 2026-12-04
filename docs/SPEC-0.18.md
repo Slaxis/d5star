@@ -313,3 +313,21 @@ pro refactory nos dois clis em paralelo".
 | 3 | sim | As libs passam a `ship: direct`, como a D5Star: a feature entra em `dev` por merge, e enviar o branch e o `dev` é a palavra do autor. |
 | 4 | sim | A prova das libs é a dos jogos: a w4v3s pelo MIDI do T19 do pf, a c4rd5 na migração do sw1. |
 | 5 | sim | A tag de ensaio `v0.18.0-rc.1` em `dev`, e as libs em `v0.2.0-rc.1`; o pf e o sw1 se refatoram **em paralelo** sobre elas, cada um conferindo contra o próprio T19. Um defeito da lib que um jogo achar vira uma `rc.2` para os dois. A `v0.18.0` sai depois do teste do autor no pf. Isto muda a ordem do T20 ("o pf religa primeiro [...] e depois o sw1"): o teste do autor continua sendo no pf primeiro. |
+
+## 16. O tipo em CamelCase (D19, 2026-12-04)
+
+A A20 da w4v3s achou o furo: com o nome único, uma declaração `ref` (`ref.interval`, que fala do tipo `interval`)
+e uma Thing com o nome do próprio tipo (`musician.musician`) não tinham como se escrever. O autor propôs "camel case
+num caso e lower case no outro" e respondeu "ok p tudo":
+
+| # | Decisão |
+|---|---|
+| 1 | A primeira palavra do id é o tipo, em CamelCase e obrigatória; as outras, minúsculas. O boot recusa a minúscula e diz como escrever. |
+| 2 | As nativas são `Thing`, `Mechanic`, `Event`, `Effect`, `Universe`, `Tag`, `Species` e `View`, e as do jogo também (`Card`). A `Match` e o `Dice` do módulo `d5star` são Things: `Universe.match`, `Thing.dice`. |
+| 3 | Entra como D19, antes da `rc.1`; o rally ganha uma `ref` e o guia, a regra. |
+
+A lib guarda o tipo em snake case, como as nativas e os Defs sempre se chamaram: `MapTemplate.ilha` é do Def
+`map_template` (`Content.key`, `Content.written`). Um tipo não é uma Thing: a raiz de um id de duas palavras é
+sempre o tipo, mesmo que uma Thing tenha aquele nome (`Ref.interval`, `Musician.musician`); `Birth.twins`, quando
+`birth` é `Mechanic.birth`, é uma cadeia cortada, e o boot diz a inteira.
+

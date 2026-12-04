@@ -4,7 +4,7 @@
 # Thing put in it shares, closed when it dies; and it has the seeded draw of the
 # match, `rng`. A universe sits inside nothing.
 #
-#   { "id": "universe.festa" }
+#   { "id": "Universe.festa" }
 #
 # A game with no turns plays on a universe; a game of turns plays on a Match,
 # a universe with phases, turns and a die. A mechanic finds the universe its

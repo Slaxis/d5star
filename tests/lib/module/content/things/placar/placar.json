@@ -1,3 +1,3 @@
 [
-  { "id": "mechanic.placar", "listens": ["event.ponto", "effect_over"] }
+  { "id": "Mechanic.placar", "listens": ["Event.ponto", "effect_over"] }
 ]

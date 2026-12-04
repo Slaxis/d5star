@@ -24,11 +24,13 @@
 #
 # The chain is the only format (D9b, sw1:R4): a Thing writes no `def` and no
 # `ancestor`, and its chain must be the whole one, its parent's chain and its
-# name: `raquete.esquerda` is no id when `raquete` is `thing.raquete`. The root
-# is the def: a native Thing that a lib registers (`natives` in engine.json and
-# d5star.json), the parent of the Things written right under it; or a Def of
-# the game, provided or inferred, which gives its Things no data (`flow` in
-# `flow.rally_flow`). The name is unique, as a class_name is.
+# name: `Raquete.esquerda` is no id when `raquete` is `Thing.raquete`. The root
+# is the def, the type, written in CamelCase and kept in snake case (D19): a
+# native Thing that a lib registers (`natives` in engine.json and d5star.json),
+# the parent of the Things written right under it; or a Def of the game,
+# provided or inferred, which gives its Things no data (`Flow` in
+# `Flow.rally_flow`). The name of a Thing is unique, as a class_name is; a type
+# is no Thing, so `Ref.interval` and `Musician.musician` are Things.
 #
 # Mesclar (J188): the Things read with one name and one def are the layers of
 # one Thing, as Caves of Qud merges a blueprint: each changes only what it
@@ -316,7 +318,12 @@ func _take(raw: Dictionary, path: String, fallback_id: String, found: Array[Dict
 			return
 		raw[KEY_ID] = fallback_id
 	var entry: Dictionary = { "thing": raw, "path": path }
-	var written: String = _key(String(raw[KEY_ID]))
+	var raw_id: String = String(raw[KEY_ID]).strip_edges()
+	if not Content.typed(raw_id):
+		_error(path, "'%s' writes no type: the first word of an id is its type, in CamelCase: write '%s' (D19)" % [
+			raw_id, Content.written(raw_id)])
+		return
+	var written: String = _key(raw_id)
 	for key: String in GONE:
 		if raw.has(key):
 			_error(path, "'%s' writes '%s': %s" % [written, key, GONE[key]])
@@ -331,12 +338,12 @@ func _take(raw: Dictionary, path: String, fallback_id: String, found: Array[Dict
 func _split_id(entry: Dictionary, written: String) -> bool:
 	var chain: PackedStringArray = written.split(Content.ID_DOT)
 	if chain.has(""):
-		_error(entry["path"], "'%s' is no id: an id is <def>.<...>.<name>, with no empty word" % written)
+		_error(entry["path"], "'%s' is no id: an id is <Type>.<...>.<name>, with no empty word" % _label(entry))
 		return false
 	var parent: String = chain[chain.size() - 2]
 	var own_name: String = chain[chain.size() - 1]
 	if natives.has(own_name):
-		_error(entry["path"], "'%s' takes the name of the native '%s'" % [written, own_name])
+		_error(entry["path"], "'%s' takes the name of the native '%s'" % [_label(entry), own_name])
 		return false
 	entry["name"] = own_name
 	entry["parent"] = parent
@@ -350,16 +357,39 @@ func _whole_chain(entry: Dictionary, by_id: Dictionary) -> bool:
 	var chain: PackedStringArray = entry["chain"]
 	var parent: String = entry["parent"]
 	var label: String = _label(entry)
+	if chain.size() == 2:
+		return _a_type(entry, by_id)    # the first word is the type, never a Thing (D19)
 	if natives.has(parent) or not by_id.has(parent):
-		if chain.size() == 2:
-			return true
 		_error(entry["path"], "'%s' names '%s' in its chain, and no Thing is '%s'" % [label, parent, parent])
 		return false
 	var above: Dictionary = by_id[parent][0]
 	var expected: PackedStringArray = (above.get("chain", PackedStringArray([parent])) as PackedStringArray).duplicate()
 	expected.append(String(entry["name"]))
 	if expected != chain:
-		_error(entry["path"], "'%s' is not the whole chain: write '%s'" % [label, Content.ID_DOT.join(expected)])
+		_error(entry["path"], "'%s' is not the whole chain: write '%s'" % [label, Content.written(Content.ID_DOT.join(expected))])
+		return false
+	return true
+
+# Whether the type an entry writes right under it is no Thing of another type:
+# `Birth.twins` when `birth` is `Mechanic.birth` is a chain cut short, said with
+# the chain to write. A declaration of `Ref` has the name of the type it speaks
+# of, and a Thing may have the name of its own type, `Musician.musician` (D19).
+func _a_type(entry: Dictionary, by_id: Dictionary) -> bool:
+	var parent: String = entry["parent"]
+	if natives.has(parent):
+		return true
+	for other: Dictionary in by_id.get(parent, []):
+		var chain: Variant = other.get("chain", null)
+		if not chain is PackedStringArray:
+			continue
+		var root: String = (chain as PackedStringArray)[0]
+		if root == Refs.DEF or root == parent:
+			continue
+		var whole: PackedStringArray = (chain as PackedStringArray).duplicate()
+		whole.append(String(entry["name"]))
+		_error(entry["path"], "'%s' writes the type '%s', which is the Thing '%s': write '%s'" % [
+			_label(entry), parent.to_pascal_case(), _label(other),
+			Content.written(Content.ID_DOT.join(whole))])
 		return false
 	return true
 
@@ -519,7 +549,7 @@ func _name(entry: Dictionary) -> String:
 
 # The id of an entry as it was written, for what the boot says.
 func _label(entry: Dictionary) -> String:
-	return _key(String(entry["thing"][KEY_ID]))
+	return String(entry["thing"][KEY_ID]).strip_edges()
 
 # The Thing an entry inherits from: its ancestor, or the parent in an id of the
 # format of J188; "" when none.
@@ -562,8 +592,8 @@ func _def_of(entry: Dictionary, by_id: Dictionary, chain: Array) -> String:
 		_error(entry["path"], "'%s' names no def, and has no ancestor to take one from" % label)
 	elif natives.has(ancestor):
 		def_id = ancestor
-	elif entry.has("chain") and not by_id.has(ancestor):
-		def_id = ancestor    # the root is a Def of the game, and gives no data
+	elif entry.has("chain") and ((entry["chain"] as PackedStringArray).size() == 2 or not by_id.has(ancestor)):
+		def_id = ancestor    # the root is a Def of the game, and gives no data; a Thing may share its name (D19)
 		entry["def_root"] = true
 	elif chain.has(id):
 		_error(entry["path"], "'%s' is its own ancestor: %s" % [label, " -> ".join(chain + [id])])
