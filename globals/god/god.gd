@@ -31,6 +31,9 @@ func _ready() -> void:
 	# names it, so the Thing never calls up for it (D12a); a module change
 	# forgets the ones made.
 	Species.maker = things.create
+	# The catalog, the same way: a Thing finds what it inherits, and makes what it
+	# lends, without calling God (D14a).
+	Thing.catalog = things.catalog()
 	Drive.active_module_changed.connect(func(_module_id: String) -> void: Species.forget())
 	for hub: D5Hub in hubs():
 		Drive.active_module_changed.connect(hub.on_module_changed)

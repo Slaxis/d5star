@@ -132,7 +132,7 @@ func hold() -> void:
 ## read it, never change it.
 func lineage() -> Array[StringName]:
 	if _lineage_id != thing_id or _lineage_ancestor != ancestor:
-		_lineage = God.things.lineage(thing_id if ancestor == "" else ancestor + ID_DOT + thing_id, NATIVE)
+		_lineage = catalog.lineage(thing_id if ancestor == "" else ancestor + ID_DOT + thing_id, NATIVE)
 		_lineage_id = thing_id
 		_lineage_ancestor = ancestor
 	return _lineage
@@ -140,7 +140,7 @@ func lineage() -> Array[StringName]:
 ## The Thing of the content that defines it, shared by every time it happens;
 ## null for a fact of before.
 func definition() -> Thing:
-	return God.things.definition(lineage())
+	return catalog.definition(lineage())
 
 ## Its text, in the language of the game, with each mark in its place: a Thing
 ## by its name, anything else as it reads. "" when it has no text.
@@ -216,7 +216,7 @@ func _thing_at(on: String) -> Thing:
 # event happens again.
 static func _effect(written: Variant, defined: Thing) -> Effect:
 	if written is String:
-		return God.things.create(Thing.name_of(String(written))) as Effect
+		return Thing.catalog.create(Thing.name_of(String(written))) as Effect
 	if not written is Dictionary:
 		return null
 	var made := Effect.new()

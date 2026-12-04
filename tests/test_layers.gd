@@ -27,6 +27,7 @@ func tests() -> Array:
 		"test_every_file_of_the_library_has_a_layer",
 		"test_no_layer_calls_one_above_but_the_listed",
 		"test_a_listed_call_that_is_gone_leaves_the_list",
+		"test_a_thing_reads_the_catalog_god_hands_it",
 	]
 
 func test_a_name_in_a_comment_or_a_text_is_no_call(h: TestHelper) -> void:
@@ -69,6 +70,21 @@ func test_a_listed_call_that_is_gone_leaves_the_list(h: TestHelper) -> void:
 				gone.append("%s no longer calls %s: take it out of layers.json" % [rel, name])
 	h.assert_eq(gone, [] as Array[String], "every listed call is still there; one that is gone leaves the list")
 	print("      · %d calls above in %d files, as layers.json lists" % [_count(listed), listed.size()])
+
+# A Thing finds what it inherits in the catalog God hands it at boot, and never calls God, a layer above it (D14a):
+# with a catalog of its own, a Thing reads that one. An idol of a relic is a Thing only that catalog knows.
+func test_a_thing_reads_the_catalog_god_hands_it(h: TestHelper) -> void:
+	h.assert_true(Thing.catalog != null and Thing.catalog == God.things.catalog(), "God hands its catalog at boot")
+	var own := ThingCatalog.new()
+	own.register_runtime_type({ "id": "thing.relic" })
+	own.register_runtime_type({ "id": "thing.relic.idol" })
+	var kept: ThingCatalog = Thing.catalog
+	Thing.catalog = own
+	var idol: Thing = own.create("idol") as Thing
+	h.assert_eq(idol.lineage(), [&"idol", &"relic", &"thing"] as Array[StringName],
+		"the idol's chain is the one of the catalog it was handed, up to the native")
+	h.assert_true(idol.is_a("relic") and not God.things.lineage("idol").has(&"thing"), "God's catalog knows no idol")
+	Thing.catalog = kept
 
 # --- helpers ---
 

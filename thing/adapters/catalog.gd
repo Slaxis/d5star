@@ -30,6 +30,12 @@ var _types: Dictionary = {}
 var _resolved: Dictionary = {}
 var _prototypes: Dictionary = {}
 var _runtime_specs: Dictionary = {}
+# The lineages worked out, by the native they must reach ("" for any), then by
+# the id asked (J189).
+var _lineages: Dictionary = {}
+# The definitions of the events of the content, by name, built once (J189);
+# null for a name that defines none.
+var _definitions: Dictionary = {}
 
 func _init() -> void:
 	_assembler = ThingAssembler.new()
@@ -45,6 +51,12 @@ func reset() -> void:
 	_resolved.clear()
 	_prototypes.clear()
 	_runtime_specs.clear()
+	_forget_chains()
+
+# What was worked out from the types, which a type registered at runtime may change.
+func _forget_chains() -> void:
+	_lineages.clear()
+	_definitions.clear()
 
 func _is_thing_payload(raw: Dictionary) -> bool:
 	if not raw.has(KEY_ID):
@@ -54,8 +66,10 @@ func _is_thing_payload(raw: Dictionary) -> bool:
 func _merge_data(base: Dictionary, extra: Dictionary) -> Dictionary:
 	return Species.merge_fields(base, extra)
 
+# The script a Thing is born from: the `<id>.gd` of the content of the active
+# modules, a mod's before the game's.
 func _script(script_id: String) -> Script:
-	return God.things.script(script_id)
+	return Drive.script_by_id(script_id)
 
 func _has_script(script_id: String) -> bool:
 	if script_id == "":
@@ -68,7 +82,7 @@ func _has_script(script_id: String) -> bool:
 # among them → the native `thing`.
 #
 # Its own script: the `<id>.gd` of the content of the active modules
-# (`God.things.script`), the model of Caves of Qud — a Thing with
+# (`Drive.script_by_id`), the model of Caves of Qud — a Thing with
 # `"id": "lamp"` is born from the `lamp.gd` its module brings, a script
 # that extends Thing, and a mod's `lamp.gd` takes the place of the game's.
 # A heir with no script of its own is born from its ancestor's.
@@ -114,7 +128,7 @@ func _get_type(type_id: String) -> ThingType:
 		return null
 	if _types.has(key):
 		return _types[key]
-	var written: Array[Dictionary] = God.things.layers(key)
+	var written: Array[Dictionary] = Drive.layers(key)
 	if written.is_empty() or (written.size() == 1 and not _is_thing_payload(written[0])):
 		return null
 	var parsed: ThingType = _parse_type(written[0])
@@ -226,6 +240,7 @@ func register_runtime_type(spec: Dictionary, replace: bool = true) -> ThingType:
 	var type_id: String = String(raw.get(KEY_ID, "")).strip_edges().to_lower()
 	if type_id == "":
 		return null
+	_forget_chains()
 	if type_id.contains(Thing.ID_DOT):
 		# An id that says its parent, `<parent>.<name>` (J188).
 		raw[KEY_ANCESTOR] = Thing.parent_of(type_id)
@@ -272,6 +287,7 @@ func clear_runtime_types() -> void:
 		_types.erase(type_id)
 		_prototypes.erase(type_id)
 	_runtime_specs.clear()
+	_forget_chains()
 
 func has_runtime_type(type_id: String) -> bool:
 	var key: String = String(type_id).strip_edges().to_lower()
@@ -287,6 +303,49 @@ func get_runtime_spec(type_id: String) -> Dictionary:
 	if entry is Dictionary:
 		return (entry as Dictionary).duplicate(true)
 	return {}
+
+# The name of a Thing and the names it inherits, the closest first, up to the
+# native at the root of its chain: `[&"melee", &"attack", &"event"]` for
+# `attack.melee` (J189). A whole id gives the parent of a Thing no module
+# wrote. With `root`, a chain that does not reach that native is only its name:
+# an event of before, `pain`, is heard only as itself. Worked out once per id;
+# the array is shared, so read it and never change it.
+func lineage(id: String, root: String = "") -> Array[StringName]:
+	var of_root: Dictionary = _lineages.get(root, {})
+	if of_root.has(id):
+		return of_root[id]
+	var chain: Array[StringName] = []
+	var name: String = Thing.name_of(id)
+	var parent: String = Thing.parent_of(id)
+	while name != "" and not chain.has(StringName(name)):
+		chain.append(StringName(name))
+		if Drive.is_native(name):
+			break
+		var type: ThingType = get_type(name)
+		if type == null:
+			type = resolve_type(name)   # a type registered at runtime
+		var up: String = type.ancestor if type != null and type.ancestor != "" else parent
+		parent = ""
+		name = Thing.name_of(up)
+	if root != "" and (chain.is_empty() or chain.back() != StringName(root)):
+		chain = [StringName(Thing.name_of(id))] as Array[StringName]
+	of_root[id] = chain
+	_lineages[root] = of_root
+	return chain
+
+# The Thing that defines an event of the content, by its lineage, built once
+# with its mechanics and shared by every time it happens; null when the
+# lineage does not reach `event` or no module wrote its name (J189).
+func definition(lineage: Array[StringName]) -> Thing:
+	if lineage.size() < 2 or lineage.back() != StringName(Event.NATIVE):
+		return null
+	var name: StringName = lineage[0]
+	if not _definitions.has(name):
+		var defined: Thing = null
+		if resolve_type(String(name)) != null:
+			defined = create(String(name)) as Thing
+		_definitions[name] = defined
+	return _definitions[name]
 
 func get_type(type_id: String) -> ThingType:
 	return _get_type(type_id)

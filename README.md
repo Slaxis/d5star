@@ -362,6 +362,9 @@ um efeito chega por um evento, e uma coisa vai para o universo com
 `Universe.put`.
 
 `God.things.create(id)` monta a coisa a partir do script dela, com os dados.
+A coisa nunca chama o `God`, que fica numa camada acima dela (D14a): o `God` lhe
+entrega o catálogo do módulo no boot, `Thing.catalog`, onde ela acha a linhagem e
+monta o que um efeito empresta. `God.things.lineage(id)` continua, pelo catálogo.
 As pastas de conteúdo vêm da maior prioridade para a menor, então um mod que
 pede o jogo (`"requires"`) e traz um arquivo de mesmo nome toma o lugar do
 arquivo do jogo. Só o conteúdo dá script a uma coisa: um script do projeto

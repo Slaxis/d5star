@@ -127,18 +127,10 @@
     "resources/record.gd": [
       "I18n"
     ],
-    "thing/adapters/catalog.gd": [
-      "God"
-    ],
-    "thing/data/effect.gd": [
-      "God"
-    ],
     "thing/data/event.gd": [
-      "God",
       "I18n"
     ],
     "thing/data/thing.gd": [
-      "God",
       "I18n"
     ],
     "thing/data/type.gd": [
