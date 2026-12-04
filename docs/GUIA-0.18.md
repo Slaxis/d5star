@@ -13,8 +13,8 @@ escrita na 0.17 e na 0.18: o conteúdo em `modules/rally/content/things/quadra/`
 ## Como migrar
 
 1. Guarde o resultado de hoje na `v0.17.1`. É o T19 da D5Star, e está no seu `handoff`.
-2. Fixe o submódulo na tag de ensaio:
-   `git -C addons/d5star fetch --tags && git -C addons/d5star checkout v0.18.0-rc.1`.
+2. Fixe o submódulo na tag de ensaio mais nova:
+   `git -C addons/d5star fetch --tags && git -C addons/d5star checkout v0.18.0-rc.2`.
    Se usa a c4rd5 ou a w4v3s, fixe também a `v0.2.0-rc.1` de cada uma. Elas já estão na 0.18.
 3. No `project.godot`, apague as linhas `Air` e `Radio` da seção `[autoload]`. Os arquivos delas não existem mais,
    e o plugin só registra os cinco que ficaram: `Log`, `Drive`, `God`, `The` e `I18n`.
@@ -68,7 +68,8 @@ case, como sempre: `MapTemplate.ilha` é do Def `map_template`, e `get_def("map_
 pedaço, continua único entre as Things: `God.things.create("esquerda")` acha a Thing pelo nome.
 
 **Um tipo não é uma Thing**, então os dois nunca disputam um nome:
-- uma declaração `Ref` tem o nome do tipo de que fala, como antes: `{ "id": "Ref.interval", "fields": {...} }`;
+- uma declaração `Ref` tem o nome do tipo de que fala, como antes: `{ "id": "Ref.interval", "fields": {...} }`,
+  e de uma nativa também: `Ref.thing`, `Ref.card`;
 - uma Thing pode ter o nome do próprio tipo: `Musician.musician`.
 
 Um id com o tipo em minúsculas é um erro de boot, e o contador o mostra numa linha própria. Um texto que escreve um
