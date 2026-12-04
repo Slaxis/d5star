@@ -10,8 +10,9 @@
 # a biome, a stat, a class, the game declares in data, Things of the def
 # `ref`, and RefsValidator checks them (see Refs).
 #
-# Runs at end of every module switch — output goes to Log as warnings
-# so a broken ref doesn't fail boot but is impossible to miss.
+# Runs at end of every module switch: what `validate` finds goes to Log as
+# warnings, impossible to miss; what `stops` finds stops the boot (D12c, sw1:R1,
+# "um id que não aponta para nada para o boot"), as a Thing with no Def does.
 @abstract
 class_name Validator
 extends RefCounted
@@ -20,6 +21,11 @@ extends RefCounted
 # the check passed. The `hub` gives access to ThingCatalog queries;
 # Drive.list_all_content() gives the full raw JSON set.
 @abstract func validate(hub: ThingHub) -> Array[String]
+
+# What it finds so wrong that the game must not boot: an id that points to
+# nothing. Empty by default.
+func stops(_hub: ThingHub) -> Array[String]:
+	return []
 
 # The Things of the content by name, the last read of each: the id of a Thing
 # of the format of before, or the name in an id of the format of J188,

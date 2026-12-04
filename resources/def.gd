@@ -33,5 +33,9 @@ func merge_data(raw: Dictionary) -> void:
 func issues(_fields: Dictionary) -> Array[String]:
 	return []
 
+# What its declared fields leave unfilled, a warning; nothing by default.
+func unfilled(_fields: Dictionary) -> Array[String]:
+	return []
+
 func _key(value: String) -> String:
 	return String(value).strip_edges().to_lower()

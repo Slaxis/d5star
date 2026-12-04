@@ -62,9 +62,9 @@ func _ready() -> void:
 		_boot_error("Failed to activate module: " + module_id + "
 Modules: " + ", ".join(ids))
 		return
-	var lost: Array[String] = Drive.def_errors()
+	var lost: Array[String] = Drive.boot_errors()
 	if not lost.is_empty():
-		_boot_error("Things with no Def to hold them:\n" + "\n".join(lost))
+		_boot_error("The content is broken: Things with no Def to hold them, or ids that point to nothing:\n" + "\n".join(lost))
 		return
 	var the_rules: Codex = God.rules.current()
 	if not the_rules.is_valid():

@@ -1,8 +1,9 @@
 [
   { "id": "table.quadra", "phases": ["event.tick"], "dice": "dice.rally", "width": 80, "height": 40, "margin": 2,
-    "species": { "width": "int", "height": "int", "margin": "int" },
+    "species": { "width": "int", "height": "int", "margin": "int", "dice": "dado" },
     "inside": ["mechanic.placar", "mechanic.abertura"] },
   { "id": "dice.rally", "count": 2 },
+  { "id": "species.dado", "type": "ref", "of": "dice" },
 
   { "id": "thing.bola", "x": 40, "y": 20, "vx": 1, "vy": 0, "speed": 2, "inside": ["mechanic.voo", "tag.rapida"],
     "species": { "x": "int", "y": "int", "vx": "int", "vy": "int", "speed": "rapidez" } },

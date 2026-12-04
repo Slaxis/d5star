@@ -295,7 +295,7 @@ e põem a deles por cima:
 - Uma espécie é uma coisa do conteúdo, herdeira da nativa `species`: um
   arquivo de JSON é uma espécie nova. A declaração também pode nomear uma
   palavra, uma espécie só com o tipo: `any`, `int`, `float`, `text`, `bool`,
-  `list`, `map` ou `thing`. O campo que ninguém declara é da espécie nativa,
+  `list`, `map`, `thing` ou `ref`. O campo que ninguém declara é da espécie nativa,
   que mescla como sempre.
 - A espécie combina dois valores dela, `combine(base, escrito)`: o do herdeiro
   sobre o do ancestral (e os campos que uma coisa dá a outra no `inside`), e o
@@ -311,6 +311,10 @@ e põem a deles por cima:
 - O `SpeciesValidator` avisa no boot de um campo declarado de uma espécie
   que não existe, de um valor de outro tipo (`"peso": "dez"` num `int`), e de
   uma espécie de um tipo que não é nenhuma das palavras.
+- Um campo de uma espécie `ref` guarda o id de uma coisa cuja cadeia chega
+  ao `of` dela (D12c, sw1:R1): `{ "id": "species.dado", "type": "ref",
+  "of": "dice" }`, e a quadra declara `"dice": "dado"`. Um id que não é coisa
+  nenhuma, ou que é coisa de outro tipo, **para o boot**, com a coisa e o campo.
 - As marcas de um evento (D12b, "evento é basicamente uma thing de campos")
   se declaram do mesmo jeito, na definição dele: `{ "id": "event.chegada",
   "species": { "lado": "text", "y": "int", "bola": "thing" } }`. O boot avisa
@@ -429,12 +433,15 @@ campos de um jogo guardam ids, então o jogo diz, como dado, numa coisa do tipo
 - Um campo que não está lá, ou que tem `""` ou `null`, não nomeia nada.
   Qualquer outro valor tem que ser o id de uma coisa do tipo que o campo nomeia,
   um dos nomes do `also`, ou, com `class`, um `class_name` do projeto.
-- A cada troca de módulo, o `RefsValidator` confere tudo e avisa no log com
-  `[CrossRef]`, sem parar o boot:
+- A cada troca de módulo, o `RefsValidator` confere tudo. Um id que não
+  aponta para nada **para o boot** (D12c, sw1:R1), como uma coisa sem Def: o
+  `Game` mostra a tela de erro com a lista, e o log diz
   `[CrossRef] Thing 'metallic' (mutant): element 'scrapp' is no element`.
-  Avisa também a declaração de um tipo que não existe, o campo que nomeia um
-  tipo sem coisas, e o campo declarado que nenhuma coisa tem, quase sempre um
-  erro na própria declaração.
+  Só avisam, sem parar, a declaração de um tipo que não existe, o campo que
+  nomeia um tipo sem coisas, e o campo declarado que nenhuma coisa tem, quase
+  sempre um erro na própria declaração (`unfilled(fields)`).
+- Um validador diz o que para o boot em `stops(hub)`, além do que avisa em
+  `validate(hub)`; `Drive.boot_errors()` junta isso às coisas sem Def.
 - Um `KindDef` confere as coisas dele. Um Def que guarda dados, como as regras
   de um jogo, se confere reescrevendo `issues(fields)`: `Refs.check` sobre os
   dados, e as regras que só ele conhece.

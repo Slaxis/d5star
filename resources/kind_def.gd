@@ -30,18 +30,28 @@ func get_thing(id: String) -> Dictionary:
 	return _things.get(id, {})
 
 # The ids its Things name that point to nothing, by the fields the modules
-# declare for this def (see Refs), one line each with the Thing; and a declared
-# field that none of its Things has, more often a typo in the declaration than
-# a field nobody fills.
+# declare for this def (see Refs), one line each with the Thing: they stop the
+# boot (D12c).
 func issues(fields: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	if fields.is_empty():
+		return out
+	var known: Dictionary = {}
+	for id: String in ids():
+		for line: String in Refs.check(_things[id], fields, known, {}):
+			out.append("Thing '%s' (%s): %s" % [id, def_id, line])
+	return out
+
+# A declared field that none of its Things has, more often a typo in the
+# declaration than a field nobody fills: a warning.
+func unfilled(fields: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	if fields.is_empty():
 		return out
 	var known: Dictionary = {}
 	var reached: Dictionary = {}
 	for id: String in ids():
-		for line: String in Refs.check(_things[id], fields, known, reached):
-			out.append("Thing '%s' (%s): %s" % [id, def_id, line])
+		Refs.check(_things[id], fields, known, reached)
 	for path: String in fields:
 		if reached.has(path) and int(reached[path]) == 0:
 			out.append("ref '%s': no %s has %s" % [def_id, def_id, path])
