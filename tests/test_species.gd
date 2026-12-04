@@ -31,6 +31,7 @@ func tests() -> Array:
 		"test_a_ref_to_no_thing_stops_the_boot",
 		"test_a_ref_to_a_thing_of_another_kind_stops_the_boot",
 		"test_an_id_of_a_declared_ref_field_that_points_to_nothing_stops_the_boot",
+		"test_a_species_that_is_no_text_stops_the_boot_and_crashes_nothing",
 	]
 
 # What a declared field reads is settled by its species: a JSON number is an int for an `int`, and the rapidez
@@ -168,6 +169,30 @@ func test_an_id_of_a_declared_ref_field_that_points_to_nothing_stops_the_boot(h:
 	h.assert_eq(mutants.unfilled(fields), [
 		"ref 'mutant': no mutant has habitat[]",
 	] as Array[String], "and a declared field no Thing fills only warns")
+
+# `species` is reserved (D20, pf:R18): a field of the game written as in 0.17, `"species": { "elf": 6 }`, a map of
+# weights, declares no species. It stops the boot, saying what to do, and nothing crashes on the number: neither the
+# validator, nor the merge of a heir, nor the Thing that reads its fields.
+func test_a_species_that_is_no_text_stops_the_boot_and_crashes_nothing(h: TestHelper) -> void:
+	var validator := SpeciesValidator.new()
+	var elves: Dictionary = { "species": { "elf": 6, "reindeer": 4, "peso": "int" }, "peso": 2 }
+	h.assert_eq(validator.broken_of("thing.trenó", elves, God.things), [
+		"Thing 'thing.trenó': 'species' declares the species of its fields, and 'elf' is 6, no species: the key is reserved (0.18), rename the field",
+		"Thing 'thing.trenó': 'species' declares the species of its fields, and 'reindeer' is 4, no species: the key is reserved (0.18), rename the field",
+	] as Array[String], "each number stops the boot, by its field")
+	h.assert_eq(validator.issues_of("thing.trenó", elves, God.things), [] as Array[String],
+		"the warnings say nothing of it again, and the field of a species still reads right")
+	var heir: Dictionary = Species.merge_fields(elves, { "elf": 7, "peso": 3 })
+	h.assert_eq([heir["elf"], heir["peso"]], [7, 3], "a heir merges over it as over any field")
+	var sled := Thing.new()
+	sled.thing_id = "trenó"
+	sled.data = elves.duplicate(true)
+	h.assert_eq([sled.species_of("elf"), sled.species_of("peso") != null, sled.attribute("peso")], [null, true, 2],
+		"a Thing reads its fields: a number declares no species")
+	God.things.register_type({ "id": "Species.doze", "type": 12 })
+	h.assert_eq(validator.issues_of("species.doze", { "type": 12 }, God.things), [
+		"Species 'species.doze': its type '12' is none of any, int, float, text, bool, list, map, thing, ref",
+	] as Array[String], "a species whose type is a number is said, no crash either")
 
 # A rapidez that keeps what it had: an effect changes nothing.
 func _stubborn() -> Species:
