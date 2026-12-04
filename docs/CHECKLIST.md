@@ -36,9 +36,11 @@
 | D9d | As tags | D9c | dev | a nativa `tag`; a bola do rally é `rapida` e o embalo só a alcança (as 6 partidas iguais); 2 testes em `test_host`; `reaches` sempre verdadeiro ou `is_a` sem as tags ficam vermelhos; o tempo 1,13 a 1,18 |
 | D16 | O tempo do host e das tags volta para perto do guardado | D9d | dev | o bench de 1,13–1,18 para 0,96–0,99 do guardado (a 0.17.7 na mesma hora: 2056–2195 ms; agora 1874–1943 ms); `is_a` 1,35 → 0,48 µs, `table()` 0,62 → 0,24 µs; 2 testes em `test_host`, e o cache sem a chave do id ou sem a época fica vermelho |
 | D17 | O `InsideValidator` avisa do que não faz sentido dentro | D9c | dev | `event.ponto` e `quadra` dentro de uma caixa são avisados com o porquê, a bola e os dados não; o rally sem aviso; sem a `table` na lista, o teste fica vermelho |
-| D10 | O gancho único e os dois envios (a desdobrar) | D9d | todo | |
+| D10a | O gancho único, `_on_received` | D9d | doing | |
+| D10b | Escutar: `listens`, uma vez, onde passa primeiro | D10a | doing | |
+| D10c | Os dois envios: `send_to` e `send` | D10b | doing | |
 | D11 | O `Universe`, a `Table` herdeira e o `World` como `Node` (a desdobrar) | D9a | todo | |
-| D12 | A `Specie` (a desdobrar) | D10 | todo | |
+| D12 | A `Specie` (a desdobrar) | D10c | todo | |
 | D13 | As Things comuns como conteúdo da lib (a desdobrar) | D12, D4 | todo | |
 | D14 | As camadas: nada chama a de cima (a desdobrar) | D7 | todo | |
 | T20 | A migração: os guias, as libs e a tag, sem conversor (a desdobrar) | D8, D11, D13, D14, T19 | todo | |
