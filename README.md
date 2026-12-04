@@ -178,11 +178,14 @@ da lib são seis, em `"natives"` no `engine.json`: `thing`, `mechanic`,
 `_on_attach()`, `_on_detach()` e `_on_received(e)`, o gancho único (D10a):
 todo evento que ela ouve chega ali, e `e.channel` diz por qual canal veio. O dado
 diz o que ela ouve numa lista só (D10b), `"listens": ["event.tick",
-"event.ponto"]`, e `priority` (menor primeiro). Ela ouve cada evento uma vez,
-onde ele passa primeiro: pelo canal da coisa dela o que é endereçado a ela,
-antes do espaço, quando pode mudar `e.data` ou `e.hold()`; pelo espaço da
-coisa todo o resto. `"on": ["radio.global"]` a faz ouvir também nesses canais
-públicos. Uma mecânica que diz `listens` escreve `_on_received`, ou o boot
+"event.ponto"]`. Ela escuta só no canal da coisa dela, o mind (D18): o que é
+endereçado à coisa chega ali primeiro, antes do espaço, quando pode mudar
+`e.data` ou `e.hold()`; o que acontece no espaço da coisa, ou nos canais
+públicos de `"on": ["radio.global"]`, a coisa ouve e repassa ali, uma vez. Quem
+pesa mais ouve primeiro: `weight(e)`, que toda coisa tem, lê `"weights":
+{ "event.ponto": 5 }` (o herdeiro pesa igual, 0 quando não diz), e uma coisa
+pesa o tanto da mecânica mais pesada dela; no empate, a ordem de chegada. Um
+script pode reescrever `weight` para pesar pelas marcas, nunca por sorteio. Uma mecânica que diz `listens` escreve `_on_received`, ou o boot
 avisa (`HookValidator`); a que não ouve nada, como um efeito, não precisa. A
 coisa tem dois envios (D10c): `send_to(outra, id, marcas)`, direto, no canal
 da outra, que só as mecânicas dela ouvem, e nada pousa (o Cmd do sw1:R5;
@@ -217,8 +220,9 @@ GDScript; por isso `is_a`, o nome que o `Event` já usava.)
 nome: `Channel.of("nome")` devolve o canal e o cria na primeira vez, e
 `Channel.close("nome")` o fecha, tirando as orelhas e o nome do catálogo. O
 catálogo é da própria classe, sem autoload. Uma orelha, `subscribe(id,
-callback, prioridade)`, ouve o id e os herdeiros dele, da prioridade menor
-para a maior, e `e.hold()` para os de depois.
+callback, peso)`, ouve o id e os herdeiros dele, do peso maior para o menor
+(ou de quem pesa cada evento, `weigh`), e `e.hold()` para os de depois. Um
+ouvinte ouve um evento uma vez, mesmo com duas orelhas que batem.
 
 - **O nome próprio** (D6). O `God` dá a cada coisa que monta, e a cada
   mecânica dela, o nome dela mais a conta das que já fez com esse nome:
@@ -257,8 +261,8 @@ nome: um herdeiro ou um patch que a nomeia de novo não põe outra, e `birth` e
 campos que a de fora dá a ela, mesclados por cima dos dados dela quando entra:
 a fazenda põe `{ "work": { "dc": 12 } }`, a mina `{ "work": { "dc": "+4" } }`
 sobre o 10 do `work`, e o `mechanic.work` fica como estava. Um campo que a de
-dentro não tem é aviso no boot (`InsideValidator`), menos `priority`,
-`listens` e `on`, que a lib lê de toda mecânica. Também é aviso o que não faz
+dentro não tem é aviso no boot (`InsideValidator`), menos `listens`,
+`weights` e `on`, que a lib lê de toda mecânica. Também é aviso o que não faz
 sentido dentro (D17): uma herdeira de `event`, que acontece e passa, ou de
 `table`, que guarda um jogo e não fica dentro de nada; um efeito chega por um
 evento, e uma coisa vai para a mesa com `Table.put`.

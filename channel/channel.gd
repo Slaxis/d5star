@@ -7,9 +7,12 @@
 #
 # Two ways to hear. `on_event`, the signal, gives every event of this channel, before anyone else, to whoever only
 # reads: a log, a record, a screen. An ear, `subscribe`, hears the events of one id and of its heirs, in the order
-# of its priority, the lowest first, and the same priority in the order the ears came; an ear may change the marks
-# of the event, or hold it, `e.hold()`, and nobody after it hears it, as a handler of Caves of Qud that returns
-# false.
+# of its weight, the heaviest first, and the same weight in the order the ears came (D18); an ear may change the
+# marks of the event, or hold it, `e.hold()`, and nobody after it hears it, as a handler of Caves of Qud that
+# returns false. The weight is a number, or a callable that weighs each event, `weigh.call(e) -> int`, asked every
+# time the event happens. One callable hears an event once, even with two ears that match it (`saque` and
+# `saque.alto`). `relay(e)` delivers an event to the ears again, with no telemetry and with the channel it came by:
+# a Thing passes on to its own channel what it hears in its space (D18, the mind).
 #
 # The telemetry (D5: "garantir que todos os eventos passando no barramento são visiveis, tipo uma telemetria
 # global de eventos de things"): `Channel.tap(callback)` sees every event of every channel, named or not, before
@@ -46,21 +49,26 @@ var closed: bool = false
 static var _named: Dictionary = {}
 static var _taps: Array[Callable] = []
 
-# The ears of each id, a StringName, each list by priority, then by arrival. A list is never changed in place: a
+# The ears of each id, a StringName, each list by weight, the heaviest first, then by arrival. A list is never changed in place: a
 # new ear, or one that leaves, makes a new list, so an event that is happening goes on with the ears it found.
 var _ears: Dictionary = {}
 var _arrivals: int = 0
 
-# One ear: what it calls, its priority and when it came.
+# One ear: what it calls, its weight, or what weighs each event, and when it came.
 class Ear extends RefCounted:
 	var callback: Callable
-	var priority: int
+	var weight: int
+	var weigh: Callable
 	var arrival: int
 
-	func _init(to_call: Callable, order: int, came: int) -> void:
+	func _init(to_call: Callable, heavy: int, weighs: Callable, came: int) -> void:
 		callback = to_call
-		priority = order
+		weight = heavy
+		weigh = weighs
 		arrival = came
+
+	func weight_of(e: Event) -> int:
+		return int(weigh.call(e)) if weigh.is_valid() else weight
 
 # --- The catalog ---
 
@@ -119,17 +127,18 @@ static func untap(callback: Callable) -> void:
 # --- An ear ---
 
 ## Hears the events of `id` and of its heirs, `callback(e: Event)`: an ear of `attack` hears `attack.melee`. `ANY`
-## hears every event. The lower the priority, the sooner it hears; the same priority, in the order the ears came.
-## A whole id, `event.attack`, is heard by its name. A closed channel takes no ear.
-func subscribe(id: StringName, callback: Callable, priority: int = 0) -> void:
+## hears every event. The heavier, the sooner it hears; the same weight, in the order the ears came. `weigh`, when
+## given, weighs each event in the place of `weight` (D18). A whole id, `event.attack`, is heard by its name. A
+## closed channel takes no ear.
+func subscribe(id: StringName, callback: Callable, weight: int = 0, weigh: Callable = Callable()) -> void:
 	if closed:
 		return
 	var key: StringName = _key(id)
 	var ears: Array = (_ears.get(key, []) as Array).duplicate()
 	var at: int = ears.size()
-	while at > 0 and (ears[at - 1] as Ear).priority > priority:
+	while at > 0 and (ears[at - 1] as Ear).weight < weight:
 		at -= 1
-	ears.insert(at, Ear.new(callback, priority, _arrivals))
+	ears.insert(at, Ear.new(callback, weight, weigh, _arrivals))
 	_arrivals += 1
 	_ears[key] = ears
 
@@ -148,7 +157,7 @@ func unsubscribe(id: StringName, callback: Callable) -> void:
 		_ears[key] = kept
 
 ## Makes `e` happen here: the telemetry and `on_event` first, then each ear of its id, of the ids it inherits and
-## of `ANY`, by priority, until one holds it. A closed channel lets it go by.
+## of `ANY`, by weight, until one holds it. A closed channel lets it go by.
 func dispatch(e: Event) -> void:
 	if closed or e == null or e.thing_id == "":
 		return
@@ -156,6 +165,18 @@ func dispatch(e: Event) -> void:
 	if not _taps.is_empty():
 		_tell(e, name)
 	on_event.emit(e)
+	_deliver(e)
+
+## Delivers `e` to the ears here again, by weight, until one holds it: no telemetry, no `on_event`, and `e.channel`
+## stays the channel it came by. What a Thing does with what it hears in its space, for its mechanics (D18).
+func relay(e: Event) -> void:
+	if closed or e == null or e.thing_id == "":
+		return
+	_deliver(e)
+
+# --- Library ---
+
+func _deliver(e: Event) -> void:
 	if _ears.is_empty():
 		return
 	var gone: Array[Ear] = []
@@ -169,8 +190,6 @@ func dispatch(e: Event) -> void:
 	for ear: Ear in gone:
 		_drop(ear)
 
-# --- Library ---
-
 static func _tell(e: Event, channel_name: StringName) -> void:
 	for tap_callback: Callable in _taps.duplicate():
 		if tap_callback.is_valid():
@@ -182,12 +201,12 @@ func _close() -> void:
 	if name != &"" and _named.get(name) == self:
 		_named.erase(name)
 
-# The ears that hear `e`, by priority, then by arrival. One list, as it is kept; several, the lists of its lineage
-# and of `ANY`, merged.
+# The ears that hear `e`, by weight, then by arrival, each callable once. One list, as it is kept; several, the
+# lists of its lineage and of `ANY`, merged. A weight that weighs each event is asked here.
 func _ears_of(e: Event) -> Array:
 	var any: Variant = _ears.get(ANY)
 	if any != null and _ears.size() == 1:
-		return any as Array
+		return _weighed(any as Array, e)
 	var found: Array = []
 	var lists: int = 0
 	for id: StringName in e.lineage():
@@ -198,12 +217,42 @@ func _ears_of(e: Event) -> Array:
 	if any != null:
 		found = any as Array if lists == 0 else found + (any as Array)
 		lists += 1
-	if lists > 1:
-		found.sort_custom(_sooner)
-	return found
+	return _once(_weighed(found, e)) if lists > 1 else _weighed(found, e)
 
-static func _sooner(a: Ear, b: Ear) -> bool:
-	return a.priority < b.priority or (a.priority == b.priority and a.arrival < b.arrival)
+# Each callable once, at the first of its ears in the order given.
+static func _once(ears: Array) -> Array:
+	var seen: Array[Callable] = []
+	var out: Array = []
+	for ear: Ear in ears:
+		if not seen.has(ear.callback):
+			seen.append(ear.callback)
+			out.append(ear)
+	return out
+
+# The ears by the weight each gives `e`, the heaviest first, then by arrival; as they are when one ear is all, or
+# every ear weighs the same and they came in order.
+static func _weighed(ears: Array, e: Event) -> Array:
+	if ears.size() < 2:
+		return ears
+	var weights: Dictionary = {}
+	var first: int = (ears[0] as Ear).weight_of(e)
+	var same: bool = true
+	var ordered: bool = true
+	var last: int = -1
+	for ear: Ear in ears:
+		var w: int = ear.weight_of(e)
+		weights[ear] = w
+		same = same and w == first
+		ordered = ordered and ear.arrival > last
+		last = ear.arrival
+	if same and ordered:
+		return ears
+	var out: Array = ears.duplicate()
+	out.sort_custom(func(a: Ear, b: Ear) -> bool:
+		var wa: int = weights[a]
+		var wb: int = weights[b]
+		return wa > wb or (wa == wb and a.arrival < b.arrival))
+	return out
 
 # An ear whose object is gone leaves every list it is in.
 func _drop(ear: Ear) -> void:
