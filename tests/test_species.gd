@@ -49,7 +49,7 @@ func test_a_declared_field_settles_by_its_species(h: TestHelper) -> void:
 # A heir inherits the declarations of its chain, and adds its own over them.
 func test_an_heir_inherits_the_declaration(h: TestHelper) -> void:
 	var left: Thing = God.things.create("esquerda") as Thing
-	h.assert_eq(left.species_of("skill").thing_id, "int", "the left racket's skill is an int, as the racket declares")
+	h.assert_eq(left.species_of("skill").thing_id, "stat", "the left racket's skill is a stat, as the racket declares")
 	h.assert_eq(left.species_of("side").thing_id, "text", "and its side a text")
 	var heir: Dictionary = Species.merge_fields({ "species": { "a": "int" }, "a": 1.0 }, { "species": { "b": "text" } })
 	h.assert_eq(heir["species"], { "a": "int", "b": "text" }, "a heir's declarations go over its ancestor's")
