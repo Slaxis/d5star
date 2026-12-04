@@ -31,7 +31,7 @@
 | D7 | As Things falam pelo `Channel`; a `Bus` e o `Air` saem | D6 | dev | 0.17.6: a Thing pensa no canal do nome dela e manifesta no `space`; sem `Bus`, `Air` e `mind`, seis autoloads; as 6 partidas guardadas iguais; sem fechar o canal na morte, o teste fica vermelho |
 | D8 | O tocador de som sai da lib | D7 | dev | 0.17.7: cinco autoloads; com o `Radio` de volta na lista do plugin, o teste fica vermelho; o tocador é o A19 da w4v3s |
 | D9a | O host: uma relação só de hospedagem | D7 | dev | 8 testes em `test_host`; as 6 partidas guardadas iguais; sem subir pelos hosts, o teste da profundidade fica vermelho; o tempo de 1,03 para 1,08 a 1,15 |
-| D9b | O id com a cadeia inteira, o único formato | D9a | todo | |
+| D9b | O id com a cadeia inteira, o único formato | D9a | dev | 4 testes novos em `test_defs` (a cadeia inteira, a cadeia quebrada, sem def nem ancestor, o Def do jogo na raiz); as 6 partidas iguais; aceitar cadeia quebrada ou o campo def fica vermelho |
 | D9c | Tudo dentro de tudo no JSON: `inside` | D9a | todo | |
 | D9d | As tags | D9c | todo | |
 | D10 | O gancho único e os dois envios (a desdobrar) | D9d | todo | |
