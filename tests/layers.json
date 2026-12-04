@@ -101,6 +101,7 @@
       "ThingHub"
     ],
     "globals/drive/validator/validators/species.gd": [
+      "Event",
       "Species",
       "ThingHub",
       "ThingType"

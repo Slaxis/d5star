@@ -4,7 +4,12 @@
 # values of it, a heir's over its ancestor's and an effect's over the raw one, and settles what a field reads. A
 # species is a Thing of the content, one file of JSON, or a word of `Species.TYPES`.
 #
-# They run on the rally's Things, which declare their fields: the ball's speed is a `rapidez`, an int from 0 to 12.
+# The marks of an event are declared as the fields of any Thing (D12b, "evento é basicamente uma thing de campos"):
+# the boot warns of a `{mark}` of its text, or an `effect.on`, it does not declare, and a mark sent that it does not
+# declare, or of another species, warns the first time.
+#
+# They run on the rally's Things, which declare their fields: the ball's speed is a `rapidez`, an int from 0 to 12;
+# and the rally's events declare their marks.
 extends RefCounted
 
 const TestHelper := preload("res://addons/d5star/tests/helper.gd")
@@ -17,6 +22,8 @@ func tests() -> Array:
 		"test_a_species_combines_a_heirs_value_its_own_way",
 		"test_a_new_species_is_one_file",
 		"test_a_field_of_no_species_or_of_another_type_is_a_warning",
+		"test_a_mark_the_event_does_not_declare_warns_once",
+		"test_a_text_that_fills_an_undeclared_mark_warns_at_boot",
 	]
 
 # What a declared field reads is settled by its species: a JSON number is an int for an `int`, and the rapidez
@@ -87,6 +94,36 @@ func test_a_field_of_no_species_or_of_another_type_is_a_warning(h: TestHelper) -
 	h.assert_eq(validator.issues_of("species.enorme", { "type": "huge" }, God.things), [
 		"Species 'species.enorme': its type 'huge' is none of any, int, float, text, bool, list, map, thing",
 	] as Array[String], "a species of a type no word names is said")
+
+# A mark sent that the event does not declare, or of another species, is said; once for each mark of each event.
+# The event is made by hand: `Event.make` would warn, and a warning makes the run red.
+func test_a_mark_the_event_does_not_declare_warns_once(h: TestHelper) -> void:
+	var arrived := Event.new()
+	arrived.thing_id = "chegada"
+	arrived.ancestor = "event"
+	arrived.data = { "ldo": "esquerda", "y": "dez", "bola": God.things.create("bola") }
+	h.assert_eq(Event.marks_wrong(arrived, arrived.data), [
+		"Event 'chegada': the mark 'ldo' is not declared in its species",
+		"Event 'chegada': the mark 'y' is \"dez\", which is no int",
+	] as Array[String], "a mark typed wrong and a text for an int are said; the ball is a thing")
+	h.assert_eq(Event.warn_marks("teste.chegada", arrived).size(), 2, "the first time it is sent, it warns")
+	h.assert_eq(Event.warn_marks("teste.chegada", arrived), [] as Array[String], "and never again")
+	var serve := Event.new()
+	serve.thing_id = "reto"
+	serve.ancestor = "saque"
+	h.assert_eq(Event.marks_wrong(serve, { "qualquer": 1 }), [] as Array[String], "an event that declares no mark says nothing")
+
+# An event that declares its marks is checked at the boot: what its text fills and where its effect lands.
+func test_a_text_that_fills_an_undeclared_mark_warns_at_boot(h: TestHelper) -> void:
+	var validator := SpeciesValidator.new()
+	var goal: Dictionary = { "species": { "lado": "text" }, "effect": { "on": "alvo", "turns": 1 },
+		"text": { "pt": "{quem} marcou pela {lado}.", "en": "{quem} scored for {lado}." } }
+	h.assert_eq(validator.issues_of("event.gol", goal, God.things), [
+		"Event 'event.gol': its text fills '{quem}', a mark it does not declare",
+		"Event 'event.gol': its effect lands on 'alvo', a mark it does not declare",
+	] as Array[String], "a mark the text fills and the effect's mark, undeclared, are said once each")
+	goal["species"] = { "lado": "text", "quem": "thing", "alvo": "thing" }
+	h.assert_eq(validator.issues_of("event.gol", goal, God.things), [] as Array[String], "declared, nothing is said")
 
 # A rapidez that keeps what it had: an effect changes nothing.
 func _stubborn() -> Species:

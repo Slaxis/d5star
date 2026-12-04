@@ -25,6 +25,15 @@
 #     "inside": ["mechanic.panic"]
 #   }
 #
+# Its marks are declared as the fields of any Thing are (D12b, "evento é
+# basicamente uma thing de campos"), in `species`:
+#
+#   { "id": "event.chegada", "species": { "lado": "text", "y": "int", "bola": "thing" } }
+#
+# The boot warns of a `{mark}` of its text or an `effect.on` it does not declare
+# (SpeciesValidator); and the first time a mark is sent that its definition does
+# not declare, or that is not of its species, it warns, once.
+#
 # `told()` is its text with the marks filled. When it happens and nobody held
 # it, its effect lands, an Effect written inline or the id of one, on `on`: the
 # target, the default, the source, or the Thing a mark holds; then the
@@ -39,6 +48,11 @@ class_name Event
 
 ## The native at the root of every event of the content.
 const NATIVE := "event"
+
+# The marks already looked at, by the id as it was sent, then by the mark: each
+# is warned of once, for the species known (D12b).
+static var _looked: Dictionary = {}
+static var _looked_epoch: int = -1
 
 # --- Data ---
 
@@ -69,7 +83,45 @@ static func make(id: String, marks: Dictionary = {}, from: Thing = null, about: 
 	made.data = marks
 	made.source = from
 	made.target = about
+	if not marks.is_empty():
+		for line: String in warn_marks(id, made):
+			push_warning(line)
 	return made
+
+## What is wrong with the marks of `e`, sent as `id`, that was not said before:
+## a mark its definition does not declare, or one of another species, each
+## once. Its definition declares no species: nothing.
+static func warn_marks(id: String, e: Event) -> Array[String]:
+	if _looked_epoch != Species.epoch:
+		_looked.clear()
+		_looked_epoch = Species.epoch
+	var seen: Variant = _looked.get(id)
+	if seen == null:
+		seen = {}
+		_looked[id] = seen
+	var fresh: Dictionary = {}
+	for mark: Variant in e.data:
+		if not (seen as Dictionary).has(mark):
+			(seen as Dictionary)[mark] = true
+			fresh[mark] = e.data[mark]
+	if fresh.is_empty():
+		return [] as Array[String]
+	return marks_wrong(e, fresh)
+
+## What is wrong with `marks` of `e` by the species its definition declares,
+## one line each; nothing when it declares none.
+static func marks_wrong(e: Event, marks: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var defined: Thing = e.definition()
+	if defined == null or not defined.data.get(Species.KEY) is Dictionary:
+		return out
+	for mark: Variant in marks:
+		var kind: Species = defined.species_of(String(mark))
+		if kind == null:
+			out.append("Event '%s': the mark '%s' is not declared in its species" % [defined.thing_id, mark])
+		elif marks[mark] != null and not kind.fits(marks[mark]):
+			out.append("Event '%s': the mark '%s' is %s, which is no %s" % [defined.thing_id, mark, _shown(marks[mark]), kind.thing_id])
+	return out
 
 ## Stops the event where it is: nobody after hears it, and it does not land.
 func hold() -> void:
@@ -144,6 +196,10 @@ func _land(defined: Thing) -> void:
 			mechanic._on_received(self)
 			if held:
 				return
+
+# A value as a line of a warning says it.
+static func _shown(value: Variant) -> String:
+	return (value as Thing).thing_id if value is Thing else JSON.stringify(value)
 
 # The Thing a word of `on` names: the target, the source, or a mark that holds one.
 func _thing_at(on: String) -> Thing:
