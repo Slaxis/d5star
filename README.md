@@ -597,5 +597,6 @@ python tools/host.py --run res://addons/d5star/tests/bench.tscn       # o tempo 
 - `tests/match.json` guarda o placar de cada módulo em cada semente; `record` na linha de comando o escreve
   de novo, quando uma mudança de regra muda a partida de propósito.
 - A medida de tempo (T18), `tests/bench.tscn`: 20.000 turnos do `rally` sem tela (74.230 eventos), a mediana de
-  5 rodadas contra a guardada em `tests/bench.json` (1.961 ms na 0.17.2, no PC do autor). Mais de 1,25 vez mais
+  5 rodadas contra a guardada em `tests/bench.json` (3.106 ms na 0.17.14, no PC do autor; era 1.961 na 0.17.2
+  e 2.727 na 0.17.11). Mais de 1,25 vez mais
   lenta é vermelho. O tempo é da máquina: `record` guarda de novo, e uma partida que mudou de propósito também.
