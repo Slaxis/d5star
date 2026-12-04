@@ -45,6 +45,7 @@
 | D12a | A `Species`: o campo tipado e a combinação por espécie | D10c | dev | 0.17.12: a nativa `species` no lugar do `ThingVariant`; o rally declara os campos e a bola corre numa `rapidez` de 0 a 12; um `combine` próprio por script; o `SpeciesValidator`; 6 testes em `test_species`; as 6 partidas iguais; o bench 1,36 → 1,12 com o tipo e os limites guardados; sem o `settle` no `attribute`, 2 ficam vermelhos |
 | D12b | As marcas de um evento declaradas | D12a | dev | 0.17.12: os eventos do rally declaram as marcas, e o ponto tem texto com `{lado}`; o boot avisa do `{marca}` e do `effect.on` não declarados; o `Event.make` avisa da marca enviada fora da declaração, uma vez; 2 testes; o bench 1,13–1,16; o `voo` enviando `ldo` fica vermelho |
 | D12c | A referência quebrada para o boot | D12a | dev | 0.17.12: a espécie `ref` (`species.dado`, o dado da quadra); `Validator.stops` e `Drive.boot_errors()`; os ids do `Refs` também param, o campo sem preenchimento só avisa; 3 testes; com `dice.rali` o `game.tscn` para no boot com a linha |
-| D13 | As Things comuns como conteúdo da lib (a desdobrar) | D12a, D4 | todo | |
+| D13a | O módulo da lib: o `Dice` e a `Match` (a `Table`) como Things dele | D4, D11a | doing | |
+| D13b | O `Stat` e o `Box`, espécies do módulo da lib | D13a, D12a | doing | |
 | D14 | As camadas: nada chama a de cima (a desdobrar) | D7 | todo | |
-| T20 | A migração: os guias, as libs e a tag, sem conversor (a desdobrar) | D8, D11b, D13, D14, T19 | todo | |
+| T20 | A migração: os guias, as libs e a tag, sem conversor (a desdobrar) | D8, D11b, D13b, D14, T19 | todo | |

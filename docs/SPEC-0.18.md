@@ -278,3 +278,11 @@ SW4RM, que vem depois, em cima disso.
 |---|---|---|
 | O nome | "Specie -> Species" | Decidido: a classe e a nativa se chamam **`Species`** (`species` no JSON). A seção 1 fica como o autor a escreveu. |
 | O desdobramento do P13 e do P14 | "ok com tudo" | D11a (o `Universe` e a `Table` herdeira), D11b (o `World` e o `Game` como `Node`, o universo do módulo e o fato `started` como o boot do módulo), D12a (a `Species`, que herda o merge do `ThingVariant`, que sai), D12b (as marcas declaradas; a marca errada num script avisa no primeiro envio) e D12c (a referência quebrada para o boot, a do `Refs` também). |
+
+## 13. A sexta rodada (2026-12-04)
+
+| Assunto | Resposta [D] | O que fica |
+|---|---|---|
+| A `Table` | "eu quero mudar o nome table, acho q faz sentido pro sw1 mas nao eh um bom nome generico"; escolheu `Match` | Decidido: o universo de turnos, dado e efeitos que contam turnos se chama **`Match`** (`match` no JSON). O sw1 pode ter a sua mesa como herdeira (`match.mesa`). |
+| O `Effect` | perguntou o contrato ("oq ele tem de especial em relacao a mechanic e ao event?"), depois "ok" | Decidido: o `Effect` fica nativo. É a única das três mensagens que a própria Thing chama, em todo `attr()`. |
+| O desdobramento do P15 | "ok" | D13a (o módulo `d5star`, que todo módulo carrega sem pedir; o `Dice` e a `Match` como Things dele; o `versus` e o `against` na `Match`) e D13b (o `stat` e o `box`, espécies do módulo; o `box` com `now`, `min` e `max`). |
