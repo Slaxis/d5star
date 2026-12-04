@@ -16,7 +16,7 @@
 | T10 | [P] `Gaming/` como repo git | | done | 2026-12-03: `git init` em `Gaming/` (`0a80e41`), só `CLAUDE.md`, `.claude/`, `.gitignore` e `.gitattributes`; os projetos ficam fora; sem remoto; `flow.py --workspace` igual |
 | T11 | As letras dos ids e a versão inicial das libs | | done | 2026-12-03: mantidas as recomendadas (`D/H/K/A/S`, 0.1.0); o autor criou os repos com esses nomes sobre a proposta |
 | T12 | Apagar o `FLOW-SETUP.md` | T9 | done | 2026-12-03: apagado; o que era duradouro está no `CLAUDE.md` de `Gaming/` |
-| T13 | O SW4RM, escrito em cima das Things da 0.18.0 | T9, T20 | todo | |
+| T13 | O SW4RM, escrito em cima das Things da 0.18.0 | T9, T20a, T20b | todo | |
 | D3 | O major das Things (escopo do autor) |  | done | 2026-12-03: a spec, a análise e as decisões do autor em `docs/SPEC-0.18.md`; desdobrada nos packs P3 e P10 a P17 |
 | D4 | A D5Star acha o módulo que uma lib traz (w4v3s:R1) |  | dev | 0.17.5: o `rally` pede o `placar` da lib de teste montada em `addons/placar` e as 6 partidas guardadas ficam iguais; 3 testes de lib em `test_modules`; sem a leitura das libs o rally nem ativa |
 | D15 | A cena de um módulo pedido vale para o mod que o pede | D4 | dev | 0.17.5: o `rally_turbo` joga na quadra do `rally`; com o `scene_path` olhando só o ativo, o boot do turbo e o teste da cena ficam vermelhos |
@@ -52,4 +52,5 @@
 | D14c | A validação das Things é do `God` | D7 | dev | 0.17.14: os 9 validadores em `globals/god/validator/`, rodados pelo `ThingHub` (`God.things.validate()`); `God.boot_errors()`; sai o `ValidatorManager`; `Drive.scripts_of` lê a pasta, também numa build exportada; sem as referências quebradas no `God.boot_errors()`, vermelho; −29 chamadas |
 | D14d | O formato do conteúdo é do `Drive`: o `Content` | D12a | dev | 0.17.14: o `Content` (`resources/content/`) com o id em cadeia, a mescla e os operadores, que descem para lá; a `Species` combina por cima; `above` de `tests/layers.json` vazio; com o `DefManager` de volta na `Species`, vermelho; −4 chamadas |
 | D14e | O save: o disco só pelo `Drive`, o `The` sem Node | D7 | dev | 0.17.14: `Drive.read_json`, `write_json`, `has_file`, `remove_file`; o `SaveHub` sem `FileAccess`; o `The.snapshot()` é o quadro; o teste novo das camadas: só o `Drive` toca o disco (com um `FileAccess` de volta no `SaveHub`, vermelho); 2 testes em `test_save` |
-| T20 | A migração: os guias, as libs e a tag, sem conversor (a desdobrar) | D8, D11b, D13b, D14a, D14b, D14c, D14d, D14e, T19 | todo | |
+| T20a | O guia da 0.18, os recados e a tag de ensaio | D14e, T19 | doing | |
+| T20b | A c4rd5 e a w4v3s na 0.18 (R1, R2) | T20a | doing | |

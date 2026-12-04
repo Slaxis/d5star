@@ -38,7 +38,7 @@ pra frente".
 | P14 | A Species | D12a, D12b, D12c | O major das Things |
 | P15 | As Things comuns | D4, D13a, D13b, D15 | O major das Things |
 | P16 | As camadas | D14a, D14b, D14c, D14d, D14e | O major das Things |
-| P17 | A migração | T20 | O major das Things |
+| P17 | A migração | T20a, T20b | O major das Things |
 
 ## Backlog
 
@@ -88,7 +88,8 @@ pra frente".
 | D14c | [D] 2026-12-04 desdobrado do D14: a validação das Things é do `God`: os validadores saem do `Drive` para `globals/god/validator/`, o `ThingHub` os roda na troca de módulo, e `God.boot_errors()` junta o que para o boot | O major das Things |
 | D14d | [D] 2026-12-04 desdobrado do D14: o formato do conteúdo é do `Drive`: o id em cadeia e a mescla das camadas, com os operadores, são do `Content` (0.0), que o `DefManager` usa para ler as Things; a `Species` combina por cima dela | O major das Things |
 | D14e | [D] 2026-12-04 desdobrado do D14: o save: o disco só pelo `Drive` (o `SaveHub` lê e escreve os arquivos do jogador por ele) e o `The.snapshot()` sem o resto de Node; o teste das camadas confere que só o `Drive` toca o disco | O major das Things |
-| T20 | a migração: [D] 2026-12-03 "os jogos vao ter q reescrever tudo depois, esquece isso": sem conversor, cada jogo reescreve o seu; ficam o guia de cada jogo e de cada lib, os recados nos `handoff`, a h3x4x, a c4rd5 e a w4v3s numa versão em cima da 0.18.0, o README com os nomes reservados, e a tag. O pf religa primeiro, o autor testa nele, e depois o sw1. A desdobrar | O major das Things |
+| T20a | [D] 2026-12-04 desdobrado do T20 ("1 sim 2 sim 3 sim 4 sim 5 sim"): o guia da 0.18, um arquivo só, `docs/GUIA-0.18.md`: o que saiu e o que entra no lugar, e uma seção por jogo e por lib com quanto cada um usa hoje; um teste confere que nada que o guia diz que saiu ficou na lib; os recados nos `handoff` do pf e do sw1; a tag de ensaio `v0.18.0-rc.1` em `dev`, que os dois fixam para se refatorar em paralelo, e a `v0.18.0` depois do teste do autor no pf | O major das Things |
+| T20b | [D] 2026-12-04 desdobrado do T20: a c4rd5 e a w4v3s numa versão em cima da 0.18 (os pedidos R1 e R2), cada uma com a tag de ensaio `-rc.1`; a h3x4x fica como está (só usa `God.media.script`); a prova é a dos jogos: a w4v3s pelo MIDI do T19 do pf, a c4rd5 na migração do sw1 | O major das Things |
 | D3 | [D] 2026-12-03 "um release major no framework base da lib, as things. mas eu te instruo pra frente": o escopo vem do autor, e se desdobra com `/roadmap unfold`. A spec chegou em 2026-12-03 e está, com a análise e as decisões em aberto, em `docs/SPEC-0.18.md` | O major das Things |
 | D4 | w4v3s:R1 · [P] 2026-12-03 achar o módulo que uma lib traz: hoje o `ModuleManager` só olha `res://game/modules` e `user://modules`, então o `module/` daqui tem que ser copiado para dentro do jogo. Adotado para o major das Things, porque mexe no `ModuleManager` ([D] 2026-12-03); é também o que deixa a própria lib trazer as Things comuns (D13) [D] 2026-12-03 --dont-ask: as libs são achadas sozinhas em `addons/*/module`; o módulo do jogo de mesmo id vence, sem aviso; o rally pede o `placar` de uma lib de teste | O major das Things |
 | D15 | [P] 2026-12-03 (S2 do T3, aceito) a cena de um módulo pedido vale para quem o pede: hoje o `PathManager.scene_path` só olha o módulo ativo e o `scene/` do jogo, então um mod que pede o jogo (`requires`) e só muda números perde as telas dele. Junto com o D4, que também ensina o `ModuleManager` a achar o que outro módulo traz [D] 2026-12-03 --dont-ask: junto com o D4; a quadra volta para dentro do `rally` | O major das Things |
@@ -99,3 +100,5 @@ pra frente".
 
 | Id | Para | Pedido | Espera | Estado |
 |---|---|---|---|---|
+| R1 | c4rd5 | [D] 2026-12-04 "a h3x4x, a c4rd5 e a w4v3s numa versão em cima da 0.18.0" (T20): a carta na 0.18, `host` no lugar de `big_thing` e `send` no lugar de `manifest` | T20b | |
+| R2 | w4v3s | [D] 2026-12-04 "a h3x4x, a c4rd5 e a w4v3s numa versão em cima da 0.18.0" (T20): a composição na 0.18, o universo no lugar da `table`, as mecânicas no gancho único, o `Content` no lugar do `ThingVariant`; o mesmo MIDI, byte a byte | T20b | |

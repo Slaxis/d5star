@@ -300,3 +300,16 @@ disco e o `The` são o quarto.
 | D14c A validação das Things é do `God` | 29 | Um validador lê o `ThingHub`, então é da camada do `God`: `globals/god/validator/`. O `ThingHub` os roda na troca de módulo, e `God.boot_errors()` junta os erros dos Defs, que são do `Drive`, e as referências quebradas. Sai `Drive.boot_errors()`. |
 | D14d O formato do conteúdo é do `Drive` | 4 | O `DefManager` lê as Things dos arquivos: o id em cadeia e a mescla das camadas com os operadores (`"+1"`) são o formato desses arquivos, e passam ao `Content` (0.0), com o `ThingOperator` e os operadores. A `Species` continua sendo o campo: `combine` e `settle` são dela, e a combinação nativa é a mescla do `Content`. |
 | D14e O save | 0 | O `SaveHub` lê e escreve os arquivos do jogador pelo `Drive`; o `The.snapshot()` guarda o quadro, sem procurar nós do grupo `things`, que não existem desde que a Thing deixou de ser Node. Um teste novo das camadas: só o `Drive` toca o disco. |
+
+## 15. O desdobramento do P17 (2026-12-04)
+
+O autor respondeu "1 sim 2 sim 3 sim 4 sim 5 sim" ao plano do T20, e perguntou antes se agora era "preparar o terreno
+pro refactory nos dois clis em paralelo".
+
+| # | Resposta [D] | O que fica |
+|---|---|---|
+| 1 | sim | O T20 vira o T20a (o guia, os recados, a tag de ensaio) e o T20b (a c4rd5 e a w4v3s na 0.18, os pedidos R1 e R2). A h3x4x fica como está: só usa `God.media.script`. A `v0.18.0` é o `/release --close`. |
+| 2 | sim | Um guia só, `docs/GUIA-0.18.md`, com uma seção por projeto, e um teste que segura os nomes que ele diz que saíram. |
+| 3 | sim | As libs passam a `ship: direct`, como a D5Star: a feature entra em `dev` por merge, e enviar o branch e o `dev` é a palavra do autor. |
+| 4 | sim | A prova das libs é a dos jogos: a w4v3s pelo MIDI do T19 do pf, a c4rd5 na migração do sw1. |
+| 5 | sim | A tag de ensaio `v0.18.0-rc.1` em `dev`, e as libs em `v0.2.0-rc.1`; o pf e o sw1 se refatoram **em paralelo** sobre elas, cada um conferindo contra o próprio T19. Um defeito da lib que um jogo achar vira uma `rc.2` para os dois. A `v0.18.0` sai depois do teste do autor no pf. Isto muda a ordem do T20 ("o pf religa primeiro [...] e depois o sw1"): o teste do autor continua sendo no pf primeiro. |
