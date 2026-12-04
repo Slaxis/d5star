@@ -4,7 +4,7 @@
 extends Mechanic
 
 func _on_event(e: Event) -> void:
-	var ball: Thing = big_thing
+	var ball: Thing = host
 	if e.is_a("event.tick"):
 		for _step: int in int(ball.attr("speed", 1)):
 			_step_once(ball)

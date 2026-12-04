@@ -126,7 +126,7 @@ func _land(defined: Thing) -> void:
 		var lands_on: Thing = _thing_at(on)
 		var made: Effect = _effect(written, defined)
 		if lands_on != null and made != null:
-			lands_on.add_mechanic(made)
+			lands_on.add(made)
 	var ears: Array[Mechanic] = []
 	for mechanic: Mechanic in defined.mechanics:
 		var at: int = ears.size()
