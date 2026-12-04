@@ -32,7 +32,7 @@ pra frente".
 | P8 | A spec | D3 | O major das Things |
 | P9 | Fora do workspace | T14, T15 | |
 | P10 | O Channel | D5, D6, D7, D8 | O major das Things |
-| P11 | O host | D9a, D9b, D9c, D9d | O major das Things |
+| P11 | O host | D9a, D9b, D9c, D9d, D16, D17 | O major das Things |
 | P12 | O gancho único | D10 | O major das Things |
 | P13 | O Universe | D11 | O major das Things |
 | P14 | A Specie | D12 | O major das Things |
@@ -70,6 +70,8 @@ pra frente".
 | D9b | sw1:R4 · [D] 2026-12-03 desdobrado do D9: o id escreve a cadeia inteira, `thing.raquete.esquerda`, o único formato; saem os campos `def` e `ancestor`; o nome, o último pedaço, continua único ("nada sera feito em sw1 e pf agora": a lib lê só o formato novo) | O major das Things |
 | D9c | sw1:R2 · [D] 2026-12-03 desdobrado do D9: tudo dentro de tudo no JSON, uma lista só, `"inside": [...]`, no lugar de `mechanics` e `parts`; o `kind` sai | O major das Things |
 | D9d | sw1:R3 · [D] 2026-12-03 desdobrado do D9: a tag é uma coisa sem gancho e sem dado dentro de outra, `"inside": ["tag.metal"]`, com a nativa `tag`; `coisa.is(&"metal")` pergunta, e um efeito mira quem tem a tag; sem o atalho `"tags"` | O major das Things |
+| D16 | [P] 2026-12-03 (S1 do D9a/D9d, aceito) o tempo subiu com o host e as tags, de 0,96–1,12 para 1,13–1,18 do bench guardado: guardar a lista de efeitos que alcançam cada coisa, para não perguntar `reaches`/`is_a` de novo a cada época, se o perfil mostrar que é ali | O major das Things |
+| D17 | [P] 2026-12-03 (S2 do D9c, aceito) o `InsideValidator` aceita qualquer coisa no `inside`: avisar do que não faz sentido dentro, como uma `table` ou um `event` | O major das Things |
 | D10 | sw1:R5 · [D] 2026-12-03 "um _on_received(Event :e) em todas as things [...] e quem deveria obrigatoriamente sobreescrever? Mechanic": o gancho único, e os dois envios, no canal de alguém e num canal público; saem `think`, `manifest`, `_on_thought`, `_on_event`, `hears` e `watches`. A desdobrar | O major das Things |
 | D11 | sw1:R6 · [D] 2026-12-03 "o Universe é o agregado e o World é uma cena daquele Universe": a Thing `Universe` hospeda, o canal dela é o público de quem está dentro, e tem o sorteio semeado; a `Table` herda dela; o `World` (a cena) vira `Node`, para o mapa 3D ("E se eu quiser um mapa 3d?"); o `Game` vira `Node` e o módulo nomeia o universo dele. Do R6 fica de fora o arquivo em `user://` que escolhe o mod do boot. A desdobrar | O major das Things |
 | D12 | sw1:R1 · [D] 2026-12-03 "Specie é o nosso Variant, é um campo que iterage com outras instancias da 'especie' dele [...] e pode escrever comportamentos especiais na combinação": o campo tipado, a declaração no JSON, a combinação por espécie (os operadores de hoje), os efeitos por cima, as marcas de um evento declaradas ("evento é basicamente uma thing de campos"), e a referência a uma Thing que não existe para o boot. A desdobrar | O major das Things |

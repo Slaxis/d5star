@@ -53,6 +53,10 @@ the request it answers.
   uses changes the demo's `rally` (`tests/game/`) to use it, in the same branch, and records its match again when
   the match changes. The rally is the first game of every new capability, so the cost of a change shows there
   before a game pays it.
+- **The rally is the box of tests, not a hand test** ([D] 2026-12-03, "nao vou testar o rally que é o game só pra
+  provar os testes [...] mas mantenha o rally como nosso box de testes pra garantir a lib"): the suite on the rally
+  guards the lib; the author's hand test (`T1`) is in his own games, sw1 and pf, and their breaks come back as
+  `/test-notes`. A report's **Teste** names what to look at in a game, never steps on the rally.
 - What a game reads is API: a key, a hook, a `class_name`, a native's path. Changing one is a breaking change:
   it moves `y`, and its merge commit says what each game has to change.
 

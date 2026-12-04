@@ -34,6 +34,8 @@
 | D9b | O id com a cadeia inteira, o único formato | D9a | dev | 4 testes novos em `test_defs` (a cadeia inteira, a cadeia quebrada, sem def nem ancestor, o Def do jogo na raiz); as 6 partidas iguais; aceitar cadeia quebrada ou o campo def fica vermelho |
 | D9c | Tudo dentro de tudo no JSON: `inside` | D9a | dev | a caixa de um mod com uma bola e um efeito dentro (a bola na velocidade 9 dada, mais 1 do efeito; o herdeiro tira a bola); mechanics, parts e kind são erro; as 6 partidas iguais; o assembler só com mecânicas ou o campo mechanics aceito ficam vermelhos |
 | D9d | As tags | D9c | dev | a nativa `tag`; a bola do rally é `rapida` e o embalo só a alcança (as 6 partidas iguais); 2 testes em `test_host`; `reaches` sempre verdadeiro ou `is_a` sem as tags ficam vermelhos; o tempo 1,13 a 1,18 |
+| D16 | O tempo do host e das tags volta para perto do guardado | D9d | todo | |
+| D17 | O `InsideValidator` avisa do que não faz sentido dentro | D9c | todo | |
 | D10 | O gancho único e os dois envios (a desdobrar) | D9d | todo | |
 | D11 | O `Universe`, a `Table` herdeira e o `World` como `Node` (a desdobrar) | D9a | todo | |
 | D12 | A `Specie` (a desdobrar) | D10 | todo | |
