@@ -6,7 +6,8 @@
 #   - a method `_on_<name>` that is no hook of the library, in a script whose
 #     library has hooks, as a Mechanic's: a typo such as `_on_thougth`, which
 #     nobody would ever call;
-#   - a method of the library it overrides that is no hook, such as `send`,
+#   - a method of the library it overrides that is no hook, such as `send`
+#     (`weight`, how much an event weighs to it, is one any Thing may write),
 #     `send_to` or `attach`, which the library calls and counts on;
 #   - under a library script that names its hooks, a public method that is none
 #     of them: a typo such as `scroe` for a card's `score`, which nobody would
@@ -32,6 +33,8 @@ const LIBRARY := "res://addons/d5star/"
 const NAMED := "HOOKS"
 # The one hook of a mechanic (D10a).
 const RECEIVED := "_on_received"
+# The methods of the library any Thing may override, with no `_on_` (D18).
+const OPEN: Array[String] = ["weight"]
 
 var _func: RegEx = RegEx.create_from_string("(?m)^(?:static\\s+)?func\\s+([A-Za-z_][A-Za-z0-9_]*)")
 # The methods of each script read, by its path.
@@ -107,7 +110,7 @@ func _check(written: String, script: Script) -> Array[String]:
 		if method.begins_with(HOOK):
 			if hooked and not library.has(method):
 				issues.append("Thing '%s': %s is no hook of %s" % [written, method, base])
-		elif named.has(method):
+		elif named.has(method) or OPEN.has(method):
 			continue
 		elif library.has(method):
 			issues.append("Thing '%s': overrides %s of %s, which is no hook" % [written, method, base])

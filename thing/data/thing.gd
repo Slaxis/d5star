@@ -20,7 +20,7 @@
 #
 #   - `send_to(thing, id, marks)` — directed, the Cmd: it goes on the channel
 #     of `thing`, its own, and only who listens there hears it, the mechanics
-#     inside `thing` that listen to `id`, in `_on_received`, by priority. A
+#     inside `thing` that listen to `id`, in `_on_received`, by weight. A
 #     Thing nobody listens to has no channel, and it reaches only the
 #     telemetry. `send_to(self, ...)` is a thought.
 #   - `send(id, marks, about)` — public, a fact: the Thing it is about hears it
@@ -75,18 +75,15 @@ var proper_name: StringName:
 		_proper_name = value
 ## The name of the public channel it shares with its group: whoever opens the
 ## space of a group sets it on each of its Things; `air`, the world, by
-## default. Its mechanics watch there what they watch, and move with it. A
-## clone comes in the air.
+## default. It hears there what its mechanics listen to (D18), and moves
+## with it. A clone comes in the air.
 var space: StringName = Channel.AIR:
 	set(value):
 		var named: StringName = value if value != &"" else Channel.AIR
 		if named == space:
 			return
-		for mechanic: Mechanic in mechanics:
-			mechanic._unwatch()
 		space = named
-		for mechanic: Mechanic in mechanics:
-			mechanic._watch()
+		_relisten()
 ## The Thing it is inside, whose effects reach it too: a scrapper's tribe, a
 ## hexel's owner, the table; null when it is inside none, or its host is gone.
 ## Set by `add` and `remove`.
@@ -101,6 +98,10 @@ var _host: WeakRef = null
 # The union of the effects that reach it, and the epoch it was worked out at.
 var _union: Effect = null
 var _union_epoch: int = -1
+# What it hears for its mechanics, the mind (D18): channel name -> the ids.
+var _hearing: Dictionary = {}
+# Its own channel, while it hears for its mechanics.
+var _mind: Channel = null
 # Its lineage, worked out once for the id and the ancestor it has (D16): an
 # instance keeps the one it was born with, across a change of module too.
 var _lineage: Array[StringName] = []
@@ -199,6 +200,18 @@ func blocked(id: String) -> bool:
 func _on_received(_e: Event) -> void:
 	pass
 
+## How much `e` weighs to it (D18): the heaviest hears first, the same
+## weight in the order they came. Its own, from `"weights": { "event.x": n }`
+## as written, the closest id of the event's lineage that it names, 0 when it
+## names none; and a Thing hears for its mechanics as heavy as the heaviest of
+## them. Override it to weigh by the event's marks or the Thing's state; never
+## by a draw, so the same seed plays the same game.
+func weight(e: Event) -> int:
+	var heaviest: int = _own_weight(e)
+	for mechanic: Mechanic in mechanics:
+		heaviest = maxi(heaviest, mechanic.weight(e))
+	return heaviest
+
 ## Whether it is `id`: `id` is in its chain, or a tag inside it is `id`, or
 ## one of its heirs (D9d). `coisa.is_a(&"metal")`.
 func is_a(id: String) -> bool:
@@ -271,12 +284,14 @@ func remove(thing: Thing) -> void:
 	if thing is Mechanic:
 		(thing as Mechanic).detach()
 		mechanics.erase(thing)
+		if not (thing as Mechanic)._listens.is_empty():
+			_relisten()
 	inside.erase(thing)
 	thing._host = null
 	Effect.epoch += 1
 
 ## Sends `id` to `thing`, directed (D10c): on its own channel, where the
-## mechanics inside it that listen to `id` hear it, by priority, until one
+## mechanics inside it that listen to `id` hear it, the heaviest first, until one
 ## holds it; nobody else, and nothing lands. With no channel of its own yet,
 ## nobody listens, and it reaches only the telemetry, without opening one.
 ## Returns the event, with the marks as they were left; null when `thing` is.
@@ -325,3 +340,51 @@ func _apply_data(new_id: String, new_ancestor: String, new_data: Dictionary) -> 
 	thing_id = new_id
 	ancestor = new_ancestor
 	data = new_data.duplicate(true)
+
+# Its own weight for `e`, from its `weights`.
+func _own_weight(e: Event) -> int:
+	var written: Variant = data.get("weights")
+	if not written is Dictionary or (written as Dictionary).is_empty():
+		return 0
+	var by_name: Dictionary = {}
+	for key: Variant in (written as Dictionary):
+		by_name[Thing.key_of(String(key))] = int((written as Dictionary)[key])
+	for name: StringName in e.lineage():
+		if by_name.has(name):
+			return by_name[name]
+	return 0
+
+# The mind (D18): it hears in its space, and on each channel of `on`, what its
+# mechanics listen to, and passes it on on its own channel, where they listen.
+# Only what changed moves, so an ear it keeps keeps its place in the order.
+func _relisten() -> void:
+	var wanted: Dictionary = {}
+	for mechanic: Mechanic in mechanics:
+		if mechanic._listens.is_empty():
+			continue
+		for named: StringName in [space] + mechanic._on:
+			var ids: Array = wanted.get(named, [])
+			for id: StringName in mechanic._listens:
+				if not ids.has(id):
+					ids.append(id)
+			wanted[named] = ids
+	for named: Variant in _hearing:
+		var was: Channel = Channel.find(named)
+		if was == null:
+			continue
+		for id: StringName in _hearing[named]:
+			if not (wanted.get(named, []) as Array).has(id):
+				was.unsubscribe(id, _relayed)
+	for named: Variant in wanted:
+		var on: Channel = Channel.of(named)
+		for id: StringName in wanted[named]:
+			if not (_hearing.get(named, []) as Array).has(id):
+				on.subscribe(id, _relayed, 0, weight)
+	_hearing = wanted
+	_mind = Channel.find(proper_name) if not wanted.is_empty() else null
+
+# What it hears for its mechanics, passed on to them; a fact about it came on
+# its own channel already, first.
+func _relayed(e: Event) -> void:
+	if e.target != self and _mind != null:
+		_mind.relay(e)

@@ -1,7 +1,8 @@
-# Tests for what a mechanic hears (D10b, sw1:R5): one list, `listens`, and it hears each event once, where the
-# event passes first: on its Thing's own channel what is addressed to its Thing, before the space, when it may hold
-# it; on the space every other; on the public channels of `on` too. A mechanic that listens writes `_on_received`,
-# or the boot warns.
+# Tests for what a mechanic hears (D10b, D18, sw1:R5): one list, `listens`, on its Thing's own channel only, the
+# mind: what is addressed to its Thing comes there first, before the space, when it may hold it; what happens in the
+# space, or on a public channel of `on`, its Thing hears and passes on, once. The heaviest hears first, among the
+# mechanics of a Thing and among the Things of a space. A mechanic that listens writes `_on_received`, or the boot
+# warns.
 #
 # They run on a mod of the user's that the test writes, on top of the rally: an ear that writes down, on its
 # Thing, each event it hears and the channel it came by, and a doorman that holds what it hears.
@@ -18,6 +19,8 @@ func tests() -> Array:
 		"test_a_mechanic_listens_on_a_public_channel_it_names",
 		"test_a_mechanic_that_listens_without_the_hook_is_a_warning",
 		"test_send_to_reaches_only_the_things_channel",
+		"test_a_mechanic_listens_only_on_its_things_channel",
+		"test_the_heaviest_thing_of_a_space_hears_first",
 	]
 
 func test_a_mechanic_hears_an_event_once_where_it_passes_first(h: TestHelper) -> void:
@@ -88,6 +91,36 @@ func test_send_to_reaches_only_the_things_channel(h: TestHelper) -> void:
 	h.assert_true(target.mechanics.size() == 1, "and nothing lands: the point's rush stays out")
 	_off(h)
 
+# The mind (D18): in a space only Things listen, and each passes on to its mechanics on its own channel.
+func test_a_mechanic_listens_only_on_its_things_channel(h: TestHelper) -> void:
+	if not _on(h):
+		return
+	var court: Table = _court()
+	var target: Thing = God.things.create("alvo") as Thing
+	court.put(target)
+	var in_space: Array = []
+	for ears: Variant in Channel.find(court.space)._ears.values():
+		for ear: Channel.Ear in ears:
+			in_space.append(ear.callback.get_object() is Mechanic)
+	h.assert_true(not in_space.is_empty() and not in_space.has(true), "no mechanic listens on the space itself")
+	court.send("event.ponto", { "lado": "esquerda" })
+	h.assert_eq(_heard(target), ["ponto@" + String(court.space)], "yet the ear hears the space, by its Thing, once")
+	_off(h)
+
+# The weight decides who hears first (D18): a Thing weighs as its heaviest mechanic, whatever order they came in.
+func test_the_heaviest_thing_of_a_space_hears_first(h: TestHelper) -> void:
+	if not _on(h):
+		return
+	var court: Table = _court()
+	var light: Thing = God.things.create("alvo") as Thing
+	var heavy: Thing = God.things.create("pesado") as Thing
+	court.put(light)
+	court.put(heavy)
+	var point: Event = court.send("event.ponto", { "lado": "esquerda" })
+	h.assert_eq([light.weight(point), heavy.weight(point)], [0, 5], "the target weighs 0, the heavy one 5, as its mechanic")
+	h.assert_eq(point.data.get("ordem"), ["pesado", "alvo"], "so the heavy one hears first, though it came second")
+	_off(h)
+
 # --- The mod ---
 
 func _on(h: TestHelper) -> bool:
@@ -96,9 +129,11 @@ func _on(h: TestHelper) -> bool:
 	_write(folder + "/module.json", JSON.stringify({ "id": MOD, "requires": ["rally"] }))
 	_write(folder + "/content/things/ouvido.json", JSON.stringify([
 		{ "id": "mechanic.ouvido", "listens": ["event.ponto"], "on": ["radio.teste"] },
-		{ "id": "mechanic.porteiro", "priority": -1, "listens": ["event.ponto"] },
+		{ "id": "mechanic.porteiro", "weights": { "event.ponto": 1 }, "listens": ["event.ponto"] },
+		{ "id": "mechanic.ouvido.forte", "weights": { "event.ponto": 5 } },
 		{ "id": "thing.alvo", "inside": ["ouvido"] },
 		{ "id": "thing.guardado", "inside": ["ouvido", "porteiro"] },
+		{ "id": "thing.pesado", "inside": ["forte"] },
 	]))
 	_write(folder + "/content/things/ouvido.gd", "\n".join([
 		"extends Mechanic",
@@ -106,6 +141,9 @@ func _on(h: TestHelper) -> bool:
 		"\tvar heard: Array = host.data.get(\"ouvidos\", [])",
 		"\theard.append(\"%s@%s\" % [e.thing_id, e.channel])",
 		"\thost.data[\"ouvidos\"] = heard",
+		"\tvar order: Array = e.data.get(\"ordem\", [])",
+		"\torder.append(host.thing_id)",
+		"\te.data[\"ordem\"] = order",
 		"",
 	]))
 	_write(folder + "/content/things/porteiro.gd", "\n".join([

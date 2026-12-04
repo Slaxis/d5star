@@ -13,7 +13,9 @@ const TestHelper := preload("res://addons/d5star/tests/helper.gd")
 func tests() -> Array:
 	return [
 		"test_a_channel_is_asked_by_its_name_and_born_once",
-		"test_an_ear_hears_an_id_and_its_heirs_by_priority",
+		"test_an_ear_hears_an_id_and_its_heirs_by_weight",
+		"test_one_listener_hears_an_event_once_with_two_ears",
+		"test_a_weight_may_weigh_each_event",
 		"test_an_ear_that_holds_stops_the_ones_after_it",
 		"test_a_closed_channel_hears_nothing_and_leaves_the_catalog",
 		"test_the_telemetry_sees_every_event_of_every_channel",
@@ -36,25 +38,49 @@ func test_a_channel_is_asked_by_its_name_and_born_once(h: TestHelper) -> void:
 	h.assert_eq(first.name, &"test.born", "it knows its name")
 	Channel.close(&"test.born")
 
-func test_an_ear_hears_an_id_and_its_heirs_by_priority(h: TestHelper) -> void:
+func test_an_ear_hears_an_id_and_its_heirs_by_weight(h: TestHelper) -> void:
 	var on: Channel = Channel.of(&"test.ears")
 	var heard: Array[String] = []
-	on.subscribe(&"event.saque", func(_e: Event) -> void: heard.append("saque, 5"), 5)
-	on.subscribe(&"saque.alto", func(_e: Event) -> void: heard.append("alto, 1"), 1)
+	on.subscribe(&"event.saque", func(_e: Event) -> void: heard.append("saque, 1"), 1)
+	on.subscribe(&"saque.alto", func(_e: Event) -> void: heard.append("alto, 5"), 5)
 	on.subscribe(Channel.ANY, func(_e: Event) -> void: heard.append("any, 3"), 3)
 	on.subscribe(&"event.tick", func(_e: Event) -> void: heard.append("tick"))
 	on.dispatch(Event.make("saque.alto"))
-	h.assert_eq(heard, ["alto, 1", "any, 3", "saque, 5"] as Array[String],
-		"an ear of the family hears its heir, by priority, and the ear of another id does not")
+	h.assert_eq(heard, ["alto, 5", "any, 3", "saque, 1"] as Array[String],
+		"an ear of the family hears its heir, the heaviest first, and the ear of another id does not")
 	Channel.close(&"test.ears")
+
+# One callable hears an event once, even when two of its ears match it (D18): a family and its heir.
+func test_one_listener_hears_an_event_once_with_two_ears(h: TestHelper) -> void:
+	var on: Channel = Channel.of(&"test.once")
+	var heard: Array[String] = [] 
+	var ear: Callable = func(e: Event) -> void: heard.append(e.thing_id)
+	on.subscribe(&"event.saque", ear)
+	on.subscribe(&"saque.alto", ear)
+	on.dispatch(Event.make("event.saque.alto"))
+	h.assert_eq(heard, ["alto"] as Array[String], "it hears the serve once")
+	Channel.close(&"test.once")
+
+# A weight may be asked of each event (D18): the same two ears, in another order for another event.
+func test_a_weight_may_weigh_each_event(h: TestHelper) -> void:
+	var on: Channel = Channel.of(&"test.weigh")
+	var heard: Array[String] = []
+	on.subscribe(&"event.saque", func(_e: Event) -> void: heard.append("fixed"), 2)
+	on.subscribe(&"event.saque", func(_e: Event) -> void: heard.append("weighs"), 0,
+		func(e: Event) -> int: return 5 if e.thing_id == "alto" else 0)
+	on.dispatch(Event.make("event.saque.alto"))
+	on.dispatch(Event.make("event.saque.baixo"))
+	h.assert_eq(heard, ["weighs", "fixed", "fixed", "weighs"] as Array[String],
+		"the high serve weighs 5 to it, the low one 0")
+	Channel.close(&"test.weigh")
 
 func test_an_ear_that_holds_stops_the_ones_after_it(h: TestHelper) -> void:
 	var on: Channel = Channel.of(&"test.hold")
 	var heard: Array[String] = []
 	on.subscribe(&"event.tick", func(e: Event) -> void:
 		heard.append("first")
-		e.hold(), 1)
-	on.subscribe(&"event.tick", func(_e: Event) -> void: heard.append("second"), 2)
+		e.hold(), 2)
+	on.subscribe(&"event.tick", func(_e: Event) -> void: heard.append("second"), 1)
 	var fact: Event = Event.make("event.tick")
 	on.dispatch(fact)
 	h.assert_eq(heard, ["first"] as Array[String], "the second never hears a held event")

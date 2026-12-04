@@ -28,7 +28,7 @@
 # `told()` is its text with the marks filled. When it happens and nobody held
 # it, its effect lands, an Effect written inline or the id of one, on `on`: the
 # target, the default, the source, or the Thing a mark holds; then the
-# mechanics of the definition hear it, in `_on_received`, by priority; then the
+# mechanics of the definition hear it, in `_on_received`, by weight; then the
 # space.
 #
 # An event lives while someone holds it: GDScript frees it the moment the last
@@ -134,8 +134,9 @@ func _land(defined: Thing) -> void:
 	channel = defined.proper_name
 	var ears: Array[Mechanic] = []
 	for mechanic: Mechanic in defined.mechanics:
+		var heavy: int = mechanic.weight(self)
 		var at: int = ears.size()
-		while at > 0 and ears[at - 1]._priority > mechanic._priority:
+		while at > 0 and ears[at - 1].weight(self) < heavy:
 			at -= 1
 		ears.insert(at, mechanic)
 	for mechanic: Mechanic in ears:

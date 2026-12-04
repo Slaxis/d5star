@@ -10,7 +10,7 @@
 #   }
 #
 # The table runs no mechanic by itself: whatever moves in a phase is a mechanic
-# that listens to the phase, and the channel calls them by their priority, the
+# that listens to the phase, and the channel calls them by their weight, the
 # agenda of the table. A game with no turns names no phase. At the end of each
 # turn every effect on the table counts a turn down, and one that runs out
 # leaves its Thing, which sends `effect_over`, with the name of the effect
