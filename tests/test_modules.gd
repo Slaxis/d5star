@@ -29,6 +29,7 @@ func tests() -> Array:
 		"test_a_game_module_of_the_same_id_wins_over_the_library",
 		"test_a_game_requires_a_library_module_and_takes_its_content",
 		"test_a_mod_plays_on_the_scenes_of_the_game_it_requires",
+		"test_the_library_has_five_autoloads_and_no_sound",
 	]
 
 # Activating a module works out the content roots of it and of the modules it
@@ -246,6 +247,18 @@ func test_a_mod_plays_on_the_scenes_of_the_game_it_requires(h: TestHelper) -> vo
 		"the turbo has no court of its own, and plays on the rally's")
 	h.assert_eq(paths.scene_path("nowhere", Drive.directories()), "", "and a scene no module has is none")
 	Drive.set_module("rally")
+
+# The library registers five autoloads (D8): the sound player left it, for the
+# w4v3s, and the channels need none (D7).
+func test_the_library_has_five_autoloads_and_no_sound(h: TestHelper) -> void:
+	var listed: Array[String] = []
+	var source: String = FileAccess.get_file_as_string("res://addons/d5star/plugin/d5star_plugin.gd")
+	for m: RegExMatch in RegEx.create_from_string("\\[\\s*\"(\\w+)\"\\s*,").search_all(source):
+		listed.append(m.get_string(1))
+	h.assert_eq(listed, ["Log", "Drive", "God", "The", "I18n"] as Array[String], "the plugin registers five, in their order")
+	var root: Window = (Engine.get_main_loop() as SceneTree).root
+	h.assert_true(not root.has_node("Radio"), "and no Radio plays sound")
+	h.assert_true(not FileAccess.file_exists("res://addons/d5star/globals/radio.gd"), "nor is its script in the library")
 
 # ─── Helpers ──────────────────────────────────────────────────────
 

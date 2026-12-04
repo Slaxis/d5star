@@ -20,9 +20,9 @@ cites its id, and the author's hand test of `dev` is the gate. The history the g
 
 | Path | What |
 |---|---|
-| `plugin.cfg`, `plugin/` | the EditorPlugin: it registers the 6 autoloads; `plugin.cfg` holds the version |
+| `plugin.cfg`, `plugin/` | the EditorPlugin: it registers the 5 autoloads; `plugin.cfg` holds the version |
 | `engine.json` | the lib's own layout: parsers, loaders, validators, operators, the natives |
-| `globals/` | the autoloads (`Air`, `Log`, `Drive`, `God`, `The`, `I18n`, `Radio`) and what they own |
+| `globals/` | the autoloads (`Log`, `Drive`, `God`, `The`, `I18n`) and what they own |
 | `thing/` | Thing, Mechanic, Event, Effect, Dice, Table; the operators of the merge |
 | `resources/` | the managers: modules, defs, paths, assets |
 | `scene/`, `game/` | View, ViewHost, the scene flow; `game/game.tscn`, where a game boots |

@@ -31,11 +31,11 @@ git submodule update --init --recursive
 ```
 
 Abra o projeto no Godot e habilite **D5Star** em `Project Settings > Plugins`.
-O plugin, em `plugin/`, registra os seis autoloads na ordem correta — o jogo nunca escreve
+O plugin, em `plugin/`, registra os cinco autoloads na ordem correta — o jogo nunca escreve
 essas linhas no `project.godot` à mão:
 
 ```
-Log · Drive · God · The · I18n · Radio
+Log · Drive · God · The · I18n
 ```
 
 Depois de habilitado uma vez, as entradas ficam gravadas no `project.godot`;
