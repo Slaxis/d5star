@@ -9,7 +9,7 @@
 # The fields the Thing gives one inside it (J204), `"inside": {"work":
 # {"dc": 12}}`, merge over that Thing's own data before it goes in, each
 # writing over the one before, as a layer of the Mesclar does: so a
-# mechanic's `priority`, `hears` and `watches` may come from the Thing too.
+# mechanic's `priority`, `listens` and `on` may come from the Thing too.
 extends RefCounted
 class_name ThingAssembler
 

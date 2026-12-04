@@ -324,27 +324,3 @@ func _apply_data(new_id: String, new_ancestor: String, new_data: Dictionary) -> 
 	thing_id = new_id
 	ancestor = new_ancestor
 	data = new_data.duplicate(true)
-
-# A fact about this Thing, before it happens in the space: each of its
-# mechanics that hears its id, or an id it inherits, by priority, the same
-# priority in the order they came, until one holds it.
-func _hear_about(e: Event) -> void:
-	if mechanics.is_empty():
-		return
-	var ears: Array[Mechanic] = []
-	var ids: Array[StringName] = []
-	for mechanic: Mechanic in mechanics:
-		if mechanic._hears.is_empty():
-			continue
-		if ids.is_empty():
-			ids = e.lineage()
-		if mechanic._hears_one_of(ids) and not mechanic.is_blocked():
-			var at: int = ears.size()
-			while at > 0 and ears[at - 1]._priority > mechanic._priority:
-				at -= 1
-			ears.insert(at, mechanic)
-	e.channel = proper_name
-	for mechanic: Mechanic in ears:
-		mechanic._on_received(e)
-		if e.held:
-			return
