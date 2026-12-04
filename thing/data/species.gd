@@ -13,7 +13,9 @@
 #   { "id": "species.rapidez", "type": "int", "min": 0, "max": 6 }
 #
 # `type` is one of the words of TYPES, and a declaration may name a word
-# instead of a species: `"x": "int"`. A species combines two values of it, a
+# instead of a species: `"x": "int"`. A `ref` is the id of a Thing whose chain
+# reaches its `of` (D12c, sw1:R1): `{ "id": "species.dado", "type": "ref",
+# "of": "dice" }`; one that points to nothing stops the boot. A species combines two values of it, a
 # heir's over its ancestor's and an effect's over the raw one (`combine`), and
 # settles what a field reads (`settle`): its type, and a number between `min`
 # and `max`. A script beside its JSON may override both, the hooks of a
@@ -37,7 +39,7 @@ const KEY := "species"
 ## The text that writes the rest verbatim.
 const ESCAPE := "="
 ## The words of `type`, each a species of its own when a declaration names it.
-const TYPES: Array[String] = ["any", "int", "float", "text", "bool", "list", "map", "thing"]
+const TYPES: Array[String] = ["any", "int", "float", "text", "bool", "list", "map", "thing", "ref"]
 ## The hooks of a species, which its script may override.
 const HOOKS: Array[String] = ["combine", "settle"]
 
@@ -112,6 +114,8 @@ func fits(value: Variant) -> bool:
 			return value is Dictionary
 		"thing":
 			return value is Thing or value is String or value is StringName
+		"ref":
+			return value is String or value is StringName
 	return true
 
 ## Whether its script combines on its own: an effect then goes through

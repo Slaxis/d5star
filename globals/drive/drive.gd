@@ -17,6 +17,9 @@ const PROJECT_CONFIG := "res://d5star.json"
 # the game, such as God.
 signal active_module_changed(module_id: String)
 
+# What the last validation found that stops the boot (D12c).
+var _broken: Array[String] = []
+
 var _managers: Dictionary = {}  # manager_id -> D5Manager
 var _config: Dictionary = {}    # engine.json, with the game's d5star.json over it
 
@@ -206,7 +209,20 @@ func validate_content(hub: ThingHub) -> Array[String]:
 	var vm: ValidatorManager = _m(ValidatorManager.ID) as ValidatorManager
 	if vm == null:
 		return []
+	_broken = vm.stops(hub)
 	return vm.validate(hub)
+
+# What the last validation found that stops the boot (D12c): an id that points
+# to nothing, one line each.
+func broken_content() -> Array[String]:
+	return _broken.duplicate()
+
+# Every reason the game must not boot: a Thing with no Def to hold it, and an
+# id that points to nothing (D12c, sw1:R1).
+func boot_errors() -> Array[String]:
+	var all: Array[String] = def_errors()
+	all.append_array(_broken)
+	return all
 
 # --- Asset API ---
 

@@ -8,6 +8,9 @@
 #   - a species whose `type` is none of the words;
 #   - of an event that declares its marks (D12b), a `{mark}` of its text, or the
 #     mark its `effect.on` names, that it does not declare.
+#
+# And it stops the boot (D12c, sw1:R1) for a field of a `ref` that names no
+# Thing, or a Thing whose chain does not reach the `of` of its species.
 extends Validator
 class_name SpeciesValidator
 
@@ -24,6 +27,36 @@ func validate(hub: ThingHub) -> Array[String]:
 		if type != null:
 			issues.append_array(issues_of(String((by_name[name] as Dictionary).get("id", name)), type.data, hub))
 	return issues
+
+func stops(hub: ThingHub) -> Array[String]:
+	var found: Array[String] = []
+	var by_name: Dictionary = things_by_name(Drive.list_all_content())
+	for name: String in by_name:
+		var type: ThingType = hub.type_of(name)
+		if type != null:
+			found.append_array(broken_of(String((by_name[name] as Dictionary).get("id", name)), type.data, hub))
+	return found
+
+## The fields of a `ref` of one Thing, `id`, that point to nothing, by its
+## merged `data`: no Thing has the name, or its chain does not reach the `of`.
+func broken_of(id: String, data: Dictionary, hub: ThingHub) -> Array[String]:
+	var found: Array[String] = []
+	var declared: Variant = data.get(Species.KEY)
+	if not declared is Dictionary:
+		return found
+	for field: Variant in (declared as Dictionary):
+		var kind: Species = Species.find(String((declared as Dictionary)[field]))
+		var value: Variant = data.get(field)
+		if kind == null or kind.type_word() != "ref" or not (value is String or value is StringName) or String(value) == "":
+			continue
+		var chain: Array[StringName] = hub.lineage(String(value))
+		var of: String = Thing.name_of(String(kind.data.get("of", "")))
+		var named: String = Thing.name_of(String(value))
+		if hub.type_of(named) == null and not Drive.is_native(named):
+			found.append("Thing '%s': the field '%s' names '%s', which is no Thing" % [id, field, value])
+		elif of != "" and not chain.has(StringName(of)):
+			found.append("Thing '%s': the field '%s' names '%s', which is no %s" % [id, field, value, of])
+	return found
 
 ## What it says of one Thing, `id`, by its merged `data`.
 func issues_of(id: String, data: Dictionary, hub: ThingHub) -> Array[String]:

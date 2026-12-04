@@ -40,3 +40,10 @@ func validate(hub: ThingHub) -> Array[String]:
 	for v: Validator in _validators:
 		issues.append_array(v.validate(hub))
 	return issues
+
+# What every Validator finds that stops the boot (D12c).
+func stops(hub: ThingHub) -> Array[String]:
+	var found: Array[String] = []
+	for v: Validator in _validators:
+		found.append_array(v.stops(hub))
+	return found

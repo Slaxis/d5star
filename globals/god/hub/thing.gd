@@ -44,6 +44,8 @@ func _run_validation() -> void:
 	var issues: Array[String] = Drive.validate_content(self)
 	for issue: String in issues:
 		Log.log(self, "warning", "[CrossRef] " + issue)
+	for broken: String in Drive.broken_content():
+		Log.log(self, "error", "[CrossRef] " + broken)
 
 # --- Lifecycle ---
 

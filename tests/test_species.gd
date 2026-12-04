@@ -8,6 +8,10 @@
 # the boot warns of a `{mark}` of its text, or an `effect.on`, it does not declare, and a mark sent that it does not
 # declare, or of another species, warns the first time.
 #
+# A field of a `ref` names a Thing whose chain reaches the `of` of its species, and one that points to nothing stops
+# the boot (D12c, sw1:R1, "um id que não aponta para nada para o boot"), as do the ids of the fields a module declares
+# in the Things of the def `ref`.
+#
 # They run on the rally's Things, which declare their fields: the ball's speed is a `rapidez`, an int from 0 to 12;
 # and the rally's events declare their marks.
 extends RefCounted
@@ -24,6 +28,9 @@ func tests() -> Array:
 		"test_a_field_of_no_species_or_of_another_type_is_a_warning",
 		"test_a_mark_the_event_does_not_declare_warns_once",
 		"test_a_text_that_fills_an_undeclared_mark_warns_at_boot",
+		"test_a_ref_to_no_thing_stops_the_boot",
+		"test_a_ref_to_a_thing_of_another_kind_stops_the_boot",
+		"test_an_id_of_a_declared_ref_field_that_points_to_nothing_stops_the_boot",
 	]
 
 # What a declared field reads is settled by its species: a JSON number is an int for an `int`, and the rapidez
@@ -92,7 +99,7 @@ func test_a_field_of_no_species_or_of_another_type_is_a_warning(h: TestHelper) -
 	] as Array[String], "a text for an int, and a species no Thing is, are said; the side is right")
 	God.things.register_type({ "id": "species.enorme", "type": "huge" })
 	h.assert_eq(validator.issues_of("species.enorme", { "type": "huge" }, God.things), [
-		"Species 'species.enorme': its type 'huge' is none of any, int, float, text, bool, list, map, thing",
+		"Species 'species.enorme': its type 'huge' is none of any, int, float, text, bool, list, map, thing, ref",
 	] as Array[String], "a species of a type no word names is said")
 
 # A mark sent that the event does not declare, or of another species, is said; once for each mark of each event.
@@ -124,6 +131,43 @@ func test_a_text_that_fills_an_undeclared_mark_warns_at_boot(h: TestHelper) -> v
 	] as Array[String], "a mark the text fills and the effect's mark, undeclared, are said once each")
 	goal["species"] = { "lado": "text", "quem": "thing", "alvo": "thing" }
 	h.assert_eq(validator.issues_of("event.gol", goal, God.things), [] as Array[String], "declared, nothing is said")
+
+# The court's die is a `dado`, a ref of dice: a name no Thing has stops the boot.
+func test_a_ref_to_no_thing_stops_the_boot(h: TestHelper) -> void:
+	var validator := SpeciesValidator.new()
+	h.assert_eq(validator.stops(God.things), [] as Array[String], "the rally's court names a die that exists")
+	h.assert_eq(Drive.boot_errors(), [] as Array[String], "and the rally boots")
+	var court: Dictionary = God.things.type_of("quadra").data.duplicate(true)
+	court["dice"] = "dice.rali"
+	h.assert_eq(validator.broken_of("table.quadra", court, God.things), [
+		"Thing 'table.quadra': the field 'dice' names 'dice.rali', which is no Thing",
+	] as Array[String], "a die typed wrong stops the boot")
+	court["dice"] = ""
+	h.assert_eq(validator.broken_of("table.quadra", court, God.things), [] as Array[String], "an empty field names nothing")
+
+# A ref names a Thing whose chain reaches its `of`: a ball is no die.
+func test_a_ref_to_a_thing_of_another_kind_stops_the_boot(h: TestHelper) -> void:
+	var court: Dictionary = God.things.type_of("quadra").data.duplicate(true)
+	court["dice"] = "bola"
+	h.assert_eq(SpeciesValidator.new().broken_of("table.quadra", court, God.things), [
+		"Thing 'table.quadra': the field 'dice' names 'bola', which is no dice",
+	] as Array[String], "a Thing of another kind stops the boot too")
+
+# The ids of the fields a module declares in the Things of the def `ref` stop the boot as well: the line a KindDef
+# finds wrong in its Things is a reason not to boot; a declared field no Thing fills only warns.
+func test_an_id_of_a_declared_ref_field_that_points_to_nothing_stops_the_boot(h: TestHelper) -> void:
+	h.assert_eq(RefsValidator.new().stops(God.things), [] as Array[String], "the rally's ids point to Things")
+	var mutants := KindDef.new()
+	mutants.def_id = "mutant"
+	mutants.add_thing({ "id": "metallic", "element": "scrapp" })
+	mutants.add_thing({ "id": "glassy", "element": "" })
+	var fields: Dictionary = { "element": "dice", "habitat[]": "dice" }
+	h.assert_eq(mutants.issues(fields), [
+		"Thing 'metallic' (mutant): element 'scrapp' is no dice",
+	] as Array[String], "an id that points to nothing is a line that stops the boot")
+	h.assert_eq(mutants.unfilled(fields), [
+		"ref 'mutant': no mutant has habitat[]",
+	] as Array[String], "and a declared field no Thing fills only warns")
 
 # A rapidez that keeps what it had: an effect changes nothing.
 func _stubborn() -> Species:
