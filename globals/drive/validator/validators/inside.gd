@@ -9,19 +9,20 @@
 # reads of every mechanic.
 #
 # What makes no sense inside a Thing is a warning too (D17): a heir of
-# `event`, which happens and is gone, or of `table`, which holds a game and
-# sits inside nothing; an effect lands through an event, and a Thing goes on
-# a table with `Table.put`.
+# `event`, which happens and is gone, or of `universe`, which holds a game
+# and sits inside nothing, a Table too (D11a); an effect lands through an
+# event, and a Thing goes in a universe with `Universe.put`.
 extends Validator
 class_name InsideValidator
 
 const KEY := "inside"
 # The fields of every mechanic, read when it plugs in, which it need not write.
 const EARS: Array[String] = ["listens", "weights", "on"]
-# The natives whose Things never go inside another, with why (D17).
+# What never goes inside another Thing, with why (D17): a Thing whose native's
+# script is one of these, or a heir of one, as a Table is a Universe (D11a).
 const NEVER_INSIDE: Dictionary = {
 	&"event": "an event happens and is gone",
-	&"table": "a table holds a game and sits inside nothing",
+	&"universe": "a universe holds a game and sits inside nothing",
 }
 
 func validate(hub: ThingHub) -> Array[String]:
@@ -45,8 +46,9 @@ func issues_of(raw: Dictionary, by_name: Dictionary, hub: ThingHub) -> Array[Str
 			issues.append("Thing '%s': '%s', inside it, is no Thing" % [id, named])
 			continue
 		var root: Array[StringName] = hub.lineage(named) if hub != null else [] as Array[StringName]
-		if not root.is_empty() and NEVER_INSIDE.has(root.back()):
-			issues.append("Thing '%s': '%s', inside it, is a heir of '%s': %s" % [id, named, root.back(), NEVER_INSIDE[root.back()]])
+		var never: StringName = _never_inside(root.back()) if not root.is_empty() else &""
+		if never != &"":
+			issues.append("Thing '%s': '%s', inside it, is a heir of '%s': %s" % [id, named, never, NEVER_INSIDE[never]])
 		else:
 			issues.append_array(_fields(hub, id, named, raw.get(KEY)))
 	return issues
@@ -102,3 +104,13 @@ func _fields(hub: ThingHub, id: String, named: String, written: Variant) -> Arra
 		if not type.data.has(name) and not EARS.has(name):
 			out.append("Thing '%s': '%s', inside it, takes %s, a field it does not have" % [id, named, name])
 	return out
+
+# Which of NEVER_INSIDE the native `root` is, by its script and the scripts it
+# extends; &"" when none.
+func _never_inside(root: StringName) -> StringName:
+	var born: Script = Drive.script_by_id(String(root))
+	for never: StringName in NEVER_INSIDE:
+		var base: Script = Drive.script_by_id(String(never))
+		if born != null and base != null and extends_script(born, base):
+			return never
+	return &""

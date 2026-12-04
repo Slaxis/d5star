@@ -1,7 +1,6 @@
-# Table — where a game is played (J189), a native Thing: its space, the public
-# channel every Thing put on it shares, `<its proper name>/space`, closed when
-# the table dies; the seeded rng of the match; its dice; and its
-# phases, the facts it sends in order on each turn.
+# Table — a universe of turns (J189, D11a): a Universe, with its space and its
+# seeded draw, and on top of it its dice and its phases, the facts it sends in
+# order on each turn.
 #
 #   {
 #     "id": "table.match",
@@ -11,11 +10,11 @@
 #
 # The table runs no mechanic by itself: whatever moves in a phase is a mechanic
 # that listens to the phase, and the channel calls them by their weight, the
-# agenda of the table. A game with no turns names no phase. At the end of each
-# turn every effect on the table counts a turn down, and one that runs out
-# leaves its Thing, which sends `effect_over`, with the name of the effect
-# in the mark `effect`; the module gives that event its text.
-extends Thing
+# agenda of the table. At the end of each turn every effect on the table counts
+# a turn down, and one that runs out leaves its Thing, which sends
+# `effect_over`, with the name of the effect in the mark `effect`; the module
+# gives that event its text.
+extends Universe
 class_name Table
 
 ## The fact of an effect that ran out.
@@ -23,9 +22,6 @@ const EFFECT_OVER := "effect_over"
 
 # --- Data ---
 
-## The rng of the match: every throw of the table's dice takes it, so the same
-## seed plays the same game.
-var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 ## The die every action throws, from `dice`; the native d5*, twice, when it
 ## names none.
 var dice: Dice = null
@@ -34,12 +30,10 @@ var turn: int = 0
 
 # --- Tools ---
 
-## Sets the table: a space of its own, the rng seeded by `match_seed`, its
-## dice, and no turn played.
+## Sets the table: the universe opened (`Universe.start`), its dice, and no
+## turn played. Every throw of its dice takes the universe's draw.
 func start(match_seed: int) -> void:
-	if space == Channel.AIR:
-		space = StringName(String(proper_name) + Channel.SPACE)
-	rng.seed = match_seed
+	super(match_seed)
 	turn = 0
 	if dice != null:
 		remove(dice)
@@ -48,12 +42,6 @@ func start(match_seed: int) -> void:
 	if dice == null:
 		dice = Dice.new()
 	add(dice)
-
-## Puts a Thing on the table: in its space, and inside `under`, or inside the
-## table itself, so that the effects of its hosts reach it (D9a).
-func put(thing: Thing, under: Thing = null) -> void:
-	thing.space = space
-	(under if under != null else self).add(thing)
 
 ## Plays one turn: each phase, in order, is a fact in its space, with the turn
 ## in its mark `turn`; then each effect on the table counts a turn down.
@@ -65,11 +53,6 @@ func play_turn() -> void:
 	turn += 1
 
 # --- Library ---
-
-# Its space dies with it.
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and _proper_name != &"" and space == StringName(String(_proper_name) + Channel.SPACE):
-		Channel.close(space)
 
 # Each Thing on the table, the table first, then what is inside it, at any
 # depth, in the order it came; a mechanic is no Thing on the table.

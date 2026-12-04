@@ -50,9 +50,9 @@ class_name Mechanic
 # the public channels its Thing hears them on too.
 var _listens: Array[StringName] = []
 var _on: Array[StringName] = []
-# The table it plays on, kept for one epoch (D16): `table()`.
-var _table: WeakRef = null
-var _table_epoch: int = -1
+# The universe it is in, kept for one epoch (D16): `universe()`.
+var _universe: WeakRef = null
+var _universe_epoch: int = -1
 
 # --- Hooks: override these, and only these ---
 
@@ -91,21 +91,26 @@ func is_blocked() -> bool:
 	var t: Thing = host
 	return t != null and t.blocked(thing_id if ancestor == "" else ancestor + ID_DOT + thing_id)
 
-## The table its Thing plays on: the first Table up its hosts, its Thing
-## included; null when it plays on none. Kept until a Thing goes in or out
+## The universe its Thing is in: the first Universe up its hosts, its Thing
+## included; null when it is in none (D11a). Kept until a Thing goes in or out
 ## of another (`Effect.epoch`, D16), and pointed to weakly, as a host is.
-func table() -> Table:
-	if _table_epoch == Effect.epoch:
-		return null if _table == null else _table.get_ref() as Table
+func universe() -> Universe:
+	if _universe_epoch == Effect.epoch:
+		return null if _universe == null else _universe.get_ref() as Universe
 	var at: Thing = host
 	var seen: int = 0
-	while at != null and seen < 64 and not at is Table:
+	while at != null and seen < 64 and not at is Universe:
 		at = at.host
 		seen += 1
-	var found: Table = at as Table if at is Table else null
-	_table = null if found == null else weakref(found)
-	_table_epoch = Effect.epoch
+	var found: Universe = at as Universe if at is Universe else null
+	_universe = null if found == null else weakref(found)
+	_universe_epoch = Effect.epoch
 	return found
+
+## The table its Thing plays on: its universe, when that is a Table; null
+## when it plays on none.
+func table() -> Table:
+	return universe() as Table
 
 ## Both sides throw the dice of its table, with the table's rng: the margin is
 ## the actor's, and a tie goes to who resists. Null, after saying so, when its
