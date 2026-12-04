@@ -1,9 +1,9 @@
 # Channel — where events happen (D5, D7: "Channel", in the place of the Bus, the Air and the Radio). A channel is
 # asked for by its name, `Channel.of(name)`, and is born the first time someone asks: the class keeps the catalog
 # of the named ones, with no autoload, so the channel sits under the Thing and above nothing (the layer 0.1). Every
-# Thing has its own, by its proper name (`Thing.proper_name`, D6), where its mechanics hear what it thinks; a group
+# Thing has its own, by its proper name (`Thing.proper_name`, D6), where its mechanics hear what is sent to it; a group
 # of Things shares a public one, a table's space; and the world is the one named `air`, where a Thing on no space
-# manifests.
+# sends.
 #
 # Two ways to hear. `on_event`, the signal, gives every event of this channel, before anyone else, to whoever only
 # reads: a log, a record, a screen. An ear, `subscribe`, hears the events of one id and of its heirs, in the order
@@ -32,7 +32,7 @@ signal on_event(e: Event)
 
 ## The id of the ear of every event, whatever its id.
 const ANY := &"*"
-## The world: the channel a Thing on no space manifests in.
+## The world: the channel a Thing on no space sends in.
 const AIR := &"air"
 ## What a Thing that opens a space for its group adds to its own name to name it: `quadra#1/space`.
 const SPACE := "/space"

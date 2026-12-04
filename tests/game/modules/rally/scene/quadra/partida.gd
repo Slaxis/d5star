@@ -14,7 +14,7 @@ func start(match_seed: int) -> void:
 	rackets = [God.things.create("esquerda"), God.things.create("direita")]
 	for racket: Thing in rackets:
 		court.put(racket)
-	court.manifest("event.inicio", { "lado": "direita" }, ball)
+	court.send("event.inicio", { "lado": "direita" }, ball)
 
 func play(turns: int) -> void:
 	for _turn: int in turns:

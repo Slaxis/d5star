@@ -20,8 +20,9 @@
 #       e.data["damage"] = maxi(0, int(e.data["damage"]) - int(attr("armor")))
 #
 # A mechanic acts directly only on its Thing, `host`; to reach another
-# Thing it manifests a fact, `manifest(id, marks, about)`, which the other's
-# mechanics hear. Its `think` and `manifest` speak as its Thing.
+# Thing it sends (D10c): `send_to(thing, id, marks)`, directed, or
+# `send(id, marks, about)`, a fact in public, which the other's mechanics
+# hear. Both speak as its Thing.
 #
 # What it hears is one list, `listens` (D10b), read when it plugs in: a name
 # catches its heirs, `attack` hears `attack.melee`. It hears each event once,
@@ -128,17 +129,17 @@ func against(base: int, difficulty: int) -> D5.Outcome:
 		return null
 	return at.dice.against(base, difficulty, at.rng)
 
-## Its Thing thinks it: every mechanic of its Thing hears it, this one too.
-## With no Thing, it thinks as a Thing of its own.
-func think(id: String, marks: Dictionary = {}) -> Event:
+## Its Thing sends it to `thing`, directed (`Thing.send_to`). With no Thing,
+## it sends as a Thing of its own.
+func send_to(thing: Thing, id: String, marks: Dictionary = {}) -> Event:
 	var t: Thing = host
-	return super(id, marks) if t == null else t.think(id, marks)
+	return super(thing, id, marks) if t == null else t.send_to(thing, id, marks)
 
-## Its Thing manifests it, in its Thing's space (`Thing.manifest`). With no
-## Thing, it manifests as a Thing of its own.
-func manifest(id: String, marks: Dictionary = {}, about: Thing = null) -> Event:
+## Its Thing sends it in public, in its Thing's space (`Thing.send`). With no
+## Thing, it sends as a Thing of its own.
+func send(id: String, marks: Dictionary = {}, about: Thing = null) -> Event:
 	var t: Thing = host
-	return super(id, marks, about) if t == null else t.manifest(id, marks, about)
+	return super(id, marks, about) if t == null else t.send(id, marks, about)
 
 ## Plugs it into `t`, its host already: it listens on the channel of `t`, on
 ## its space and on its `on`, then its `_on_attach` runs. Called by

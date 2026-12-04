@@ -35,7 +35,7 @@ func _meet(racket: Thing, ball: Thing, ball_y: int) -> void:
 	if outcome == null:
 		return
 	if past > 0 and outcome.margin < 0:
-		manifest("event.ponto", { "lado": String(racket.attr("side")) }, ball)
+		send("event.ponto", { "lado": String(racket.attr("side")) }, ball)
 		return
 	var spin: int = offset / int(attribute("spread", 2)) + outcome.stars - outcome.zeros
-	manifest("event.rebatida", { "vy": clampi(spin, -2, 2) }, ball)
+	send("event.rebatida", { "vy": clampi(spin, -2, 2) }, ball)

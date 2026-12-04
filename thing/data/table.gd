@@ -1,7 +1,7 @@
 # Table — where a game is played (J189), a native Thing: its space, the public
 # channel every Thing put on it shares, `<its proper name>/space`, closed when
 # the table dies; the seeded rng of the match; its dice; and its
-# phases, the facts it manifests in order on each turn.
+# phases, the facts it sends in order on each turn.
 #
 #   {
 #     "id": "table.match",
@@ -10,10 +10,10 @@
 #   }
 #
 # The table runs no mechanic by itself: whatever moves in a phase is a mechanic
-# that watches the phase, and the channel calls them by their priority, the
+# that listens to the phase, and the channel calls them by their priority, the
 # agenda of the table. A game with no turns names no phase. At the end of each
 # turn every effect on the table counts a turn down, and one that runs out
-# leaves its Thing, which manifests `effect_over`, with the name of the effect
+# leaves its Thing, which sends `effect_over`, with the name of the effect
 # in the mark `effect`; the module gives that event its text.
 extends Thing
 class_name Table
@@ -60,7 +60,7 @@ func put(thing: Thing, under: Thing = null) -> void:
 func play_turn() -> void:
 	var phases: Variant = attribute("phases", [])
 	for phase: Variant in (phases as Array if phases is Array else []):
-		manifest(String(phase), { "turn": turn })
+		send(String(phase), { "turn": turn })
 	_count_down()
 	turn += 1
 
@@ -83,7 +83,7 @@ func _count_down() -> void:
 				over.append(mechanic as Effect)
 		for ran_out: Effect in over:
 			thing.remove(ran_out)
-			thing.manifest(EFFECT_OVER, { "effect": ran_out.thing_id }, thing)
+			thing.send(EFFECT_OVER, { "effect": ran_out.thing_id }, thing)
 
 static func _gather(at: Thing, out: Array[Thing]) -> void:
 	out.append(at)

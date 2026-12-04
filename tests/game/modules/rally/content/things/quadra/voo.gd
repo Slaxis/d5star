@@ -1,5 +1,5 @@
 # The flight of the ball: on each tick it moves `speed` steps, bounces off the top and the bottom, and, at the
-# column of a racket, manifests that it arrived; the racket answers with a return or a point. A point serves again
+# column of a racket, sends that it arrived; the racket answers with a return or a point. A point serves again
 # from the middle, toward the side that scored, with a serve drawn from the family `event.saque`.
 extends Mechanic
 
@@ -27,12 +27,12 @@ func _step_once(ball: Thing) -> void:
 		y = clampi(y, 0, height - 1)
 	ball.data["x"] = x
 	ball.data["y"] = y
-	manifest("event.posicao", { "x": x, "y": y, "vx": int(ball.data["vx"]) })
+	send("event.posicao", { "x": x, "y": y, "vx": int(ball.data["vx"]) })
 	var vx: int = int(ball.data["vx"])
 	if vx < 0 and x <= margin:
-		manifest("event.chegada", { "lado": "esquerda", "y": y, "bola": ball })
+		send("event.chegada", { "lado": "esquerda", "y": y, "bola": ball })
 	elif vx > 0 and x >= int(court.attr("width")) - 1 - margin:
-		manifest("event.chegada", { "lado": "direita", "y": y, "bola": ball })
+		send("event.chegada", { "lado": "direita", "y": y, "bola": ball })
 
 func _serve(ball: Thing, toward: String) -> void:
 	var court: Table = table()

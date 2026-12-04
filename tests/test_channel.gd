@@ -1,7 +1,7 @@
 # Tests for the channel (D5, D6, D7). A channel is asked for by its name and born the first time; an ear hears an
 # id and its heirs by priority, and one that holds stops the ones after it; a closed channel hears nothing; the
 # telemetry sees every event of every channel. God names each Thing it makes, `bola#3`, and its name is its channel,
-# which dies with it. A Thing thinks on its own channel and manifests in the space of its group, or in the air;
+# which dies with it. A Thing is sent to on its own channel and sends in the space of its group, or in the air;
 # there is no Bus and no Air any more.
 #
 # They run on the rally, which the runner activates: its events, `event.tick` and the family `event.saque`, and its
@@ -123,9 +123,9 @@ func test_a_thought_goes_on_the_things_own_channel(h: TestHelper) -> void:
 	var seen: Array[StringName] = []
 	var tap: Callable = func(_e: Event, channel: StringName) -> void: seen.append(channel)
 	Channel.tap(tap)
-	ball.think("event.posicao")
+	ball.send_to(ball, "event.posicao")
 	Channel.untap(tap)
-	h.assert_eq(heard, ["posicao"] as Array[String], "an ear on its channel hears what it thinks")
+	h.assert_eq(heard, ["posicao"] as Array[String], "an ear on its channel hears what is sent to it")
 	h.assert_eq(seen, [ball.proper_name] as Array[StringName], "and the telemetry sees it on its channel")
 
 # The one hook reads where an event came from (D10a): the Thing's own channel, the space, a public channel.
@@ -134,9 +134,9 @@ func test_an_event_says_the_channel_it_came_by(h: TestHelper) -> void:
 	court.start(1)
 	var ball: Thing = God.things.create("thing.bola") as Thing
 	court.put(ball)
-	var thought: Event = ball.think("event.posicao")
+	var thought: Event = ball.send_to(ball, "event.posicao")
 	h.assert_eq(thought.channel, ball.proper_name, "a thought comes on the Thing's own channel")
-	var fact: Event = ball.manifest("event.chegada")
+	var fact: Event = ball.send("event.chegada")
 	h.assert_eq(fact.channel, court.space, "a fact of the space comes on the space")
 	var radio: Event = Event.make("event.tick")
 	Channel.of(&"test.radio").dispatch(radio)
@@ -152,12 +152,12 @@ func test_a_fact_happens_in_the_space_of_the_group_or_in_the_air(h: TestHelper) 
 	var seen: Array[StringName] = []
 	var tap: Callable = func(_e: Event, channel: StringName) -> void: seen.append(channel)
 	Channel.tap(tap)
-	ball.manifest("event.chegada")
-	alone.manifest("event.chegada")
+	ball.send("event.chegada")
+	alone.send("event.chegada")
 	Channel.untap(tap)
 	h.assert_eq(court.space, StringName(String(court.proper_name) + "/space"), "the table opens a space by its name")
 	h.assert_eq(seen, [court.space, Channel.AIR] as Array[StringName],
-		"a Thing on the table manifests in its space, and a Thing in no group in the air")
+		"a Thing on the table sends in its space, and a Thing in no group in the air")
 
 func test_the_space_of_a_table_dies_with_the_table(h: TestHelper) -> void:
 	var court: Table = God.things.create("table.quadra") as Table

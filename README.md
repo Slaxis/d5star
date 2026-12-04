@@ -184,10 +184,13 @@ antes do espaço, quando pode mudar `e.data` ou `e.hold()`; pelo espaço da
 coisa todo o resto. `"on": ["radio.global"]` a faz ouvir também nesses canais
 públicos. Uma mecânica que diz `listens` escreve `_on_received`, ou o boot
 avisa (`HookValidator`); a que não ouve nada, como um efeito, não precisa. A
-coisa tem dois verbos:
-`think(id, marcas)`, só para as mecânicas dela, e `manifest(id, marcas,
-sobre)`, um fato no espaço dela, o canal público do grupo, ou o `air` quando
-ela não está em grupo nenhum. O fato é um `Event`, uma coisa.
+coisa tem dois envios (D10c): `send_to(outra, id, marcas)`, direto, no canal
+da outra, que só as mecânicas dela ouvem, e nada pousa (o Cmd do sw1:R5;
+`send_to(self, ...)` é um pensamento); e `send(id, marcas, sobre)`, um fato
+em público: a coisa `sobre` ouve primeiro, no canal dela, e pode segurar;
+depois pousa a definição do evento; depois o espaço da coisa, o canal público
+do grupo, ou o `air` quando ela não está em grupo nenhum. O que se envia é um
+`Event`, uma coisa. Uma mecânica envia como a coisa dela.
 
 **O host** (D9a). Qualquer coisa entra em qualquer coisa: `host.add(coisa)`
 a põe dentro, e daí `coisa.host` é quem a hospeda e `host.inside` a guarda.
@@ -220,7 +223,7 @@ para a maior, e `e.hold()` para os de depois.
 - **O nome próprio** (D6). O `God` dá a cada coisa que monta, e a cada
   mecânica dela, o nome dela mais a conta das que já fez com esse nome:
   `bola#3`, `voo#7`. O nome não muda enquanto ela vive, e é o canal dela: o
-  `think` vai em `Channel.of(coisa.proper_name)`, onde as mecânicas dela
+  `send_to` vai em `Channel.of(coisa.proper_name)`, onde as mecânicas dela
   ouvem, e o canal fecha quando a coisa morre.
 - **O espaço** (D7). `coisa.space` é o nome do canal público do grupo dela; o
   padrão é `air`, o mundo. A `Table` abre o seu, `<nome dela>/space`, põe nele
