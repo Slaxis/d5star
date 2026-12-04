@@ -17,15 +17,21 @@ const WEIGHT := "weight"
 var _catalog: ThingCatalog = null
 # The families worked out, by the name of their template (J205).
 var _families: Dictionary = {}
+# The validators of the content, built once from the folder engine.json names
+# (`validators`): a validator reads this hub, so it is of God's layer (D14c).
+var _validators: Array[Validator] = []
+var _validators_read: bool = false
+# What the last validation found that stops the boot (D12c).
+var _broken: Array[String] = []
 
 func _init() -> void:
 	_catalog = ThingCatalog.new()
 	_catalog.namer = _name
 
 # R4 — wipe types/prototypes/indices on module switch so entities
-# from one module don't leak into the next. Then run the cross-ref
-# validation pass so broken references (typos, missing base types,
-# unknown class_names) surface immediately as warnings.
+# from one module don't leak into the next. Then validate the content,
+# so broken references (typos, missing base types, unknown class_names)
+# surface at once: as warnings, and as errors what stops the boot.
 func on_module_changed(_module_id: String) -> void:
 	if _catalog != null:
 		_catalog.reset()
@@ -33,11 +39,40 @@ func on_module_changed(_module_id: String) -> void:
 	_run_validation()
 
 func _run_validation() -> void:
-	var issues: Array[String] = Drive.validate_content(self)
-	for issue: String in issues:
+	for issue: String in validate():
 		Log.log(self, "warning", "[CrossRef] " + issue)
-	for broken: String in Drive.broken_content():
+	for broken: String in _broken:
 		Log.log(self, "error", "[CrossRef] " + broken)
+
+# --- Validation (D14c) ---
+
+# The validators of the content, one of each script of their folder, sorted by
+# path: an abstract one is left out. The list is the hub's own: a test may add
+# one to it for a while.
+func validators() -> Array[Validator]:
+	if not _validators_read:
+		_validators_read = true
+		for script: Script in Drive.scripts_of("validators"):
+			var made: Object = script.new()
+			if made is Validator:
+				_validators.append(made as Validator)
+	return _validators
+
+# Runs every validator over the content: what each finds is said, one line
+# each; what stops the boot, an id that points to nothing (D12c), is kept for
+# `broken()`.
+func validate() -> Array[String]:
+	_broken.clear()
+	for v: Validator in validators():
+		_broken.append_array(v.stops(self))
+	var issues: Array[String] = []
+	for v: Validator in validators():
+		issues.append_array(v.validate(self))
+	return issues
+
+# What the last validation found that stops the boot, one line each.
+func broken() -> Array[String]:
+	return _broken.duplicate()
 
 # --- Lifecycle ---
 

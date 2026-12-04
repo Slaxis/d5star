@@ -2,8 +2,10 @@
 # subclass walks the content graph and flags broken id references
 # (typos, missing files, wrong kind, etc.).
 #
-# ValidatorManager auto-discovers validators from the loaders-style
-# folder at boot; adding a new check = drop a new subclass here.
+# God's ThingHub builds one of each script of the folder engine.json names
+# (`validators`, here in `validators/`) and runs them: a validator reads the
+# hub, so it lives in God's layer, never in the Drive's below it (D14c).
+# Adding a new check = drop a new subclass there.
 #
 # The validators of the library know `ancestor`, `parts`, `class` and the
 # script of each Thing. The fields a game's Things use to name other Things,

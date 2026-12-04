@@ -472,7 +472,11 @@ campos de um jogo guardam ids, então o jogo diz, como dado, numa coisa do tipo
   nomeia um tipo sem coisas, e o campo declarado que nenhuma coisa tem, quase
   sempre um erro na própria declaração (`unfilled(fields)`).
 - Um validador diz o que para o boot em `stops(hub)`, além do que avisa em
-  `validate(hub)`; `Drive.boot_errors()` junta isso às coisas sem Def.
+  `validate(hub)`; `God.boot_errors()` junta isso às coisas sem Def.
+- Os validadores são do `God` (D14c): um validador lê o `ThingHub`, então mora na
+  camada dele, em `globals/god/validator/validators/`, e o `ThingHub` os roda a
+  cada troca de módulo (`God.things.validate()`). O `Drive` só lê a pasta
+  (`Drive.scripts_of("validators")`) e não sabe o que eles são.
 - Um `KindDef` confere as coisas dele. Um Def que guarda dados, como as regras
   de um jogo, se confere reescrevendo `issues(fields)`: `Refs.check` sobre os
   dados, e as regras que só ele conhece.
@@ -484,7 +488,7 @@ campos de um jogo guardam ids, então o jogo diz, como dado, numa coisa do tipo
 ## ⚠️ Nomes reservados
 
 GDScript **não tem namespace**. Todo `class_name` da lib ocupa o registro
-global do projeto inteiro. Um jogo que declarar qualquer um destes 73 nomes
+global do projeto inteiro. Um jogo que declarar qualquer um destes 72 nomes
 colide com a engine:
 
 ```
@@ -505,8 +509,7 @@ ScriptLoader            SeedRng            ShaderLoader       SoundLoader
 Species                 SpeciesValidator   SubtractOperator   Tag
 TextureLoader           Thing              ThingAssembler     ThingCatalog
 ThingHub                ThingOperator      ThingType          Universe
-Validator               ValidatorManager   View               ViewHost
-World
+Validator               View               ViewHost           World
 ```
 
 Três nomes já foram cedidos aos jogos de propósito, porque eram genéricos

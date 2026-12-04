@@ -28,6 +28,7 @@ func tests() -> Array:
 		"test_no_layer_calls_one_above_but_the_listed",
 		"test_a_listed_call_that_is_gone_leaves_the_list",
 		"test_a_thing_reads_the_catalog_god_hands_it",
+		"test_god_runs_the_validators_and_says_what_stops_the_boot",
 	]
 
 func test_a_name_in_a_comment_or_a_text_is_no_call(h: TestHelper) -> void:
@@ -85,6 +86,36 @@ func test_a_thing_reads_the_catalog_god_hands_it(h: TestHelper) -> void:
 		"the idol's chain is the one of the catalog it was handed, up to the native")
 	h.assert_true(idol.is_a("relic") and not God.things.lineage("idol").has(&"thing"), "God's catalog knows no idol")
 	Thing.catalog = kept
+
+# A validator reads God's ThingHub, so it is of God's layer, and God runs them (D14c): the nine of the library, from
+# their folder; and what one finds that stops the boot is among `God.boot_errors()`, with the Things no Def holds.
+func test_god_runs_the_validators_and_says_what_stops_the_boot(h: TestHelper) -> void:
+	var running: Array[Validator] = God.things.validators()
+	var names: Array[String] = []
+	for v: Validator in running:
+		names.append((v.get_script() as Script).get_global_name())
+	h.assert_eq(names, ["AncestorValidator", "ClassRefValidator", "DrawValidator", "EffectValidator", "HookValidator",
+		"InsideValidator", "RefsValidator", "ScriptBindingValidator", "SpeciesValidator"] as Array[String],
+		"the nine validators of the library, by the path of their script")
+	h.assert_eq([God.things.validate(), God.boot_errors()], [[], []], "the rally says nothing, and boots")
+	var script := GDScript.new()
+	script.source_code = "extends Validator
+
+func validate(_hub: ThingHub) -> Array[String]:
+	return []
+
+" 		+ "func stops(_hub: ThingHub) -> Array[String]:
+	return [\"Thing 'idolo': names 'nada', which is no Thing\"]
+"
+	script.reload()
+	var stopper: Validator = script.new()
+	running.append(stopper)
+	God.things.validate()
+	h.assert_eq(God.boot_errors(), ["Thing 'idolo': names 'nada', which is no Thing"] as Array[String],
+		"what a validator finds that stops the boot, God says")
+	running.erase(stopper)
+	God.things.validate()
+	h.assert_eq(God.boot_errors(), [] as Array[String], "and without it the rally boots again")
 
 # --- helpers ---
 

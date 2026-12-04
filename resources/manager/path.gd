@@ -14,7 +14,7 @@ var engine_root: String = RES_ROOT + "engine"
 var game_root: String = RES_ROOT + "game"
 var parsers_subpath: String = "globals/drive/parser/parsers"
 var loaders_subpath: String = "globals/drive/loader/loaders"
-var validators_subpath: String = "globals/drive/validator/validators"
+var validators_subpath: String = "globals/god/validator/validators"
 var operators_subpath: String = "thing/data/operators"
 # The native Things, the roots every Thing descends from, each by its id
 # with the path of its script: the library's in engine.json, a composite's
@@ -130,6 +130,20 @@ func parsers_root() -> String:
 
 func loaders_root() -> String:
 	return engine_root + "/" + loaders_subpath
+
+# The folder of the library's layout that engine.json names by `key`: parsers,
+# loaders, validators, operators; "" for a key that names none.
+func library_folder(key: String) -> String:
+	match key:
+		"parsers":
+			return parsers_root()
+		"loaders":
+			return loaders_root()
+		"validators":
+			return validators_root()
+		"operators":
+			return operators_root()
+	return ""
 
 func validators_root() -> String:
 	return engine_root + "/" + validators_subpath

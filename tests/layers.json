@@ -61,62 +61,11 @@
   "above": {
     "globals/drive/drive.gd": [
       "Species",
-      "ThingHub",
       "ThingOperator"
-    ],
-    "globals/drive/validator/validator.gd": [
-      "Thing",
-      "ThingHub"
-    ],
-    "globals/drive/validator/validators/ancestor.gd": [
-      "Thing",
-      "ThingHub"
-    ],
-    "globals/drive/validator/validators/class_ref.gd": [
-      "ThingHub"
-    ],
-    "globals/drive/validator/validators/draws.gd": [
-      "Thing",
-      "ThingHub"
-    ],
-    "globals/drive/validator/validators/effects.gd": [
-      "Event",
-      "Thing",
-      "ThingHub",
-      "ThingType"
-    ],
-    "globals/drive/validator/validators/hooks.gd": [
-      "Thing",
-      "ThingHub",
-      "ThingType"
-    ],
-    "globals/drive/validator/validators/inside.gd": [
-      "Species",
-      "Thing",
-      "ThingHub",
-      "ThingOperator",
-      "ThingType"
-    ],
-    "globals/drive/validator/validators/refs.gd": [
-      "ThingHub"
-    ],
-    "globals/drive/validator/validators/script_binding.gd": [
-      "Thing",
-      "ThingHub"
-    ],
-    "globals/drive/validator/validators/species.gd": [
-      "Event",
-      "Species",
-      "Thing",
-      "ThingHub",
-      "ThingType"
     ],
     "resources/manager/def.gd": [
       "Species",
       "Thing"
-    ],
-    "resources/manager/validator.gd": [
-      "ThingHub"
     ]
   }
 }
