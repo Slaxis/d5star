@@ -34,15 +34,15 @@ func def() -> Def:
 
 # i18n helper. Two modes:
 #   • Pass a key (String): looked up in the Def's data when present,
-#     then resolved through I18n with the locale-aware fallback.
-#   • Pass a {pt, en, …} Dictionary directly: resolved through I18n.
+#     then resolved through Lang with the locale-aware fallback (D14b).
+#   • Pass a {pt, en, …} Dictionary directly: resolved through Lang.
 # Returns `default_value` if nothing matches.
 func text(key_or_dict: Variant, default_value: String = "") -> String:
 	if key_or_dict is String and _def != null:
 		var data: Variant = _def.get("data")
 		if data is Dictionary:
-			return I18n.text((data as Dictionary).get(key_or_dict, default_value), default_value)
-	return I18n.text(key_or_dict, default_value)
+			return Lang.text((data as Dictionary).get(key_or_dict, default_value), default_value)
+	return Lang.text(key_or_dict, default_value)
 
 # Memento serialise hook. Override in subclasses that need to survive
 # save/load. Default is a no-op so simple Snapshots opt in only when
