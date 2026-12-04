@@ -17,13 +17,10 @@
 # It keeps each Thing as it was written too, for the catalog, which builds a
 # Thing of a list as it builds one of a file of its own: `thing()`.
 #
-# A Thing carries parts as Caves of Qud's blueprints do: it names them in
-# `parts`, and each part, a Thing of kind part wherever its file sits, gives
-# its data under the Thing's own, so the Thing writes only what differs from
-# the part (v0.13.0). A heir joins its parts to its ancestor's, each part
-# once, and `{"-": [...]}` takes one out (J204). Of two parts that give a
-# field the Thing does not write, the one named last gives it, and the
-# activation says so: `warnings()`.
+# What goes inside a Thing is one list, `"inside": [...]` (D9c): the Things
+# the catalog makes and puts inside each instance, a mechanic or any other.
+# `mechanics`, `parts` and `kind` are no fields any more: an error, with the
+# path. What is inside stays in the Thing's data, and joins as lists join.
 #
 # The chain is the only format (D9b, sw1:R4): a Thing writes no `def` and no
 # `ancestor`, and its chain must be the whole one, its parent's chain and its
@@ -52,10 +49,15 @@ const KEY_ID := "id"
 const KEY_DEF := "def"
 const KEY_ANCESTOR := "ancestor"
 const KEY_ABSTRACT := "abstract"
-# The keys of the parts a Thing carries, which stay in its data.
-const KEY_PARTS := "parts"
-const KEY_KIND := "kind"
-const KIND_PART := "part"
+# The keys of before (D9b, D9c): the id writes the chain, and what goes
+# inside a Thing is its `inside`.
+const GONE: Dictionary = {
+	"def": "the id writes the whole chain, <def>.<...>.<name> (D9b)",
+	"ancestor": "the id writes the whole chain, <def>.<...>.<name> (D9b)",
+	"mechanics": "what goes inside a Thing is its 'inside' (D9c)",
+	"parts": "what goes inside a Thing is its 'inside' (D9c)",
+	"kind": "a Thing is what its chain says, and a mechanic is a heir of 'mechanic' (D9c)",
+}
 
 func manager_id() -> String: return ID
 
@@ -85,7 +87,6 @@ var _defs: Dictionary = {}
 var _base_json: Dictionary = {}
 var _inferred: Array[String] = []    # the KindDefs inferred for the active modules
 var _errors: Array[String] = []      # the Things the last activation could not place
-var _warnings: Array[String] = []    # what the last activation placed but must say (J204)
 var _things: Dictionary = {}         # name -> the layers of the Thing of its last read, as written
 
 func _read_json(path: String) -> Dictionary:
@@ -103,7 +104,6 @@ func scan() -> void:
 	_base_json.clear()
 	_inferred.clear()
 	_errors.clear()
-	_warnings.clear()
 	_things.clear()
 	_scan_defs(defs_root)
 
@@ -202,7 +202,6 @@ func apply_module_overrides(content_roots: Array[String]) -> void:
 		_defs.erase(def_id)
 	_inferred.clear()
 	_errors.clear()
-	_warnings.clear()
 	_things.clear()
 	for def_id: String in _scripts.keys():
 		_reset_def(def_id)
@@ -213,11 +212,6 @@ func apply_module_overrides(content_roots: Array[String]) -> void:
 # What the last activation could not place, one line each, with its path.
 func errors() -> Array[String]:
 	return _errors.duplicate()
-
-# What the last activation placed but must say, one line each (J204): a field
-# two parts of one Thing give, which the part named last gives.
-func warnings() -> Array[String]:
-	return _warnings.duplicate()
 
 # A Thing of the active modules as its layers write it, with the keys that
 # place it: the Thing of the last read of its id, which is the module's of
@@ -323,9 +317,9 @@ func _take(raw: Dictionary, path: String, fallback_id: String, found: Array[Dict
 		raw[KEY_ID] = fallback_id
 	var entry: Dictionary = { "thing": raw, "path": path }
 	var written: String = _key(String(raw[KEY_ID]))
-	for key: String in [KEY_DEF, KEY_ANCESTOR]:
+	for key: String in GONE:
 		if raw.has(key):
-			_error(path, "'%s' writes '%s': the id writes the whole chain, <def>.<...>.<name> (D9b)" % [written, key])
+			_error(path, "'%s' writes '%s': %s" % [written, key, GONE[key]])
 			return
 	if written.contains(Thing.ID_DOT) and not _split_id(entry, written):
 		return
@@ -343,9 +337,6 @@ func _split_id(entry: Dictionary, written: String) -> bool:
 	var own_name: String = chain[chain.size() - 1]
 	if natives.has(own_name):
 		_error(entry["path"], "'%s' takes the name of the native '%s'" % [written, own_name])
-		return false
-	if (entry["thing"] as Dictionary).has(KEY_KIND):
-		_error(entry["path"], "'%s' says its parent in its id, and so writes no %s" % [written, KEY_KIND])
 		return false
 	entry["name"] = own_name
 	entry["parent"] = parent
@@ -404,7 +395,6 @@ func _place(read: Array[Dictionary]) -> void:
 		var data: Variant = _data_of(thing_of, index, [])
 		if data == null:
 			continue
-		data = _with_parts(data as Dictionary, index, first)
 		var kind: KindDef = def as KindDef
 		if kind == null:
 			kind = KindDef.new()
@@ -488,14 +478,6 @@ func _abstract(thing_of: Dictionary) -> bool:
 	for layer: Dictionary in thing_of["layers"]:
 		if (layer["thing"] as Dictionary).has(KEY_ABSTRACT):
 			out = bool(layer["thing"][KEY_ABSTRACT])
-	return out
-
-# The kind of a Thing, the last of its layers that writes one; "" when none.
-func _kind(thing_of: Dictionary) -> String:
-	var out: String = ""
-	for layer: Dictionary in thing_of["layers"]:
-		if (layer["thing"] as Dictionary).has(KEY_KIND):
-			out = String(layer["thing"][KEY_KIND]).strip_edges().to_lower()
 	return out
 
 # The layer that says what a Thing inherits from: the last that names an
@@ -639,56 +621,6 @@ func _data_of(thing_of: Dictionary, index: Dictionary, chain: Array) -> Variant:
 			data = ThingVariant.merge(data, _own(layers_of[i]))
 	thing_of["data"] = data
 	return data
-
-# A Thing's data with its parts' under it: each part the Thing names in
-# `parts`, its own and its ancestors', once, is the last Thing with that id
-# whose kind is part, and gives each field of its data, its own `kind` and
-# `parts` aside, that the Thing does not write; of two parts with a field, the
-# one named last gives it, and a warning says so (J204). A part that is not
-# there is an error, with the Thing's path.
-func _with_parts(data: Dictionary, index: Dictionary, entry: Dictionary) -> Dictionary:
-	var named: Variant = data.get(KEY_PARTS, [])
-	if not named is Array or (named as Array).is_empty():
-		return data
-	var parts: Array = []
-	for part: Variant in named:
-		var part_id: String = _key(String(part))
-		if not parts.has(part_id):
-			parts.append(part_id)
-	var under: Dictionary = {}
-	var givers: Dictionary = {}    # field -> the parts that give it, in the order named
-	for part_id: String in parts:
-		var found: Dictionary = {}
-		var of_name: Dictionary = index.get(part_id, {})
-		for def_id: Variant in of_name:
-			if _kind(of_name[def_id]) == KIND_PART:
-				found = of_name[def_id]
-		if found.is_empty():
-			_error(entry["path"], "'%s' names the part '%s', and no Thing of kind part is '%s'" % [
-				_key(String(entry["thing"][KEY_ID])), part_id, part_id])
-			continue
-		var given: Variant = _data_of(found, index, [])
-		if given is Dictionary:
-			var copy: Dictionary = (given as Dictionary).duplicate(true)
-			copy.erase(KEY_KIND)
-			copy.erase(KEY_PARTS)
-			for field: Variant in copy:
-				var by: Array = givers.get(field, [])
-				by.append(part_id)
-				givers[field] = by
-			under.merge(copy, true)
-	var out: Dictionary = {}
-	for key: Variant in under:
-		if not data.has(key):
-			out[key] = under[key]
-			var by: Array = givers[key]
-			if by.size() > 1:
-				_warnings.append("Thing '%s': the parts '%s' give %s, and '%s', named last, gives it" % [
-					_label(entry), "' and '".join(by), key, by.back()])
-	out.merge(data, true)
-	if parts.size() != (named as Array).size():
-		out[KEY_PARTS] = parts
-	return out
 
 func _error(path: String, message: String) -> void:
 	var line: String = "%s: %s" % [path, message]

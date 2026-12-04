@@ -2,7 +2,7 @@
 # text or a yes or no, the operand stands in. With nothing inherited, "-5" is
 # 5, not -5: the sign is read as the operation. A list, {"-": [...]}, loses
 # each item given, every time it comes, and keeps the rest in its order
-# (J204): `"parts": {"-": ["shelter"]}` takes one part out and leaves the others.
+# (J204): `"inside": {"-": ["shelter"]}` takes one Thing out and leaves the others.
 extends ThingOperator
 class_name SubtractOperator
 

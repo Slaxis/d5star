@@ -4,12 +4,12 @@
 #
 # A Thing whose id says its parent, `<parent>.<name>` (J188), comes from
 # DefManager with its id split in its name and its ancestor, and is found
-# by either; its mechanics, the ones it plugs in, are its `mechanics`, and
-# a Thing of the format of before names them in `parts`. A Thing a mod
-# changes comes in layers, the lowest priority first, and each merges over
-# the one before, over what the Thing inherits (Mesclar, J188). The mechanics
-# merge by id (J204): each plugs once, a writing changes the fields the Thing
-# gives one, and `{"-": [...]}` takes one out (`ThingType.plug`).
+# by either; what goes inside it, a mechanic or any Thing, is its `inside`
+# (D9c). A Thing a mod changes comes in layers, the lowest priority first,
+# and each merges over the one before, over what the Thing inherits
+# (Mesclar, J188). What is inside merges by id (J204): each goes in once, a
+# writing changes the fields the Thing gives one, and `{"-": [...]}` takes
+# one out (`ThingType.plug`).
 #
 # Instances are pure RefCounted Things, a Mechanic among them, never Nodes —
 # materialising in the scene tree is an upstream concern.
@@ -19,13 +19,8 @@ class_name ThingCatalog
 const KEY_ID := "id"
 const KEY_DEF := "def"
 const KEY_ANCESTOR := "ancestor"
-const KEY_PARTS := "parts"
-const KEY_MECHANICS := "mechanics"
-const KEY_KIND := "kind"
+const KEY_INSIDE := "inside"
 const KEY_ABSTRACT := "abstract"
-
-const KIND_THING := "thing"
-const KIND_PART := "part"
 
 var _assembler: ThingAssembler = null
 ## Who names each Thing the catalog makes, before its mechanics plug in, so
@@ -73,7 +68,7 @@ func _has_script(script_id: String) -> bool:
 # Resolves which Script the instance should `script.new()` from.
 # Order (J188): its own script → its ancestor's, the script of the type it
 # inherits from, or the ancestor itself when it is only a script, a native
-# among them → the native of its kind.
+# among them → the native `thing`.
 #
 # Its own script: the `<id>.gd` of the content of the active modules
 # (`God.things.script`), the model of Caves of Qud — a Thing with
@@ -89,8 +84,7 @@ func _resolve_script_id(base: ThingType, parent: ThingType) -> String:
 		return parent.script_id
 	if base.ancestor != "" and _has_script(base.ancestor):
 		return base.ancestor
-	# Fallback to the kind-specific base script.
-	var base_name: String = "mechanic" if base.kind == KIND_PART else "thing"
+	var base_name: String = "thing"
 	if _has_script(base_name):
 		return base_name
 	Log.log(self, "error", "ThingCatalog: base script '%s' not found." % base_name)
@@ -100,9 +94,6 @@ func _parse_type(raw: Dictionary) -> ThingType:
 	var type: ThingType = ThingType.new()
 	type.type_id = String(raw.get(KEY_ID, "")).strip_edges().to_lower()
 	type.ancestor = String(raw.get(KEY_ANCESTOR, "")).strip_edges().to_lower()
-	type.kind = String(raw.get(KEY_KIND, KIND_THING)).strip_edges().to_lower()
-	if type.kind != KIND_PART:
-		type.kind = KIND_THING
 	type.is_abstract = bool(raw.get(KEY_ABSTRACT, false))
 	_plug(type, raw)
 	var data: Dictionary = {}
@@ -110,9 +101,7 @@ func _parse_type(raw: Dictionary) -> ThingType:
 		KEY_ID: true,
 		KEY_DEF: true,
 		KEY_ANCESTOR: true,
-		KEY_PARTS: true,
-		KEY_MECHANICS: true,
-		KEY_KIND: true,
+		KEY_INSIDE: true,
 		KEY_ABSTRACT: true,
 	}
 	for key in raw.keys():
@@ -139,25 +128,21 @@ func _get_type(type_id: String) -> ThingType:
 	_types[key] = parsed
 	return parsed
 
-# What one layer writes in `parts` and in `mechanics`, plugged over the
-# mechanics before it and kept, for the catalog to plug again over what the
-# Thing inherits (J204).
+# What one layer writes in `inside`, plugged over what is inside before it
+# and kept, for the catalog to plug again over what the Thing inherits (J204).
 func _plug(type: ThingType, raw: Dictionary) -> void:
-	for key: String in [KEY_PARTS, KEY_MECHANICS]:
-		if raw.has(key):
-			type.plugs.append(raw[key])
-			type.plug(raw[key])
+	if raw.has(KEY_INSIDE):
+		type.plugs.append(raw[KEY_INSIDE])
+		type.plug(raw[KEY_INSIDE])
 
 # A later layer of a Thing over its type (Mesclar, J188): its data merges
-# over the data before it when the type is resolved, its mechanics plug over
-# the ones before by id (J204), and an ancestor, a kind or a flag of template
-# it writes takes the place of the one before.
+# over the data before it when the type is resolved, what it puts inside plugs
+# over what was before by id (J204), and an ancestor or a flag of template it
+# writes takes the place of the one before.
 func _layer(type: ThingType, raw: Dictionary) -> void:
 	var layer: ThingType = _parse_type(raw)
 	if layer.ancestor != "":
 		type.ancestor = layer.ancestor
-	if raw.has(KEY_KIND):
-		type.kind = layer.kind
 	if raw.has(KEY_ABSTRACT):
 		type.is_abstract = layer.is_abstract
 	_plug(type, raw)
@@ -185,8 +170,8 @@ func _resolve_type(type_id: String) -> ThingType:
 
 # A type with its ancestor's data under its own, then each of its later
 # layers, and the script it is born from. The ancestor is a type when one
-# has its id, and gives its data, its mechanics and its script; or only a
-# script, a native among them (J188). Its own writings of mechanics plug over
+# has its id, and gives its data, what it puts inside and its script; or only
+# a script, a native among them (J188). Its own writings of `inside` plug over
 # the ancestor's, so it changes a field of one it inherits, or takes one out
 # (J204). Null, after saying so, when it is neither.
 func _resolve(base: ThingType) -> ThingType:
@@ -205,7 +190,6 @@ func _resolve(base: ThingType) -> ThingType:
 	var merged: ThingType = ThingType.new()
 	merged.type_id = base.type_id
 	merged.ancestor = base.ancestor
-	merged.kind = base.kind
 	# `abstract` is per-Thing — RimWorld semantics: a concrete child
 	# does NOT inherit the flag from its abstract parent. Take only
 	# the base's own value.
@@ -222,9 +206,8 @@ func _resolve(base: ThingType) -> ThingType:
 			merged.plug(written)
 	return merged
 
-# Instantiates a Thing (or a Mechanic) via `script.new()`. Returns
-# the typed base (RefCounted) — callers should check kind via the
-# resolved ThingType, not via Variant inspection.
+# Instantiates a Thing (or a Mechanic) via `script.new()`, the script
+# the resolved ThingType names.
 func _instantiate(script_id: String) -> RefCounted:
 	var script: Script = _script(script_id)
 	if script == null:
@@ -314,11 +297,10 @@ func get_type(type_id: String) -> ThingType:
 func resolve_type(type_id: String) -> ThingType:
 	return _resolve_type(type_id)
 
-# Public factory. Returns a Thing (the typical case) or a Mechanic
-# (when the resolved type's `kind` is "part"). Returns null for
-# abstract types (template-only; only their descendants can be
-# instantiated — RimWorld-style Abstract flag). The caller decides
-# what to do with each — assembler.assemble() handles part attach.
+# Public factory. Returns a Thing, a Mechanic when its script is one,
+# with what its type puts inside it. Returns null for abstract types
+# (template-only; only their descendants can be instantiated —
+# RimWorld-style Abstract flag).
 func create(type_id: String) -> RefCounted:
 	var type: ThingType = _resolve_type(type_id)
 	if type == null:
@@ -349,7 +331,7 @@ func create(type_id: String) -> RefCounted:
 	(_assembler as ThingAssembler).assemble(prototype, type, self)
 	return prototype
 
-func build_instance(thing_id: String, script_id: String, data: Dictionary, parts: Array[String]) -> RefCounted:
+func build_instance(thing_id: String, script_id: String, data: Dictionary, inside: Array[String]) -> RefCounted:
 	var instance: RefCounted = _instantiate(script_id)
 	if instance == null:
 		return null
@@ -358,7 +340,7 @@ func build_instance(thing_id: String, script_id: String, data: Dictionary, parts
 	var type: ThingType = ThingType.new()
 	type.type_id = thing_id
 	type.data = data
-	type.mechanics = parts
+	type.inside = inside
 	_name(instance)
 	(_assembler as ThingAssembler).assemble(instance, type, self)
 	return instance

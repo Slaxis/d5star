@@ -22,7 +22,7 @@
 #     "id": "event.heatwave",
 #     "text": { "pt": "Calorão em {region}.", "en": "Heatwave in {region}." },
 #     "effect": { "on": "region", "turns": 4, "mods": { "housing": "*0.75" } },
-#     "mechanics": ["mechanic.panic"]
+#     "inside": ["mechanic.panic"]
 #   }
 #
 # `told()` is its text with the marks filled. When it happens and nobody held

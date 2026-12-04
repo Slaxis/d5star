@@ -85,7 +85,7 @@
       "Thing",
       "ThingHub"
     ],
-    "globals/drive/validator/validators/parts.gd": [
+    "globals/drive/validator/validators/inside.gd": [
       "Thing",
       "ThingHub",
       "ThingOperator",

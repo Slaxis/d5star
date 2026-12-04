@@ -16,7 +16,7 @@ func tests() -> Array:
 		"test_the_folder_does_not_decide_the_def",
 		"test_the_id_writes_the_whole_chain",
 		"test_a_chain_that_is_not_whole_is_an_error",
-		"test_a_thing_writes_no_def_and_no_ancestor",
+		"test_the_keys_of_before_are_errors",
 		"test_the_def_is_the_root_of_the_chain",
 		"test_a_def_of_the_game_is_a_root_that_gives_no_data",
 		"test_a_name_is_unique",
@@ -93,13 +93,17 @@ func test_a_chain_that_is_not_whole_is_an_error(h: TestHelper) -> void:
 		"and only the whole chain is placed")
 	_wipe(ROOT)
 
-# `def` and `ancestor` are no fields any more: the id says both.
-func test_a_thing_writes_no_def_and_no_ancestor(h: TestHelper) -> void:
+# `def` and `ancestor` are no fields any more: the id says both (D9b); nor
+# `mechanics`, `parts` and `kind`: what goes inside is `inside` (D9c).
+func test_the_keys_of_before_are_errors(h: TestHelper) -> void:
 	_wipe(ROOT)
 	var mod: String = _module("old", {
 		"things/old.json": [
 			{ "id": "birth", "def": "mechanic", "max": 3 },
 			{ "id": "twins", "ancestor": "birth" },
+			{ "id": "thing.house", "mechanics": ["birth"] },
+			{ "id": "thing.hut", "parts": ["birth"] },
+			{ "id": "thing.part", "kind": "part" },
 		],
 	})
 	var defs: DefManager = _manager("old")
@@ -108,8 +112,11 @@ func test_a_thing_writes_no_def_and_no_ancestor(h: TestHelper) -> void:
 	h.assert_eq(defs.errors(), [
 		path + ": 'birth' writes 'def': the id writes the whole chain, <def>.<...>.<name> (D9b)",
 		path + ": 'twins' writes 'ancestor': the id writes the whole chain, <def>.<...>.<name> (D9b)",
+		path + ": 'thing.house' writes 'mechanics': what goes inside a Thing is its 'inside' (D9c)",
+		path + ": 'thing.hut' writes 'parts': what goes inside a Thing is its 'inside' (D9c)",
+		path + ": 'thing.part' writes 'kind': a Thing is what its chain says, and a mechanic is a heir of 'mechanic' (D9c)",
 	] as Array[String], "each is an error, with its path")
-	h.assert_true(defs.get_def("mechanic") == null, "and neither is placed")
+	h.assert_true(defs.get_def("mechanic") == null and defs.get_def("thing") == null, "and none is placed")
 	_wipe(ROOT)
 
 # The root of a chain may be a Def of the game rather than a native, as the
@@ -137,7 +144,7 @@ func test_the_def_is_the_root_of_the_chain(h: TestHelper) -> void:
 		"things/people.json": [
 			{ "id": "thing.consumer", "abstract": true, "needs": 1 },
 			{ "id": "thing.consumer.scrapper", "hp": 10 },
-			{ "id": "thing.consumer.scrapper.civilian", "mechanics": ["birth"] },
+			{ "id": "thing.consumer.scrapper.civilian", "inside": ["birth"] },
 			{ "id": "mechanic.birth", "max": 3 },
 		],
 	})
@@ -151,8 +158,8 @@ func test_the_def_is_the_root_of_the_chain(h: TestHelper) -> void:
 	h.assert_eq(mechanics.ids() if mechanics != null else [] as Array[String], ["birth"] as Array[String],
 		"and the birth is a mechanic")
 	var civilian: Dictionary = things.table().get("civilian", {}) if things != null else {}
-	h.assert_eq([civilian.get("needs"), civilian.get("hp"), civilian.get("mechanics")], [1.0, 10.0, ["birth"]],
-		"the civilian has the consumer's needs, the scrapper's hp and its own mechanics")
+	h.assert_eq([civilian.get("needs"), civilian.get("hp"), civilian.get("inside")], [1.0, 10.0, ["birth"]],
+		"the civilian has the consumer's needs, the scrapper's hp and what it holds inside")
 	_wipe(ROOT)
 
 # A name is unique, as a class_name is: a Thing that takes the name of another,
