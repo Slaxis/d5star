@@ -156,7 +156,7 @@ func test_a_thought_goes_on_the_things_own_channel(h: TestHelper) -> void:
 
 # The one hook reads where an event came from (D10a): the Thing's own channel, the space, a public channel.
 func test_an_event_says_the_channel_it_came_by(h: TestHelper) -> void:
-	var court: Table = God.things.create("table.quadra") as Table
+	var court: Match = God.things.create("universe.match.quadra") as Match
 	court.start(1)
 	var ball: Thing = God.things.create("thing.bola") as Thing
 	court.put(ball)
@@ -170,7 +170,7 @@ func test_an_event_says_the_channel_it_came_by(h: TestHelper) -> void:
 	Channel.close(&"test.radio")
 
 func test_a_fact_happens_in_the_space_of_the_group_or_in_the_air(h: TestHelper) -> void:
-	var court: Table = God.things.create("table.quadra") as Table
+	var court: Match = God.things.create("universe.match.quadra") as Match
 	court.start(1)
 	var ball: Thing = God.things.create("thing.bola") as Thing
 	var alone: Thing = God.things.create("thing.bola") as Thing
@@ -181,17 +181,17 @@ func test_a_fact_happens_in_the_space_of_the_group_or_in_the_air(h: TestHelper) 
 	ball.send("event.chegada")
 	alone.send("event.chegada")
 	Channel.untap(tap)
-	h.assert_eq(court.space, StringName(String(court.proper_name) + "/space"), "the table opens a space by its name")
+	h.assert_eq(court.space, StringName(String(court.proper_name) + "/space"), "the match opens a space by its name")
 	h.assert_eq(seen, [court.space, Channel.AIR] as Array[StringName],
-		"a Thing on the table sends in its space, and a Thing in no group in the air")
+		"a Thing on the match sends in its space, and a Thing in no group in the air")
 
 func test_the_space_of_a_table_dies_with_the_table(h: TestHelper) -> void:
-	var court: Table = God.things.create("table.quadra") as Table
+	var court: Match = God.things.create("universe.match.quadra") as Match
 	court.start(1)
 	var space: StringName = court.space
-	h.assert_true(Channel.has(space), "the table's mechanic watches in its space, so it is open")
+	h.assert_true(Channel.has(space), "the match's mechanic watches in its space, so it is open")
 	court = null
-	h.assert_true(not Channel.has(space), "and it closes when the table dies")
+	h.assert_true(not Channel.has(space), "and it closes when the match dies")
 
 func test_there_is_no_bus_and_no_air(h: TestHelper) -> void:
 	var classes: Array[String] = []

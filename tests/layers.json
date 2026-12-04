@@ -1,5 +1,5 @@
 {
-  "about": "T17: the layers of the author's spec (docs/SPEC-0.18.md, 2.1), 0.0 Drive and Log, 0.1 the Thing and its channel, 0.2 God, 0.3 The and I18n, and 1.0 for what sits above them all (the screens, the boot, the plugin). No file names a class or an autoload of a layer above its own, but the calls listed in `above`, which are today's: D14 takes them out, and the test asks to take a call out of the list once it is gone.",
+  "about": "T17: the layers of the author's spec (docs/SPEC-0.18.md, 2.1), 0.0 Drive and Log, 0.1 the Thing and its channel, 0.2 God, 0.3 The and I18n, and 1.0 for what sits above them all (the screens, the boot, the plugin); 1.5, the 1.inf of the spec, for the common Things of the library's own module (D13a), which may call every layer below. No file names a class or an autoload of a layer above its own, but the calls listed in `above`, which are today's: D14 takes them out, and the test asks to take a call out of the list once it is gone.",
   "layers": [
     [
       "util/",
@@ -52,6 +52,10 @@
     [
       "plugin/",
       1.0
+    ],
+    [
+      "module/",
+      1.5
     ]
   ],
   "above": {
@@ -132,9 +136,6 @@
     "thing/data/event.gd": [
       "God",
       "I18n"
-    ],
-    "thing/data/table.gd": [
-      "God"
     ],
     "thing/data/thing.gd": [
       "God",

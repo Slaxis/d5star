@@ -28,6 +28,8 @@ func tests() -> Array:
 		"test_a_folder_of_addons_with_no_module_brings_none",
 		"test_a_game_module_of_the_same_id_wins_over_the_library",
 		"test_a_game_requires_a_library_module_and_takes_its_content",
+		"test_every_module_loads_the_library_s_own_module_without_asking",
+		"test_a_game_module_of_the_library_s_id_wins_over_it",
 		"test_a_mod_plays_on_the_scenes_of_the_game_it_requires",
 		"test_the_library_has_five_autoloads_and_no_sound",
 	]
@@ -203,16 +205,18 @@ func test_a_library_brings_a_module_by_its_module_folder(h: TestHelper) -> void:
 	h.assert_eq(modules.get_content_roots("placar"), ["res://addons/placar/module/content"] as Array[String],
 		"and its content is the module's content folder")
 
-# A folder of addons with no module folder, the D5Star itself, brings none.
+# A folder of addons with no module folder brings none: a library of code alone.
 func test_a_folder_of_addons_with_no_module_brings_none(h: TestHelper) -> void:
 	_wipe(ROOT)
+	_write(ROOT + "/libs/so_codigo/plugin.cfg", "[plugin]
+")
+	_write(ROOT + "/libs/som/module/module.json", JSON.stringify({ "id": "som" }))
 	var modules: ModuleManager = _modules()
-	modules.library_root = "res://addons"
 	var ids: Array[String] = []
 	for info: ModuleInfo in modules.list_all():
 		ids.append(info.id)
-	h.assert_eq(ids, ["placar"] as Array[String], "of the two folders of addons, only the one with a module brings one")
-	h.assert_true(modules.get_module("d5star") == null, "the library itself is no module")
+	h.assert_eq(ids, ["som"] as Array[String], "of the two folders of addons, only the one with a module brings one")
+	_wipe(ROOT)
 
 # The game's module of the same id is the one that counts: what the author
 # wrote is law, and a game that kept a copy keeps playing it.
@@ -233,9 +237,39 @@ func test_a_game_module_of_the_same_id_wins_over_the_library(h: TestHelper) -> v
 func test_a_game_requires_a_library_module_and_takes_its_content(h: TestHelper) -> void:
 	h.assert_true(Drive.set_module("rally"), "the rally activates")
 	var roots: Array[String] = (Drive._m(PathManager.ID) as PathManager).content_roots()
-	h.assert_eq(roots, ["res://addons/d5star/tests/game/modules/rally/content", "res://addons/placar/module/content"] as Array[String],
-		"the rally's content first, then the library's it requires")
+	h.assert_eq(roots, ["res://addons/d5star/tests/game/modules/rally/content", "res://addons/placar/module/content",
+		"res://addons/d5star/module/content"] as Array[String],
+		"the rally's content first, then the library's it requires, then the D5Star's own (D13a)")
 	h.assert_true(not God.things.data("mechanic.placar").is_empty(), "the library's mechanic is a Thing of the game")
+
+# The D5Star brings a module of its own, `d5star`, with the common Things (D13a): every module loads it without
+# naming it, below everything it asks for, so what a game writes overrides it.
+func test_every_module_loads_the_library_s_own_module_without_asking(h: TestHelper) -> void:
+	_wipe(ROOT)
+	_write(ROOT + "/libs/d5star/module/module.json", JSON.stringify({ "id": "d5star" }))
+	_module("base", [])
+	_module("mod", ["base"])
+	var modules: ModuleManager = _modules()
+	h.assert_eq(modules.resolve_load_order("mod"), ["d5star", "base", "mod"] as Array[String],
+		"the mod loads the D5Star's module first, though neither it nor its base names it")
+	h.assert_eq(modules.resolve_load_order("d5star"), ["d5star"] as Array[String], "and the D5Star's module itself, alone")
+	modules.core = ""
+	h.assert_eq(modules.resolve_load_order("mod"), ["base", "mod"] as Array[String], "with no own module, nothing more")
+	_wipe(ROOT)
+	var real: ModuleManager = ModuleManager.new()
+	var own: ModuleInfo = real.get_module("d5star")
+	h.assert_eq(own.native_path if own else "", "res://addons/d5star/module", "the D5Star's module is its `module/` folder")
+
+# A game that ships a module of the D5Star's id plays its own in its place: what the author wrote is law.
+func test_a_game_module_of_the_library_s_id_wins_over_it(h: TestHelper) -> void:
+	_wipe(ROOT)
+	_write(ROOT + "/libs/d5star/module/module.json", JSON.stringify({ "id": "d5star" }))
+	_module("d5star", [])
+	_module("base", [])
+	var modules: ModuleManager = _modules()
+	h.assert_eq(modules.get_module("d5star").native_path, ROOT + "/native/d5star", "the game's d5star, not the library's")
+	h.assert_eq(modules.resolve_load_order("base"), ["d5star", "base"] as Array[String], "and every module loads that one")
+	_wipe(ROOT)
 
 # A mod that only changes numbers plays on the screens of the game it asks
 # for (D15): a scene is looked for in the active module, then in each module

@@ -17,7 +17,7 @@ func _ready() -> void:
 	add_child(_screen)
 	_screen.draw.connect(_draw_court)
 	_match = PARTIDA.new()
-	_match.start(int(Time.get_unix_time_from_system()), universe as Table)
+	_match.start(int(Time.get_unix_time_from_system()), universe as Match)
 	var cfg := ConfigFile.new()
 	if cfg.load(LIBRARY_CFG) == OK:
 		_version = String(cfg.get_value("plugin", "version", ""))
@@ -34,7 +34,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		go("quit")
 
 func _draw_court() -> void:
-	var court: Table = _match.court
+	var court: Match = _match.court
 	var size: Vector2 = _screen.get_viewport_rect().size
 	var cell: float = minf(size.x / float(court.attr("width")), (size.y - 60.0) / float(court.attr("height")))
 	var origin := Vector2((size.x - cell * float(court.attr("width"))) / 2.0, 40.0)

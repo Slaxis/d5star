@@ -1,4 +1,5 @@
-# Dice — the die of a table (J189), a native Thing: the d5* of `D5`, thrown
+# Dice — the die of a match (J189), a common Thing of the library's own module
+# (D13a, "talvez seja thing comum msm"): the d5* of `D5`, thrown
 # `count` times, read for its total, its stars (each 5 that adds) and its zeros
 # (each 0 that turns the chain down). A game names its own die as a heir,
 # `{ "id": "dice.d5", "count": 2 }` for the 2d5*, and its numbers are

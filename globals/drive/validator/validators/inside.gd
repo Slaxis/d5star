@@ -10,7 +10,7 @@
 #
 # What makes no sense inside a Thing is a warning too (D17): a heir of
 # `event`, which happens and is gone, or of `universe`, which holds a game
-# and sits inside nothing, a Table too (D11a); an effect lands through an
+# and sits inside nothing, a Match too (D11a, D13a); an effect lands through an
 # event, and a Thing goes in a universe with `Universe.put`.
 extends Validator
 class_name InsideValidator
@@ -19,7 +19,7 @@ const KEY := "inside"
 # The fields of every mechanic, read when it plugs in, which it need not write.
 const EARS: Array[String] = ["listens", "weights", "on"]
 # What never goes inside another Thing, with why (D17): a Thing whose native's
-# script is one of these, or a heir of one, as a Table is a Universe (D11a).
+# script is one of these, or a heir of one, as a Match is a Universe (D11a, D13a).
 const NEVER_INSIDE: Dictionary = {
 	&"event": "an event happens and is gone",
 	&"universe": "a universe holds a game and sits inside nothing",

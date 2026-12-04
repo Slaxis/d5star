@@ -264,15 +264,15 @@ func test_a_declared_field_names_a_thing_of_its_def(h: TestHelper) -> void:
 	}
 	# The Things of each def, given: the rule, not a game's content. A class is one of the project's.
 	var known: Dictionary = { "element": { "chem": true }, "biome": { "sea": true } }
-	var right: Dictionary = { "element": "chem", "habitat": ["sea"], "res": "luxury", "plays": ["Table"], "exposure": "" }
+	var right: Dictionary = { "element": "chem", "habitat": ["sea"], "res": "luxury", "plays": ["Match"], "exposure": "" }
 	h.assert_eq(Refs.check(right, fields, known, {}), [] as Array[String],
 		"a Thing of its def, a name it takes besides, a class, and an empty field that names nothing")
-	var wrong: Dictionary = { "element": "chemm", "habitat": ["sea", "see"], "res": "luxuri", "plays": ["Tabel"], "exposure": 3 }
+	var wrong: Dictionary = { "element": "chemm", "habitat": ["sea", "see"], "res": "luxuri", "plays": ["Mtach"], "exposure": 3 }
 	h.assert_eq(Refs.check(wrong, fields, known, {}), [
 		"element 'chemm' is no element",
 		"habitat[1] 'see' is no biome",
 		"res 'luxuri' is no element",
-		"plays[0] 'Tabel' is no class",
+		"plays[0] 'Mtach' is no class",
 		"exposure 3 is no id",
 	] as Array[String], "each typo, where it is and what it should have been")
 
