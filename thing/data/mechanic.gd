@@ -111,30 +111,6 @@ func universe() -> Universe:
 	_universe_epoch = Effect.epoch
 	return found
 
-## The table its Thing plays on: its universe, when that is a Table; null
-## when it plays on none.
-func table() -> Table:
-	return universe() as Table
-
-## Both sides throw the dice of its table, with the table's rng: the margin is
-## the actor's, and a tie goes to who resists. Null, after saying so, when its
-## Thing plays on no table.
-func versus(actor: int, resister: int) -> D5.Outcome:
-	var at: Table = table()
-	if at == null or at.dice == null:
-		push_warning("Mechanic.versus: %s plays on no table." % thing_id)
-		return null
-	return at.dice.versus(actor, resister, at.rng)
-
-## `base` and a throw of the dice of its table against a fixed `difficulty`.
-## Null, after saying so, when its Thing plays on no table.
-func against(base: int, difficulty: int) -> D5.Outcome:
-	var at: Table = table()
-	if at == null or at.dice == null:
-		push_warning("Mechanic.against: %s plays on no table." % thing_id)
-		return null
-	return at.dice.against(base, difficulty, at.rng)
-
 ## Its Thing sends it to `thing`, directed (`Thing.send_to`). With no Thing,
 ## it sends as a Thing of its own.
 func send_to(thing: Thing, id: String, marks: Dictionary = {}) -> Event:

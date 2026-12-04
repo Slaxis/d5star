@@ -26,7 +26,7 @@ func tests() -> Array:
 func test_a_mechanic_hears_an_event_once_where_it_passes_first(h: TestHelper) -> void:
 	if not _on(h):
 		return
-	var court: Table = _court()
+	var court: Match = _court()
 	var target: Thing = God.things.create("alvo") as Thing
 	court.put(target)
 	court.send("event.ponto", { "lado": "esquerda" }, target)
@@ -41,7 +41,7 @@ func test_a_mechanic_hears_an_event_once_where_it_passes_first(h: TestHelper) ->
 func test_what_is_held_on_the_things_channel_reaches_no_space(h: TestHelper) -> void:
 	if not _on(h):
 		return
-	var court: Table = _court()
+	var court: Match = _court()
 	var guarded: Thing = God.things.create("guardado") as Thing
 	var other: Thing = God.things.create("alvo") as Thing
 	court.put(guarded)
@@ -74,7 +74,7 @@ func test_a_mechanic_that_listens_without_the_hook_is_a_warning(h: TestHelper) -
 func test_send_to_reaches_only_the_things_channel(h: TestHelper) -> void:
 	if not _on(h):
 		return
-	var court: Table = _court()
+	var court: Match = _court()
 	var target: Thing = God.things.create("alvo") as Thing
 	var other: Thing = God.things.create("alvo") as Thing
 	court.put(target)
@@ -85,7 +85,7 @@ func test_send_to_reaches_only_the_things_channel(h: TestHelper) -> void:
 	var sent: Event = court.send_to(target, "event.ponto", { "lado": "esquerda" })
 	Channel.untap(tap)
 	h.assert_eq([_heard(target), _heard(other)], [["ponto@" + String(target.proper_name)], []],
-		"the Thing it goes to hears it, on its own channel; the other on the table does not")
+		"the Thing it goes to hears it, on its own channel; the other on the match does not")
 	h.assert_eq(seen, [target.proper_name] as Array[StringName], "it never reaches the space")
 	h.assert_true(sent.source == court and sent.target == target, "from the court, to the target")
 	h.assert_true(target.mechanics.size() == 1, "and nothing lands: the point's rush stays out")
@@ -95,7 +95,7 @@ func test_send_to_reaches_only_the_things_channel(h: TestHelper) -> void:
 func test_a_mechanic_listens_only_on_its_things_channel(h: TestHelper) -> void:
 	if not _on(h):
 		return
-	var court: Table = _court()
+	var court: Match = _court()
 	var target: Thing = God.things.create("alvo") as Thing
 	court.put(target)
 	var in_space: Array = []
@@ -111,7 +111,7 @@ func test_a_mechanic_listens_only_on_its_things_channel(h: TestHelper) -> void:
 func test_the_heaviest_thing_of_a_space_hears_first(h: TestHelper) -> void:
 	if not _on(h):
 		return
-	var court: Table = _court()
+	var court: Match = _court()
 	var light: Thing = God.things.create("alvo") as Thing
 	var heavy: Thing = God.things.create("pesado") as Thing
 	court.put(light)
@@ -171,8 +171,8 @@ func _off(h: TestHelper) -> void:
 	h.assert_true(Drive.set_module("rally"), "the rally is back")
 	_wipe(ROOT)
 
-func _court() -> Table:
-	var court: Table = God.things.create("quadra") as Table
+func _court() -> Match:
+	var court: Match = God.things.create("quadra") as Match
 	court.start(1)
 	return court
 

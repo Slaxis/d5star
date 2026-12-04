@@ -60,7 +60,7 @@ static var _looked_epoch: int = -1
 ## it, or the Thing that thought it.
 var source: Thing = null
 ## The Thing it is about; null for a fact about nobody, such as a phase of the
-## table.
+## match.
 var target: Thing = null
 ## Whether someone held it: nobody after them hears it, and it does not land.
 var held: bool = false

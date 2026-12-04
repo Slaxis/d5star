@@ -139,18 +139,18 @@ func test_a_ref_to_no_thing_stops_the_boot(h: TestHelper) -> void:
 	h.assert_eq(Drive.boot_errors(), [] as Array[String], "and the rally boots")
 	var court: Dictionary = God.things.type_of("quadra").data.duplicate(true)
 	court["dice"] = "dice.rali"
-	h.assert_eq(validator.broken_of("table.quadra", court, God.things), [
-		"Thing 'table.quadra': the field 'dice' names 'dice.rali', which is no Thing",
+	h.assert_eq(validator.broken_of("universe.match.quadra", court, God.things), [
+		"Thing 'universe.match.quadra': the field 'dice' names 'dice.rali', which is no Thing",
 	] as Array[String], "a die typed wrong stops the boot")
 	court["dice"] = ""
-	h.assert_eq(validator.broken_of("table.quadra", court, God.things), [] as Array[String], "an empty field names nothing")
+	h.assert_eq(validator.broken_of("universe.match.quadra", court, God.things), [] as Array[String], "an empty field names nothing")
 
 # A ref names a Thing whose chain reaches its `of`: a ball is no die.
 func test_a_ref_to_a_thing_of_another_kind_stops_the_boot(h: TestHelper) -> void:
 	var court: Dictionary = God.things.type_of("quadra").data.duplicate(true)
 	court["dice"] = "bola"
-	h.assert_eq(SpeciesValidator.new().broken_of("table.quadra", court, God.things), [
-		"Thing 'table.quadra': the field 'dice' names 'bola', which is no dice",
+	h.assert_eq(SpeciesValidator.new().broken_of("universe.match.quadra", court, God.things), [
+		"Thing 'universe.match.quadra': the field 'dice' names 'bola', which is no dice",
 	] as Array[String], "a Thing of another kind stops the boot too")
 
 # The ids of the fields a module declares in the Things of the def `ref` stop the boot as well: the line a KindDef
@@ -161,9 +161,9 @@ func test_an_id_of_a_declared_ref_field_that_points_to_nothing_stops_the_boot(h:
 	mutants.def_id = "mutant"
 	mutants.add_thing({ "id": "metallic", "element": "scrapp" })
 	mutants.add_thing({ "id": "glassy", "element": "" })
-	var fields: Dictionary = { "element": "dice", "habitat[]": "dice" }
+	var fields: Dictionary = { "element": "mechanic", "habitat[]": "mechanic" }
 	h.assert_eq(mutants.issues(fields), [
-		"Thing 'metallic' (mutant): element 'scrapp' is no dice",
+		"Thing 'metallic' (mutant): element 'scrapp' is no mechanic",
 	] as Array[String], "an id that points to nothing is a line that stops the boot")
 	h.assert_eq(mutants.unfilled(fields), [
 		"ref 'mutant': no mutant has habitat[]",

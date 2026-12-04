@@ -17,7 +17,7 @@ func _on_received(e: Event) -> void:
 		_serve(ball, String(e.data.get("lado", "")))
 
 func _step_once(ball: Thing) -> void:
-	var court: Table = table()
+	var court: Match = universe() as Match
 	var height: int = int(court.attr("height"))
 	var margin: int = int(court.attr("margin"))
 	var x: int = int(ball.data["x"]) + int(ball.data["vx"])
@@ -35,7 +35,7 @@ func _step_once(ball: Thing) -> void:
 		send("event.chegada", { "lado": "direita", "y": y, "bola": ball })
 
 func _serve(ball: Thing, toward: String) -> void:
-	var court: Table = table()
+	var court: Match = universe() as Match
 	var drawn: String = God.things.pick({ "from": "event.saque" }, court.rng)
 	ball.data["x"] = int(court.attr("width")) / 2
 	ball.data["y"] = int(court.attr("height")) / 2

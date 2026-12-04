@@ -6,7 +6,7 @@
 #
 #   { "id": "universe.festa" }
 #
-# A game with no turns plays on a universe; a game of turns plays on a Table,
+# A game with no turns plays on a universe; a game of turns plays on a Match,
 # a universe with phases, turns and a die. A mechanic finds the universe its
 # Thing is in with `universe()`.
 #
@@ -47,7 +47,7 @@ func put(thing: Thing, under: Thing = null) -> void:
 
 # --- Library ---
 
-# What an heir sets up when it opens, before `started`: a Table, its dice.
+# What an heir sets up when it opens, before `started`: a Match, its dice.
 func _opened() -> void:
 	pass
 

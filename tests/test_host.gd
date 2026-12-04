@@ -100,15 +100,15 @@ func test_the_host_owns_what_is_inside_and_is_pointed_to_weakly(h: TestHelper) -
 	h.assert_true(kept.host == null, "and its host is gone")
 
 func test_the_table_puts_a_thing_inside_it_or_inside_another(h: TestHelper) -> void:
-	var court: Table = God.things.create("quadra") as Table
+	var court: Match = God.things.create("quadra") as Match
 	court.start(1)
 	var racket: Thing = God.things.create("esquerda") as Thing
 	var ball: Thing = God.things.create("bola") as Thing
 	court.put(racket)
 	court.put(ball, racket)
-	h.assert_true(racket.host == court and ball.host == racket, "put on the table, or inside a Thing on it")
-	h.assert_true(court.dice != null and court.dice.host == court, "the dice are inside the table too")
-	h.assert_eq(ball.space, court.space, "and both talk in the table's space")
+	h.assert_true(racket.host == court and ball.host == racket, "put on the match, or inside a Thing on it")
+	h.assert_true(court.dice != null and court.dice.host == court, "the dice are inside the match too")
+	h.assert_eq(ball.space, court.space, "and both talk in the match's space")
 
 # `inside` names what goes in, a Thing or a mechanic, and gives each its fields; an heir inherits it, and takes one
 # out with `{"-": [...]}`.
@@ -172,19 +172,19 @@ func test_an_effect_reaches_only_what_has_its_tag(h: TestHelper) -> void:
 	racket.add(God.things.create("tag.rapida") as Thing)
 	h.assert_true(racket.effect() != null, "a racket made rapida is reached at once")
 
-# The table a mechanic plays on is kept until a Thing goes in or out of another (D16): a move finds the new one.
+# The match a mechanic plays on is kept until a Thing goes in or out of another (D16): a move finds the new one.
 func test_a_mechanic_finds_its_new_table_once_its_thing_moves(h: TestHelper) -> void:
-	var one: Table = God.things.create("quadra") as Table
-	var other: Table = God.things.create("quadra") as Table
+	var one: Match = God.things.create("quadra") as Match
+	var other: Match = God.things.create("quadra") as Match
 	var ball: Thing = God.things.create("bola") as Thing
 	var voo: Mechanic = ball.mechanics[0]
-	h.assert_true(voo.table() == null, "on no table, it plays on none")
+	h.assert_true(voo.universe() == null, "on no match, it plays on none")
 	one.put(ball)
-	h.assert_true(voo.table() == one, "put on one table, it plays on it")
+	h.assert_true(voo.universe() == one, "put on one match, it plays on it")
 	other.put(ball)
-	h.assert_true(voo.table() == other, "moved to the other, it plays on the other")
+	h.assert_true(voo.universe() == other, "moved to the other, it plays on the other")
 	other.remove(ball)
-	h.assert_true(voo.table() == null, "and taken out, on none again")
+	h.assert_true(voo.universe() == null, "and taken out, on none again")
 
 # The lineage an instance keeps is the one of the id it has now (D16).
 func test_the_kept_lineage_follows_a_new_id(h: TestHelper) -> void:
@@ -195,19 +195,19 @@ func test_the_kept_lineage_follows_a_new_id(h: TestHelper) -> void:
 	e.thing_id = "ponto"
 	h.assert_true(e.is_a("event.ponto") and not e.is_a("event.saque"), "and, given a new id, what the new one says")
 
-# What makes no sense inside a Thing, a heir of `event` or of `universe`, a Table too (D11a), is a warning at the
+# What makes no sense inside a Thing, a heir of `event` or of `universe`, a Match too (D11a), is a warning at the
 # boot (D17). The box is
 # checked among the rally's Things, and never activated: a warning of the boot would make the run red.
 func test_an_event_or_a_table_inside_a_thing_is_a_warning(h: TestHelper) -> void:
 	var validator := InsideValidator.new()
 	h.assert_eq(validator.validate(God.things), [] as Array[String], "the rally puts nothing odd inside")
 	var by_name: Dictionary = Validator.things_by_name(Drive.list_all_content())
-	var box: Dictionary = { "id": "thing.caixa", "inside": ["bola", "event.ponto", "quadra", "universe", "dice.rally"] }
+	var box: Dictionary = { "id": "thing.caixa", "inside": ["bola", "event.ponto", "quadra", "universe", "thing.dice.rally"] }
 	h.assert_eq(validator.issues_of(box, by_name, God.things), [
 		"Thing 'thing.caixa': 'event.ponto', inside it, is a heir of 'event': an event happens and is gone",
 		"Thing 'thing.caixa': 'quadra', inside it, is a heir of 'universe': a universe holds a game and sits inside nothing",
 		"Thing 'thing.caixa': 'universe', inside it, is a heir of 'universe': a universe holds a game and sits inside nothing",
-	] as Array[String], "an event, a table and a universe inside the box are said; the ball and the dice are not")
+	] as Array[String], "an event, a match and a universe inside the box are said; the ball and the dice are not")
 
 func _write(path: String, text: String) -> void:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())

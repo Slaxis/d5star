@@ -85,7 +85,7 @@ var space: StringName = Channel.AIR:
 		space = named
 		_relisten()
 ## The Thing it is inside, whose effects reach it too: a scrapper's tribe, a
-## hexel's owner, the table; null when it is inside none, or its host is gone.
+## hexel's owner, the match; null when it is inside none, or its host is gone.
 ## Set by `add` and `remove`.
 var host: Thing:
 	get:

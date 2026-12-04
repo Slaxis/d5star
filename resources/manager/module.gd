@@ -3,7 +3,10 @@
 # active module. A library mounted at `res://addons/<lib>/` brings a module
 # when it has `module/module.json` (D4): a game asks for it with `requires`,
 # copying nothing; a module of the game with the same id is the one that
-# counts, and the user's folder of that id still overrides its content. Activating one
+# counts, and the user's folder of that id still overrides its content. The
+# library's own module, `core` (`d5star`, D13a), brings the common Things, the
+# die and the match: every module loads it without asking, below everything
+# it asks for. Activating one
 # works out its content roots and tells the managers that listen, through
 # `module_changed`, so no one else needs to know which managers keep
 # something of the module. (Not `changed`: every Resource has that signal.)
@@ -29,6 +32,9 @@ var user_root: String = "user://modules"
 var library_root: String = "res://addons"
 var library_module: String = "module"
 var manifest_name: String = "module.json"
+# The library's own module, which every other loads first, below the rest
+# (D13a): empty for none.
+var core: String = "d5star"
 var content_subdir: String = "content"
 
 func configure(config: Dictionary) -> void:
@@ -38,6 +44,7 @@ func configure(config: Dictionary) -> void:
 	library_root = "res://" + String(config.get("libraries", "addons"))
 	library_module = String(config.get("library_module", library_module))
 	manifest_name = String(config.get("module_manifest", manifest_name))
+	core = String(config.get("core_module", core)).strip_edges().to_lower()
 	content_subdir = String(config.get("content", content_subdir))
 
 var _native: Dictionary = {}
@@ -227,10 +234,19 @@ func _visit(id: String, order: Array[String], visiting: Dictionary, done: Dictio
 		push_error("ModuleManager: required module not found: " + id)
 		return false
 	visiting[id] = true
-	for dep: String in info.requires:
+	for dep: String in _requires(id, info):
 		if not _visit(dep, order, visiting, done):
 			return false
 	visiting.erase(id)
 	done[id] = true
 	order.append(id)
 	return true
+
+# What a module asks for: the library's own module first, which it never needs
+# to name (D13a), when there is one; then its `requires`.
+func _requires(id: String, info: ModuleInfo) -> Array[String]:
+	var out: Array[String] = []
+	if core != "" and id != core and not info.requires.has(core) and get_module(core) != null:
+		out.append(core)
+	out.append_array(info.requires)
+	return out

@@ -140,6 +140,13 @@ mesmo id de um de lib é o que vale, sem aviso; a pasta `user://modules/<id>`
 continua sobrepondo o conteúdo dos dois. `libraries` e `library_module` no
 `d5star.json` mudam onde as libs ficam e o nome da pasta do módulo.
 
+**O módulo da própria lib** (D13a). A D5Star traz o módulo `d5star`, em
+`addons/d5star/module/`, com as coisas comuns a todo jogo: o dado
+(`thing.dice`) e a partida (`universe.match`). Todo módulo o carrega sem
+pedir, abaixo de tudo o que pede, então o que um jogo escreve vale por cima.
+Um módulo do jogo com o id `d5star` toma o lugar dele, e `core_module` no
+`d5star.json` muda o id (vazio: nenhum).
+
 **A cena de um módulo pedido** (D15). Uma cena é procurada no módulo ativo,
 depois em cada módulo que ele pede, do mais perto ao mais longe, e por fim no
 `scene/` do jogo: um mod que só muda números joga nas telas do jogo que pede.
@@ -186,9 +193,10 @@ id a escrever. O def é a raiz: uma nativa, ou um Def do jogo, que não dá dado
 nenhum às coisas dele (`flow.rally_flow`). O nome, o último pedaço, é único,
 como um `class_name`, e uma coisa se acha pelo nome ou pelo id inteiro; um id
 sem ponto é um nome, e numa camada de mod muda só o que escreve. As nativas
-da lib são nove, em `"natives"` no `engine.json`: `thing`, `mechanic`,
-`event`, `effect`, `dice`, `universe`, `table`, `tag` e `species`; um jogo
-acrescenta as suas no `res://d5star.json`.
+da lib são sete, em `"natives"` no `engine.json`: `thing`, `mechanic`,
+`event`, `effect`, `universe`, `tag` e `species`; um jogo acrescenta as suas
+no `res://d5star.json`. O dado e a partida são coisas do módulo da lib
+(D13a), e a cadeia passa por elas: `thing.dice.rally`, `universe.match.quadra`.
 
 **Uma mecânica** (J189) é o JSON dela e, quando faz alguma coisa, o
 `<id>.gd` dela, que estende `Mechanic` e reescreve só os ganchos:
@@ -228,10 +236,14 @@ Universe"). O `Universe` é a coisa que guarda um jogo: o que está numa partida
 está dentro dele, em qualquer profundidade; ele tem o sorteio semeado,
 `rng`, e um espaço próprio, o canal público de quem está dentro; ele não fica
 dentro de nada. `start(semente)` o abre. Um jogo sem turno escreve só
-`{ "id": "universe.festa" }`. A `Table` é um universo com turno: as fases
-(`"phases"`), a conta dos turnos e o dado (`"dice"`, dentro dela), e
-`play_turn()`. Uma mecânica acha o universo da coisa dela com `universe()`, e
-a mesa com `table()`, quando o universo é uma `Table`.
+`{ "id": "universe.festa" }`. A `Match`, a partida (D13a; antes `Table`:
+"eu quero mudar o nome table, acho q faz sentido pro sw1 mas nao eh um bom nome
+generico"), é um universo com turno, do módulo da lib: as fases (`"phases"`),
+a conta dos turnos e o dado (`"dice"`, dentro dela), `play_turn()`, e o dado
+jogado com o sorteio dela, `versus(ataque, defesa)` e `against(base,
+dificuldade)`. Um jogo escreve a sua como herdeira, `universe.match.mesa`.
+Uma mecânica acha o universo da coisa dela com `universe()`, e a partida com
+`universe() as Match`.
 
 **As tags** (D9d). Uma tag é uma coisa dentro de outra, da nativa `tag`, sem
 gancho e sem dado: `{ "id": "tag.rapida" }` e a bola com
@@ -256,7 +268,7 @@ ouvinte ouve um evento uma vez, mesmo com duas orelhas que batem.
   `send_to` vai em `Channel.of(coisa.proper_name)`, onde as mecânicas dela
   ouvem, e o canal fecha quando a coisa morre.
 - **O espaço** (D7). `coisa.space` é o nome do canal público do grupo dela; o
-  padrão é `air`, o mundo. O `Universe` (e a `Table`, que é um) abre o seu, `<nome dele>/space`, põe nele
+  padrão é `air`, o mundo. O `Universe` (e a `Match`, que é um) abre o seu, `<nome dele>/space`, põe nele
   cada coisa que recebe e o fecha quando morre; o `ViewHost` faz o mesmo com a
   tela. As mecânicas que dizem `listens` ouvem no espaço da coisa, e mudam com
   ela. Não existem mais o `Bus`, o `Air` nem o `mind`.
@@ -270,7 +282,7 @@ nativas que um jogo registra no `d5star.json`: uma nativa diz na constante
 `HOOKS` os ganchos que não começam com `_on_`, e um método público do script
 que não é nenhum deles também é avisado; o `EffectValidator`,
 de um campo em `mods` que coisa nenhuma tem. O contrato inteiro, com o
-`Effect`, o `Dice` e a `Table`, está no `docs/D5STAR.md` §2 do jogo.
+`Effect`, o `Dice` e a `Match` (a `Table` de antes), está no `docs/D5STAR.md` §2 do jogo.
 
 **Mesclar.** Uma coisa escrita de novo, com o id e o def de uma que um módulo
 abaixo já tem, muda só o que escreve: um número com operador age sobre o de
@@ -334,7 +346,7 @@ sobre o 10 do `work`, e o `mechanic.work` fica como estava. Um campo que a de
 dentro não tem é aviso no boot (`InsideValidator`), menos `listens`,
 `weights` e `on`, que a lib lê de toda mecânica. Também é aviso o que não faz
 sentido dentro (D17): uma herdeira de `event`, que acontece e passa, ou de
-`universe`, a `Table` também, que guarda um jogo e não fica dentro de nada;
+`universe`, a `Match` também, que guarda um jogo e não fica dentro de nada;
 um efeito chega por um evento, e uma coisa vai para o universo com
 `Universe.put`.
 
@@ -464,14 +476,14 @@ DefManager              Dice               Directories        DirectoriesParser
 DivideOperator          DrawValidator      Effect             EffectValidator
 Event                   Flow               Game               HookValidator
 InsideValidator         JsonLoader         KindDef            Loader
-Mechanic                MediaHub           Menu               ModuleInfo
-ModuleManager           MultiplyOperator   Overlay            Palette
-Parser                  ParserManager      PathManager        Record
-Refs                    RefsValidator      ResourceManager    RuleHub
-RulesParser             SaveHub            SceneFlow          SceneLoader
-ScriptBindingValidator  ScriptLoader       SeedRng            ShaderLoader
-SoundLoader             Species            SpeciesValidator   SubtractOperator
-Table                   Tag                TextureLoader      Thing
+Match                   Mechanic           MediaHub           Menu
+ModuleInfo              ModuleManager      MultiplyOperator   Overlay
+Palette                 Parser             ParserManager      PathManager
+Record                  Refs               RefsValidator      ResourceManager
+RuleHub                 RulesParser        SaveHub            SceneFlow
+SceneLoader             ScriptBindingValidatorScriptLoader       SeedRng
+ShaderLoader            SoundLoader        Species            SpeciesValidator
+SubtractOperator        Tag                TextureLoader      Thing
 ThingAssembler          ThingCatalog       ThingHub           ThingOperator
 ThingType               Universe           Validator          ValidatorManager
 View                    ViewHost           World
@@ -527,7 +539,7 @@ python tools/host.py --run res://addons/d5star/tests/bench.tscn       # o tempo 
 - O jogo da demo mora na lib, em `tests/game/`, atrás de um `.gdignore`: um jogo que monta a lib nunca o vê, nem no
   editor nem na build. Por isso nada em `tests/` declara `class_name`: a pasta ignorada não entra no registro.
 - O módulo `rally` é um jogo de raquete e bola, máquina contra máquina, em turnos fixos e sem a física do Godot, que
-  passa por todas as nativas: a `Table` (a quadra, a semente, a fase `event.tick`), as `Thing` (a bola e as
+  passa pelas nativas e pelas coisas comuns: a `Match` (a quadra, a semente, a fase `event.tick`), as `Thing` (a bola e as
   raquetes), as `Mechanic` (o voo, a máquina, o placar), os `Event` (a chegada, a rebatida, o ponto), o `Dice` (o
   d5\* de cada rebatida) e o `Effect` (`effect.embalo`, a bola mais rápida depois de um ponto, que acaba sozinho). O
   saque sai de um sorteio pela família `event.saque`.
