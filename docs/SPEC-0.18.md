@@ -286,3 +286,17 @@ SW4RM, que vem depois, em cima disso.
 | A `Table` | "eu quero mudar o nome table, acho q faz sentido pro sw1 mas nao eh um bom nome generico"; escolheu `Match` | Decidido: o universo de turnos, dado e efeitos que contam turnos se chama **`Match`** (`match` no JSON). O sw1 pode ter a sua mesa como herdeira (`match.mesa`). |
 | O `Effect` | perguntou o contrato ("oq ele tem de especial em relacao a mechanic e ao event?"), depois "ok" | Decidido: o `Effect` fica nativo. É a única das três mensagens que a própria Thing chama, em todo `attr()`. |
 | O desdobramento do P15 | "ok" | D13a (o módulo `d5star`, que todo módulo carrega sem pedir; o `Dice` e a `Match` como Things dele; o `versus` e o `against` na `Match`) e D13b (o `stat` e o `box`, espécies do módulo; o `box` com `now`, `min` e `max`). |
+
+## 14. O desdobramento do P16 (2026-12-04, `--dont-ask`)
+
+O autor pediu o D14 sem perguntas: as respostas abaixo são as recomendadas pela cabeça, e cada uma está no relatório.
+O D14 fica pronto quando `above` de `tests/layers.json` estiver vazio; as 43 chamadas de hoje são três grupos, e o
+disco e o `The` são o quarto.
+
+| Feature | Chamadas | O que fica [P] |
+|---|:-:|---|
+| D14a A Thing não chama o `God` | 4 | A linhagem e a definição de um evento são do `ThingCatalog` (0.1), que lê o script e as camadas pelo `Drive`; o `God` entrega o catálogo à Thing no boot, `Thing.catalog`, como já entrega o `Species.maker`. `God.things.lineage()` continua, passando ao catálogo. |
+| D14b A língua embaixo | 6 | O texto de um valor na língua de agora é do `Lang` (0.0), que guarda a língua; a Thing, o `ThingType`, o `Record` e o módulo o leem. O `I18n` (0.3) continua sendo quem escolhe a língua, avisa (`lang_changed`) e a guarda no save, como uma parte dele, a do `The`. O `SaveHub` não chama o `I18n`: aplica as configurações, guarda e avisa (`settings_applied`). |
+| D14c A validação das Things é do `God` | 29 | Um validador lê o `ThingHub`, então é da camada do `God`: `globals/god/validator/`. O `ThingHub` os roda na troca de módulo, e `God.boot_errors()` junta os erros dos Defs, que são do `Drive`, e as referências quebradas. Sai `Drive.boot_errors()`. |
+| D14d O formato do conteúdo é do `Drive` | 4 | O `DefManager` lê as Things dos arquivos: o id em cadeia e a mescla das camadas com os operadores (`"+1"`) são o formato desses arquivos, e passam ao `Content` (0.0), com o `ThingOperator` e os operadores. A `Species` continua sendo o campo: `combine` e `settle` são dela, e a combinação nativa é a mescla do `Content`. |
+| D14e O save | 0 | O `SaveHub` lê e escreve os arquivos do jogador pelo `Drive`; o `The.snapshot()` guarda o quadro, sem procurar nós do grupo `things`, que não existem desde que a Thing deixou de ser Node. Um teste novo das camadas: só o `Drive` toca o disco. |

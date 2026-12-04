@@ -47,5 +47,9 @@
 | D12c | A referência quebrada para o boot | D12a | dev | 0.17.12: a espécie `ref` (`species.dado`, o dado da quadra); `Validator.stops` e `Drive.boot_errors()`; os ids do `Refs` também param, o campo sem preenchimento só avisa; 3 testes; com `dice.rali` o `game.tscn` para no boot com a linha |
 | D13a | O módulo da lib: o `Dice` e a `Match` (a `Table`) como Things dele | D4, D11a | dev | 0.17.13: o módulo `d5star` em `module/`, que todo módulo carrega sem pedir (o do jogo de mesmo id vence); `thing.dice` e `universe.match` com seus scripts; 7 nativas; o `versus` e o `against` na `Match`; 4 testes; as 6 partidas iguais; bench 1,08× |
 | D13b | O `Stat` e o `Box`, espécies do módulo da lib | D13a, D12a | dev | 0.17.13: `species.stat` e `species.box` (`box.gd`, `Box.fill` e `Box.empty`); o rally: o `skill` é um stat, a rapidez herda do stat, os pontos de cada raquete num box; 6 testes; as 6 partidas iguais, lidas das caixas; bench 1,11× |
-| D14 | As camadas: nada chama a de cima (a desdobrar) | D7 | todo | |
-| T20 | A migração: os guias, as libs e a tag, sem conversor (a desdobrar) | D8, D11b, D13b, D14, T19 | todo | |
+| D14a | A Thing não chama o `God` | D7 | doing | |
+| D14b | A língua embaixo: o `Lang` | D7 | doing | |
+| D14c | A validação das Things é do `God` | D7 | doing | |
+| D14d | O formato do conteúdo é do `Drive`: o `Content` | D12a | doing | |
+| D14e | O save: o disco só pelo `Drive`, o `The` sem Node | D7 | doing | |
+| T20 | A migração: os guias, as libs e a tag, sem conversor (a desdobrar) | D8, D11b, D13b, D14a, D14b, D14c, D14d, D14e, T19 | todo | |
