@@ -17,7 +17,7 @@ class_name InsideValidator
 
 const KEY := "inside"
 # The fields of every mechanic, read when it plugs in, which it need not write.
-const EARS: Array[String] = ["priority", "hears", "watches"]
+const EARS: Array[String] = ["priority", "listens", "on"]
 # The natives whose Things never go inside another, with why (D17).
 const NEVER_INSIDE: Dictionary = {
 	&"event": "an event happens and is gone",

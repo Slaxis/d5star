@@ -177,9 +177,14 @@ da lib são seis, em `"natives"` no `engine.json`: `thing`, `mechanic`,
 `<id>.gd` dela, que estende `Mechanic` e reescreve só os ganchos:
 `_on_attach()`, `_on_detach()` e `_on_received(e)`, o gancho único (D10a):
 todo evento que ela ouve chega ali, e `e.channel` diz por qual canal veio. O dado
-diz quando ela ouve: `priority` (menor primeiro), `hears` (os fatos sobre a
-coisa dela, antes do espaço, quando pode mudar `e.data` ou `e.hold()`) e
-`watches` (os fatos do espaço, depois). A coisa tem dois verbos:
+diz o que ela ouve numa lista só (D10b), `"listens": ["event.tick",
+"event.ponto"]`, e `priority` (menor primeiro). Ela ouve cada evento uma vez,
+onde ele passa primeiro: pelo canal da coisa dela o que é endereçado a ela,
+antes do espaço, quando pode mudar `e.data` ou `e.hold()`; pelo espaço da
+coisa todo o resto. `"on": ["radio.global"]` a faz ouvir também nesses canais
+públicos. Uma mecânica que diz `listens` escreve `_on_received`, ou o boot
+avisa (`HookValidator`); a que não ouve nada, como um efeito, não precisa. A
+coisa tem dois verbos:
 `think(id, marcas)`, só para as mecânicas dela, e `manifest(id, marcas,
 sobre)`, um fato no espaço dela, o canal público do grupo, ou o `air` quando
 ela não está em grupo nenhum. O fato é um `Event`, uma coisa.
@@ -220,7 +225,7 @@ para a maior, e `e.hold()` para os de depois.
 - **O espaço** (D7). `coisa.space` é o nome do canal público do grupo dela; o
   padrão é `air`, o mundo. A `Table` abre o seu, `<nome dela>/space`, põe nele
   cada coisa que recebe e o fecha quando morre; o `ViewHost` faz o mesmo com a
-  tela. As mecânicas que dizem `watches` ouvem no espaço da coisa, e mudam com
+  tela. As mecânicas que dizem `listens` ouvem no espaço da coisa, e mudam com
   ela. Não existem mais o `Bus`, o `Air` nem o `mind`.
 - **A telemetria** (D5). `Channel.tap(callback)` vê todo evento de todo
   canal, com nome ou sem, aberto ou não, antes de qualquer orelha e mesmo os
@@ -249,8 +254,8 @@ nome: um herdeiro ou um patch que a nomeia de novo não põe outra, e `birth` e
 campos que a de fora dá a ela, mesclados por cima dos dados dela quando entra:
 a fazenda põe `{ "work": { "dc": 12 } }`, a mina `{ "work": { "dc": "+4" } }`
 sobre o 10 do `work`, e o `mechanic.work` fica como estava. Um campo que a de
-dentro não tem é aviso no boot (`InsideValidator`), menos `priority`, `hears`
-e `watches`, que a lib lê de toda mecânica. Também é aviso o que não faz
+dentro não tem é aviso no boot (`InsideValidator`), menos `priority`,
+`listens` e `on`, que a lib lê de toda mecânica. Também é aviso o que não faz
 sentido dentro (D17): uma herdeira de `event`, que acontece e passa, ou de
 `table`, que guarda um jogo e não fica dentro de nada; um efeito chega por um
 evento, e uma coisa vai para a mesa com `Table.put`.

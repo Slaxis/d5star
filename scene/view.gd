@@ -10,7 +10,7 @@
 #     "title": { "pt": "Turno", "en": "Turn" },        for a tab, a tooltip or a menu
 #     "icon": "turn",                                  the id of its icon
 #     "shown": true,                                   false: it starts hidden
-#     "watches": ["ui.changed"]                        the facts of the screen it hears
+#     "listens": ["ui.changed"]                        the facts of the screen it hears
 #   }
 #
 #   extends View

@@ -113,7 +113,7 @@ func told() -> String:
 # the public channel named `space`, the air when the Thing is in no group.
 func _happen(space: StringName) -> void:
 	if target != null:
-		target._hear_about(self)
+		Channel.send(target.proper_name, self)
 		if held:
 			return
 	var defined: Thing = definition()

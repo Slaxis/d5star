@@ -83,7 +83,8 @@
     ],
     "globals/drive/validator/validators/hooks.gd": [
       "Thing",
-      "ThingHub"
+      "ThingHub",
+      "ThingType"
     ],
     "globals/drive/validator/validators/inside.gd": [
       "Thing",

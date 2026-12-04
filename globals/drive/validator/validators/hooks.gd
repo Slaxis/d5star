@@ -10,7 +10,10 @@
 #     `manifest` or `attach`, which the library calls and counts on;
 #   - under a library script that names its hooks, a public method that is none
 #     of them: a typo such as `scroe` for a card's `score`, which nobody would
-#     ever call either. A helper of such a script starts with `_`.
+#     ever call either. A helper of such a script starts with `_`;
+#   - a mechanic that `listens` and has no `_on_received` of its own, in its
+#     script or one up its chain (D10a): what it listens to reaches nobody. A
+#     mechanic that listens to nothing, as an effect, needs none.
 #
 # The library is D5Star and the script of every native a game registers in its
 # `d5star.json`, as C4RD5's `card`: so a card that overrides `cost`, a tool of
@@ -27,6 +30,8 @@ const LIBRARY := "res://addons/d5star/"
 # The constant in which a library script names the hooks that do not start
 # with `_on_`.
 const NAMED := "HOOKS"
+# The one hook of a mechanic (D10a).
+const RECEIVED := "_on_received"
 
 var _func: RegEx = RegEx.create_from_string("(?m)^(?:static\\s+)?func\\s+([A-Za-z_][A-Za-z0-9_]*)")
 # The methods of each script read, by its path.
@@ -34,13 +39,9 @@ var _read: Dictionary = {}
 # The paths of the scripts of the natives, which count as library.
 var _natives: Dictionary = {}
 
-func validate(_hub: ThingHub) -> Array[String]:
+func validate(hub: ThingHub) -> Array[String]:
 	var issues: Array[String] = []
-	_natives.clear()
-	for native: String in Drive.natives():
-		var born: Script = Drive.script_by_id(native)
-		if born != null:
-			_natives[born.resource_path] = true
+	_read_natives()
 	var done: Dictionary = {}
 	for raw: Dictionary in Drive.list_all_content():
 		var written: String = String(raw.get("id", "")).strip_edges().to_lower()
@@ -51,7 +52,28 @@ func validate(_hub: ThingHub) -> Array[String]:
 		var script: Script = Drive.script_by_id(id)
 		if script != null:
 			issues.append_array(_check(written, script))
+		var type: ThingType = hub.resolve_type(id) if hub != null else null
+		if type != null and type.data.has("listens"):
+			var deaf: String = deaf(written, Drive.script_by_id(type.script_id), type.data["listens"])
+			if deaf != "":
+				issues.append(deaf)
 	return issues
+
+## What it says of the Thing `written`, born of `script`, that listens to
+## `listens`: "" when the script, or one up its chain under the natives,
+## writes `_on_received`, or when it listens to nothing.
+func deaf(written: String, script: Script, listens: Variant) -> String:
+	if not listens is Array or (listens as Array).is_empty():
+		return ""
+	if _natives.is_empty():
+		_read_natives()
+	var at: Script = script
+	while at != null and not _natives.has(at.resource_path):
+		if _methods(at).has(RECEIVED):
+			return ""
+		at = at.get_base_script()
+	return "Thing '%s': listens to %s and writes no %s, so nobody hears them" % [
+		written, ", ".join(listens as Array), RECEIVED]
 
 # What is wrong with the methods of `script`, the script of the Thing `written`.
 func _check(written: String, script: Script) -> Array[String]:
@@ -93,6 +115,14 @@ func _check(written: String, script: Script) -> Array[String]:
 			issues.append("Thing '%s': %s is no hook of %s, whose hooks are %s; a helper starts with _"
 				% [written, method, base, ", ".join(named)])
 	return issues
+
+# The paths of the scripts of the natives.
+func _read_natives() -> void:
+	_natives.clear()
+	for native: String in Drive.natives():
+		var born: Script = Drive.script_by_id(native)
+		if born != null:
+			_natives[born.resource_path] = true
 
 # Whether `script` is the library's: D5Star's, or a native's that a game registers.
 func _is_library(script: Script) -> bool:
