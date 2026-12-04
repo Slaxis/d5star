@@ -21,6 +21,7 @@ func tests() -> Array:
 		"test_a_def_of_the_game_is_a_root_that_gives_no_data",
 		"test_a_name_is_unique",
 		"test_the_type_is_written_in_camel_case",
+		"test_a_field_that_writes_an_id_reads_its_type_as_written",
 		"test_a_type_and_a_thing_never_share_a_name",
 		"test_a_thing_of_the_same_id_changes_only_what_it_writes",
 		"test_a_declared_field_reads_lists_keys_and_values",
@@ -208,6 +209,20 @@ func test_the_type_is_written_in_camel_case(h: TestHelper) -> void:
 	h.assert_eq(Content.key("MapTemplate.Ilha"), "map_template.ilha", "an id as it is kept")
 	h.assert_eq(Content.written("map_template.ilha"), "MapTemplate.ilha", "and as content writes it")
 	_wipe(ROOT)
+
+# A field read through `attribute` that writes an id with its type keeps the type as content writes it, and only the
+# rest goes to lower case (D21, sw1:R10): it equals the same id read raw. Every other text is normalised as before.
+func test_a_field_that_writes_an_id_reads_its_type_as_written(h: TestHelper) -> void:
+	var table := Thing.new()
+	table.thing_id = "mesa"
+	table.data = { "acts": "Event.phase.act", "map": " MapTemplate.Ilha ", "kept": "event.phase.act",
+		"side": " Esquerda ", "said": "Olá. Tudo bem", "count": 3 }
+	h.assert_eq(table.attribute("acts"), "Event.phase.act", "an id keeps its type")
+	h.assert_eq(table.attribute("acts"), Content.written(Content.key("Event.phase.act")), "and equals the id as content writes it")
+	h.assert_eq(table.attribute("map"), "MapTemplate.ilha", "a type of two words too, the rest in lower case")
+	h.assert_eq([table.attribute("kept"), table.attribute("side"), table.attribute("said"), table.attribute("count")],
+		["event.phase.act", "esquerda", "olá. tudo bem", 3], "an id with no type, a word, a sentence and a number read as before")
+	h.assert_eq(God.things.create("quadra").attribute("dice"), "Thing.dice.rally", "the rally's court reads its die as written")
 
 # A type is no Thing (D19): a declaration of `Ref` takes the name of the type it speaks of, and a Thing may
 # have the name of its own type; a type that is the name of a Thing of another type is a chain cut short.

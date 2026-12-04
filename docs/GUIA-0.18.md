@@ -79,7 +79,9 @@ pedaço, continua único entre as Things: `God.things.create("esquerda")` acha a
 
 Um id com o tipo em minúsculas é um erro de boot, e o contador o mostra numa linha própria. Um texto que escreve um
 id inteiro segue a mesma regra (`"phases": ["Event.tick"]`, `send("Event.posicao")`); o nome sozinho não tem tipo e
-não muda (`send("posicao")`).
+não muda (`send("posicao")`). O `attribute()` lê um campo que é um id assim, com o tipo como está escrito e o resto
+em minúsculas (D21): o `"acts": "Event.phase.act"` lido por ele é igual ao mesmo id lido cru. Qualquer outro texto
+continua em minúsculas.
 
 A quadra do rally na 0.17:
 

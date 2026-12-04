@@ -200,7 +200,9 @@ outras são minúsculas (D19); a lib guarda o tipo em snake case, então
 `MapTemplate.ilha` é do Def `map_template`. Um tipo não é uma coisa: a
 declaração `Ref.interval` fala do tipo `Interval`, e `Musician.musician` é uma
 coisa com o nome do próprio tipo. O tipo em minúsculas é erro de boot, com o id
-a escrever. Ninguém escreve `def` nem `ancestor`: os dois são
+a escrever. O `attribute()` lê um campo que escreve um id com o tipo como ele
+está escrito, só o resto em minúsculas (D21): `"MapTemplate.Ilha"` lê
+`MapTemplate.ilha`; qualquer outro texto, em minúsculas. Ninguém escreve `def` nem `ancestor`: os dois são
 erro, com o caminho. A cadeia tem de ser a inteira, a do pai mais o nome:
 `raquete.esquerda` é erro quando `raquete` é `Thing.raquete`, e o boot diz o
 id a escrever. O def é a raiz: uma nativa, ou um Def do jogo, que não dá dado
