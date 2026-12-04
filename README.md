@@ -311,6 +311,13 @@ e põem a deles por cima:
 - O `SpeciesValidator` avisa no boot de um campo declarado de uma espécie
   que não existe, de um valor de outro tipo (`"peso": "dez"` num `int`), e de
   uma espécie de um tipo que não é nenhuma das palavras.
+- As marcas de um evento (D12b, "evento é basicamente uma thing de campos")
+  se declaram do mesmo jeito, na definição dele: `{ "id": "event.chegada",
+  "species": { "lado": "text", "y": "int", "bola": "thing" } }`. O boot avisa
+  de um `{marca}` do `text` ou de um `effect.on` que ela não declara; e a
+  primeira vez que se envia uma marca que a definição não declara, ou de outra
+  espécie, o `Event.make` avisa, uma vez por evento e marca a cada módulo. Um
+  evento que não declara nada não é conferido.
 - A mescla, que era do `ThingVariant`, é da `Species`: `Species.merge(base,
   extra)`, e as operações se registram com `Species.register_operator`.
 

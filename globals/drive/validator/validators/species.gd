@@ -5,9 +5,16 @@
 #     word of `Species.TYPES` nor a Thing heir of `species`;
 #   - a value that is not of the type of its field's species, `"x": "dez"` for
 #     an `int`;
-#   - a species whose `type` is none of the words.
+#   - a species whose `type` is none of the words;
+#   - of an event that declares its marks (D12b), a `{mark}` of its text, or the
+#     mark its `effect.on` names, that it does not declare.
 extends Validator
 class_name SpeciesValidator
+
+# The words of `effect.on` that are no mark.
+const ON_WORDS: Array[String] = ["target", "source"]
+
+var _filled: RegEx = RegEx.create_from_string("\\{(\\w+)\\}")
 
 func validate(hub: ThingHub) -> Array[String]:
 	var issues: Array[String] = []
@@ -31,6 +38,8 @@ func issues_of(id: String, data: Dictionary, hub: ThingHub) -> Array[String]:
 	if not declared is Dictionary:
 		issues.append("Thing '%s': its %s is no dictionary of fields" % [id, Species.KEY])
 		return issues
+	if not chain.is_empty() and chain.back() == StringName(Event.NATIVE):
+		issues.append_array(_marks_of(id, data, declared as Dictionary))
 	for field: Variant in (declared as Dictionary):
 		var named: String = String((declared as Dictionary)[field])
 		var kind: Species = Species.find(named)
@@ -38,4 +47,28 @@ func issues_of(id: String, data: Dictionary, hub: ThingHub) -> Array[String]:
 			issues.append("Thing '%s': the field '%s' is of '%s', which is no species" % [id, field, named])
 		elif data.has(field) and data[field] != null and not kind.fits(data[field]):
 			issues.append("Thing '%s': the field '%s' is %s, which is no %s" % [id, field, JSON.stringify(data[field]), kind.thing_id])
+	return issues
+
+# The marks an event's text fills and its effect lands on, that it does not
+# declare.
+func _marks_of(id: String, data: Dictionary, declared: Dictionary) -> Array[String]:
+	var issues: Array[String] = []
+	var texts: Array = []
+	var text: Variant = data.get("text")
+	if text is Dictionary:
+		texts = (text as Dictionary).values()
+	elif text is String:
+		texts = [text]
+	var said: Dictionary = {}
+	for one: Variant in texts:
+		for found: RegExMatch in _filled.search_all(String(one)):
+			var mark: String = found.get_string(1)
+			if not declared.has(mark) and not said.has(mark):
+				said[mark] = true
+				issues.append("Event '%s': its text fills '{%s}', a mark it does not declare" % [id, mark])
+	var effect: Variant = data.get("effect")
+	if effect is Dictionary:
+		var on: String = String((effect as Dictionary).get("on", "target"))
+		if not ON_WORDS.has(on) and not declared.has(on):
+			issues.append("Event '%s': its effect lands on '%s', a mark it does not declare" % [id, on])
 	return issues
