@@ -40,8 +40,11 @@
 | D10b | Escutar: `listens`, uma vez, onde passa primeiro | D10a | dev | `test_listens`: uma vez, onde passa primeiro; o porteiro segura no canal da coisa e o espaço não ouve; o canal de `on`; o aviso de quem escuta sem gancho; as 6 partidas iguais; o bench 0,95 a 1,01; sem a guarda de uma vez ou sem o envio no canal do alvo, fica vermelho |
 | D10c | Os dois envios: `send_to` e `send` | D10b | dev | `send_to` chega só no canal da coisa e nada pousa; o rally inteiro em `send`; as 6 partidas iguais; o bench 0,96 a 1,08; `send_to` pelo caminho público fica vermelho |
 | D18 | O mind refeito: a mecânica escuta só o host, o host repassa, e o peso de cada um decide a ordem | D10c | dev | `test_listens`: a mecânica não escuta no espaço, só a coisa, e ouve uma vez; a coisa mais pesada ouve primeiro, mesmo chegando depois; `test_channel`: um ouvinte ouve uma vez com duas orelhas, e o peso por evento; as 6 partidas iguais; o bench ~1,4 da 0.17.2, guardado de novo em 0.17.11 (2727 ms) com o sim do autor; sem a regra de uma vez, sem o peso no espaço ou repassando o que já chegou, fica vermelho |
-| D11 | O `Universe`, a `Table` herdeira e o `World` como `Node` (a desdobrar) | D9a | todo | |
-| D12 | A `Specie` (a desdobrar) | D10c | todo | |
-| D13 | As Things comuns como conteúdo da lib (a desdobrar) | D12, D4 | todo | |
+| D11a | O `Universe`, e a `Table` herdeira dele | D9a | doing | |
+| D11b | O `World` e o `Game` como `Node`; o módulo nomeia o universo | D11a | doing | |
+| D12a | A `Species`: o campo tipado e a combinação por espécie | D10c | doing | |
+| D12b | As marcas de um evento declaradas | D12a | doing | |
+| D12c | A referência quebrada para o boot | D12a | doing | |
+| D13 | As Things comuns como conteúdo da lib (a desdobrar) | D12a, D4 | todo | |
 | D14 | As camadas: nada chama a de cima (a desdobrar) | D7 | todo | |
-| T20 | A migração: os guias, as libs e a tag, sem conversor (a desdobrar) | D8, D11, D13, D14, T19 | todo | |
+| T20 | A migração: os guias, as libs e a tag, sem conversor (a desdobrar) | D8, D11b, D13, D14, T19 | todo | |
