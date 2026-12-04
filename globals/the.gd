@@ -16,6 +16,10 @@ extends Node
 const SAVE_KEY := "session"
 
 var board: Dictionary = {}
+## The universe of the game while it runs (D11b): the one the module names in
+## its `game.json`, made and started by the Game at the boot; null when it names
+## none. A World, the scene, reads it.
+var universe: Universe = null
 
 func _ready() -> void:
 	God.saves.save_requested.connect(_hand_in)
