@@ -63,7 +63,7 @@ lê esta mesma tabela. Entre aspas está uma chave do JSON; sem aspas, um nome d
 | `Channel.AIR`, `Channel.SPACE`, `relay` | o canal do mundo, o sufixo do espaço, o repasse (até a `rc.3`) | saem: o canal é de quem está fora das Things |
 | `weight(e)` | o peso de uma Thing para um evento, o maior ouvindo antes (até a `rc.3`) | `order(e)`, de 0, a próxima, a 100 (D27) |
 | `"weights"` | o peso por evento, `{ "Event.x": 10 }` (até a `rc.3`) | `"order": { "Event.x": 0 }`, ao contrário: 0 ouve antes. O boot para num `weights` que nomeia eventos ou `*` |
-| `"on"` | os canais públicos com nome que a mecânica ouvia (até a `rc.3`) | sai: o boot para nele |
+| `"on"` | os canais públicos com nome que a mecânica ouvia (até a `rc.3`) | sai: o boot para numa lista `on` de mecânica. Um `on` de outra Thing é do jogo, como o `"on": "every"` das camadas da w4v3s, e o contador o conta mesmo assim |
 
 Uma chave não saiu, mas mudou de sentido: **`"species"`** agora declara a espécie dos campos da Thing (`"species":
 { "x": "int" }`, veja "Os campos e as marcas"), e a chave fica reservada. Um campo do jogo com esse nome, como o mapa

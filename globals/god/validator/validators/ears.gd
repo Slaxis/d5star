@@ -2,7 +2,9 @@
 # goes (D27, sw1:R9). It stops the boot at the keys of before, which no longer
 # say what they said:
 #
-#   - `on`, the public channels a mechanic's Thing heard on: a Thing hears only
+#   - `on`, the list of public channels a mechanic's Thing heard on (an `on` of
+#     another Thing, or one that is no list, is the game's own field, as the
+#     `"on": "every"` of a layer of the w4v3s): a Thing hears only
 #     what reaches it down its tree, and a screen hears a universe on the
 #     universe's channel;
 #   - `weights` that name events, the heaviest first: their place is `order`
@@ -37,18 +39,23 @@ func validate(hub: ThingHub) -> Array[String]:
 			issues.append_array(_route(id, raw[Event.ROUTE], hub))
 	return issues
 
-func stops(_hub: ThingHub) -> Array[String]:
+func stops(hub: ThingHub) -> Array[String]:
 	var found: Array[String] = []
 	for raw: Dictionary in content():
 		var id: String = String(raw.get("id", "")).strip_edges().to_lower()
 		if id == "":
 			continue
-		if raw.has(ON):
+		if raw.get(ON) is Array and _is_mechanic(id, hub):
 			found.append("Thing '%s': `on` is gone (D27): a Thing hears what reaches it down its tree, and a screen hears a universe on Channel.of(universe.proper_name)" % id)
 		var weights: Variant = raw.get(WEIGHTS)
 		if weights is Dictionary and _names_events(weights as Dictionary):
 			found.append("Thing '%s': `weights` of events is `order` now (D27), from 0, the next, to %d, the farthest" % [id, Thing.ORDER_MAX])
 	return found
+
+# Whether `id` is a mechanic, by its chain.
+static func _is_mechanic(id: String, hub: ThingHub) -> bool:
+	var chain: Array[StringName] = hub.lineage(id) if hub != null else [] as Array[StringName]
+	return not chain.is_empty() and chain.back() == &"mechanic"
 
 # Whether a map names an event, or every event.
 static func _names_events(written: Dictionary) -> bool:

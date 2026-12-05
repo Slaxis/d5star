@@ -292,6 +292,7 @@ func test_on_and_weights_of_events_stop_the_boot(h: TestHelper) -> void:
 		{ "id": "Mechanic.ouvido.radio", "on": ["radio.teste"] },
 		{ "id": "Mechanic.ouvido.pesado", "weights": { "event.ponto": 5 } },
 		{ "id": "Thing.pesos", "weights": { "pedra": 3 } },
+		{ "id": "Thing.camada", "on": "every" },
 	]):
 		return
 	var broken: Array[String] = God.things.broken()
@@ -299,6 +300,8 @@ func test_on_and_weights_of_events_stop_the_boot(h: TestHelper) -> void:
 	h.assert_true(broken.any(func(line: String) -> bool: return line.contains("'mechanic.ouvido.pesado': `weights` of events is `order` now")),
 		"and so do weights of events")
 	h.assert_true(not broken.any(func(line: String) -> bool: return line.contains("pesos")), "weights of anything else are a game's field")
+	h.assert_true(not broken.any(func(line: String) -> bool: return line.contains("camada")),
+		"and so is an `on` that is no list on a mechanic, as a layer of the w4v3s writes")
 	_off(h)
 
 func test_a_mechanic_that_listens_without_the_hook_is_a_warning(h: TestHelper) -> void:
