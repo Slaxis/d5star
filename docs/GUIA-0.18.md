@@ -208,6 +208,11 @@ func _on_received(e: Event) -> void:
 | `Air.dispatch(e)` | `Channel.send(Channel.AIR, e)` |
 | ouvir tudo | `Channel.tap(func(e: Event, canal: StringName) -> void: ...)`: a telemetria, todo evento de todo canal |
 
+Quando o jogo termina, a lib fecha todos os canais e solta a telemetria (D24, sw1:R13). Uma orelha que é um
+lambda segura a Thing que ele usa até o canal fechar; antes disso, uma Thing segura assim fazia o processo terminar
+num crash (saída 139, `Nonexistent function 'close' in base 'GDScript'`), depois de o jogo ou a suíte já terem dito o
+resultado. O que um autoload do jogo listado antes do `God` enviar ao sair da árvore não chega a ninguém.
+
 ### O universo e a partida
 
 - **`Match`.** A `Table` vira a `Match` (`Universe.match.<nome>` no JSON), uma Thing do módulo `d5star`, que todo

@@ -276,7 +276,11 @@ nome: `Channel.of("nome")` devolve o canal e o cria na primeira vez, e
 catálogo é da própria classe, sem autoload. Uma orelha, `subscribe(id,
 callback, peso)`, ouve o id e os herdeiros dele, do peso maior para o menor
 (ou de quem pesa cada evento, `weigh`), e `e.hold()` para os de depois. Um
-ouvinte ouve um evento uma vez, mesmo com duas orelhas que batem.
+ouvinte ouve um evento uma vez, mesmo com duas orelhas que batem. Quando o jogo
+termina, o `God` fecha todos os canais e solta a telemetria,
+`Channel.close_all()` (D24, sw1:R13): uma orelha que é um lambda segura o que
+ele usa, e uma coisa segura assim morre ali, e não na desmontagem do Godot,
+onde o processo terminava num crash.
 
 - **O nome próprio** (D6). O `God` dá a cada coisa que monta, e a cada
   mecânica dela, o nome dela mais a conta das que já fez com esse nome:
