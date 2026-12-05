@@ -181,7 +181,8 @@ func _on_received(e: Event) -> void:
 ```
 
 - **O gancho.** Uma mecânica que escuta alguma coisa escreve `_on_received`, ou o boot avisa. `e.channel` diz por
-  onde o evento veio: o nome próprio da Thing (o canal dela), o espaço, ou um canal de `on`.
+  onde o evento veio: o nome próprio da Thing (o canal dela), o espaço, ou um canal de `on`. Um molde (`abstract`)
+  pode escrever o `listens` dos herdeiros sem escrever o gancho: o aviso fala de cada herdeiro, nunca do molde (D23).
 - **`send_to(coisa, id, marcas)`:** vai direto ao canal de `coisa`. É o comando. `send_to(self, ...)` é o pensamento
   de antes.
 - **`send(id, marcas, about)`:** é o fato público. Primeiro `about` ouve, depois a definição do evento cai, depois o

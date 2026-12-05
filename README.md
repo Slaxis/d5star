@@ -227,7 +227,9 @@ pesa mais ouve primeiro: `weight(e)`, que toda coisa tem, lê `"weights":
 { "Event.ponto": 5 }` (o herdeiro pesa igual, 0 quando não diz), e uma coisa
 pesa o tanto da mecânica mais pesada dela; no empate, a ordem de chegada. Um
 script pode reescrever `weight` para pesar pelas marcas, nunca por sorteio. Uma mecânica que diz `listens` escreve `_on_received`, ou o boot
-avisa (`HookValidator`); a que não ouve nada, como um efeito, não precisa. A
+avisa (`HookValidator`); a que não ouve nada, como um efeito, não precisa,
+nem um molde (`abstract`), que nunca é feito e pode escrever o `listens` que
+os herdeiros herdam: cada herdeiro é conferido por si (D23, sw1:R12). A
 coisa tem dois envios (D10c): `send_to(outra, id, marcas)`, direto, no canal
 da outra, que só as mecânicas dela ouvem, e nada pousa (o Cmd do sw1:R5;
 `send_to(self, ...)` é um pensamento); e `send(id, marcas, sobre)`, um fato
