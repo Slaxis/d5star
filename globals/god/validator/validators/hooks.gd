@@ -14,7 +14,9 @@
 #     ever call either. A helper of such a script starts with `_`;
 #   - a mechanic that `listens` and has no `_on_received` of its own, in its
 #     script or one up its chain (D10a): what it listens to reaches nobody. A
-#     mechanic that listens to nothing, as an effect, needs none.
+#     mechanic that listens to nothing, as an effect, needs none; nor does a
+#     template, a Thing written `abstract`, which is never made (D23, sw1:R12):
+#     each heir is asked for itself, with the `listens` it inherits.
 #
 # The library is D5Star and the script of every native a game registers in its
 # `d5star.json`, as C4RD5's `card`: so a card that overrides `cost`, a tool of
@@ -55,12 +57,19 @@ func validate(hub: ThingHub) -> Array[String]:
 		var script: Script = Drive.script_by_id(id)
 		if script != null:
 			issues.append_array(_check(written, script))
-		var type: ThingType = hub.resolve_type(id) if hub != null else null
-		if type != null and type.data.has("listens"):
-			var deaf: String = deaf(written, Drive.script_by_id(type.script_id), type.data["listens"])
-			if deaf != "":
-				issues.append(deaf)
+		var deaf: String = deaf_type(written, hub.resolve_type(id) if hub != null else null)
+		if deaf != "":
+			issues.append(deaf)
 	return issues
+
+## What it says of the Thing `written`, of the type `type`, as `deaf` says it,
+## by the `listens` the type holds, its own or inherited. "" for a template
+## (`abstract`): it is never made, so it hears nothing and needs no hook, and
+## each of its heirs is asked for itself (D23).
+func deaf_type(written: String, type: ThingType) -> String:
+	if type == null or type.is_abstract or not type.data.has("listens"):
+		return ""
+	return deaf(written, Drive.script_by_id(type.script_id), type.data["listens"])
 
 ## What it says of the Thing `written`, born of `script`, that listens to
 ## `listens`: "" when the script, or one up its chain under the natives,
