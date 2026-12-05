@@ -18,6 +18,8 @@ func tests() -> Array:
 		"test_what_is_held_on_the_things_channel_reaches_no_space",
 		"test_a_mechanic_listens_on_a_public_channel_it_names",
 		"test_a_mechanic_that_listens_without_the_hook_is_a_warning",
+		"test_a_template_that_listens_without_the_hook_is_no_warning",
+		"test_an_heir_of_a_template_without_the_hook_is_still_a_warning",
 		"test_send_to_reaches_only_the_things_channel",
 		"test_a_mechanic_listens_only_on_its_things_channel",
 		"test_the_heaviest_thing_of_a_space_hears_first",
@@ -69,6 +71,33 @@ func test_a_mechanic_that_listens_without_the_hook_is_a_warning(h: TestHelper) -
 	h.assert_eq(hooks.deaf("mechanic.voo", Drive.script_by_id("voo"), ["event.tick"]), "", "the flight writes it: nothing to say")
 	h.assert_eq(hooks.deaf("effect.embalo", Drive.script_by_id("effect"), []), "", "and an effect listens to nothing")
 	h.assert_eq(hooks.validate(God.things), [] as Array[String], "the rally says nothing")
+
+# A template, a Thing written `abstract`, is never made: it may write the `listens` its heirs inherit and no hook
+# (D23, sw1:R12). The rally's `Mechanic.jogador` is one, with no script of its own, and the machine is its heir.
+func test_a_template_that_listens_without_the_hook_is_no_warning(h: TestHelper) -> void:
+	var hooks := HookValidator.new()
+	var template: ThingType = God.things.resolve_type("jogador")
+	h.assert_true(template != null and template.is_abstract, "the rally has a template of mechanics, the player")
+	h.assert_true(not (template.data.get("listens", []) as Array).is_empty(), "which writes what its heirs listen to")
+	h.assert_eq(hooks.deaf_type("Mechanic.jogador", template), "", "so the boot says nothing of it")
+	h.assert_eq(hooks.validate(God.things), [] as Array[String], "and nothing of the rally")
+
+# The heir is asked for itself, with the `listens` it inherits: the machine writes the hook; an heir that does not
+# is as deaf as any mechanic of only JSON.
+func test_an_heir_of_a_template_without_the_hook_is_still_a_warning(h: TestHelper) -> void:
+	var hooks := HookValidator.new()
+	var heir: ThingType = God.things.resolve_type("maquina")
+	h.assert_true(heir != null and not heir.is_abstract, "the machine is an heir of the template, and is made")
+	h.assert_eq(heir.data.get("listens"), ["Event.tick", "Event.posicao", "Event.chegada", "Event.ponto"] as Array,
+		"it writes no `listens`: it inherits the template's")
+	h.assert_eq(hooks.deaf_type("Mechanic.jogador.maquina", heir), "", "its script writes the hook: nothing to say")
+	var deaf := ThingType.new()
+	deaf.type_id = heir.type_id
+	deaf.script_id = "mechanic"
+	deaf.data = heir.data
+	h.assert_eq(hooks.deaf_type("Mechanic.jogador.surdo", deaf),
+		"Thing 'Mechanic.jogador.surdo': listens to Event.tick, Event.posicao, Event.chegada, Event.ponto and writes no _on_received, so nobody hears them",
+		"an heir born of the plain mechanic, with the same inherited `listens`, is said by its own name")
 
 # The directed send (D10c): on the channel of the Thing it goes to, and nowhere else; nothing lands.
 func test_send_to_reaches_only_the_things_channel(h: TestHelper) -> void:

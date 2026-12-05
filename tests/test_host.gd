@@ -61,7 +61,7 @@ func test_a_mechanic_inside_a_thing_plugs_into_it_and_out_when_it_leaves(h: Test
 	var ball: Thing = God.things.create("bola") as Thing
 	var voo: Mechanic = ball.mechanics[0]
 	h.assert_true(voo.host == ball and ball.inside.has(voo), "the content's mechanic is inside the ball, and plugged in")
-	var other: Mechanic = God.things.create("mechanic.maquina") as Mechanic
+	var other: Mechanic = God.things.create("maquina") as Mechanic
 	h.assert_true(ball.add(other), "a mechanic goes in as any Thing")
 	h.assert_true(ball.mechanics.has(other) and other.host == ball, "and plugs in: it is among the ball's mechanics")
 	ball.remove(other)

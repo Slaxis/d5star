@@ -11,13 +11,14 @@
   { "id": "Tag.rapida" },
   { "id": "Thing.raquete", "abstract": true, "y": 20, "size": 8, "pace": 1, "skill": 4, "pontos": { "now": 0, "max": 99 },
     "species": { "x": "int", "y": "int", "size": "int", "pace": "int", "skill": "stat", "side": "text", "pontos": "box" },
-    "inside": ["Mechanic.maquina"] },
+    "inside": ["Mechanic.jogador.maquina"] },
   { "id": "Thing.raquete.esquerda", "side": "esquerda", "lado": "oeste", "x": 2 },
   { "id": "Thing.raquete.direita", "side": "direita", "lado": "leste", "x": 77 },
 
   { "id": "Mechanic.abertura", "listens": ["started"] },
   { "id": "Mechanic.voo", "listens": ["Event.inicio", "Event.rebatida", "Event.ponto", "Event.tick"] },
-  { "id": "Mechanic.maquina", "listens": ["Event.tick", "Event.posicao", "Event.chegada", "Event.ponto"], "spread": 2 },
+  { "id": "Mechanic.jogador", "abstract": true, "listens": ["Event.tick", "Event.posicao", "Event.chegada", "Event.ponto"], "spread": 2 },
+  { "id": "Mechanic.jogador.maquina" },
 
   { "id": "Event.tick", "species": { "turn": "int" } },
   { "id": "Event.inicio", "species": { "lado": "text" } },
