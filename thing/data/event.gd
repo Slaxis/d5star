@@ -5,7 +5,7 @@
 #
 #   - Where it starts is its definition's `route`, the mechanics of `route`
 #     that fill it, in order (Mechanic.route): by default its definition, where
-#     its effect lands, then the root of the sender's tree. `Mechanic.route.about`
+#     its effect lands, then the root of the sender's tree. `Mechanic.route.other`
 #     puts its target first, as a Caves of Qud handler that may return false.
 #   - From each Thing it reaches, that Thing hears it, when it listens, and the
 #     Things inside it that listen go in front of the route, by `priority`,
@@ -19,7 +19,7 @@
 #     root's channel, `Channel.of(root.proper_name)`, where a screen hears
 #     what happened in a universe; a held one is not.
 #
-#   { "id": "Event.attack", "route": ["Mechanic.route.about", "Mechanic.route"] }
+#   { "id": "Event.attack", "route": ["Mechanic.route.other", "Mechanic.route"] }
 #
 # An event is a Thing: its id says what happened, `event.born`, or a word of
 # before such as `leader_died`; its data are its marks, the values its text
@@ -91,6 +91,8 @@ var _reached: Dictionary = {}
 var _from_root: Thing = null
 # Its definition, while it is sent.
 var _defined: Thing = null
+# The place each Thing took for it (D27), asked once on its walk.
+var _place_of: Dictionary = {}
 
 # --- Tools ---
 
@@ -233,6 +235,7 @@ func _send() -> void:
 	_walk(defined)
 	_ahead.clear()
 	_reached.clear()
+	_place_of.clear()
 	_defined = null
 	if channel != &"" and not held:
 		Channel.publish(channel, self)

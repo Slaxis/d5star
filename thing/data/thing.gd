@@ -45,10 +45,11 @@ class_name Thing
 # The format is the content's (`Content`, D14d): a Thing reads its id as the
 # Drive reads the files of the modules.
 const ID_DOT := Content.ID_DOT
-## The fields of its place among the Things inside its host (D27): `priority`,
-## and `order`, by event; both from 0, the next, to ORDER_MAX, the farthest.
+## The fields of what it hears and of its place among the Things inside its
+## host (D27): `listens`, a list, or a map of each event to its place, and
+## `priority`; both places from 0, the next, to ORDER_MAX, the farthest.
+const LISTENS := "listens"
 const PRIORITY := "priority"
-const ORDER := "order"
 const ORDER_MAX := 100
 
 ## The catalog of the module, which God hands at boot (D14a): what a Thing
@@ -93,18 +94,22 @@ var _host: WeakRef = null
 # The union of the effects that reach it, and the epoch it was worked out at.
 var _union: Effect = null
 var _union_epoch: int = -1
-# What it listens to, read from `listens` once (D10b): the names, and whether
-# `*` is one of them.
+# What it listens to, read from `listens` once (D10b): the names, whether `*`
+# is one of them, and the place of each name a map gives (D27).
 var _listens: Array[StringName] = []
 var _heard: Dictionary = {}
 var _hears_all: bool = false
 var _ears_read: bool = false
+var _places: Dictionary = {}
 # What it and the Things inside it listen to, at any depth (D27): name -> true,
 # and whether one of them listens to every event. An event skips a Thing where
 # nothing listens; worked out again when a Thing comes in or goes out below it.
 var _below: Dictionary = {}
 var _below_all: bool = false
 var _below_ok: bool = false
+# Whether it, or a Thing inside it, writes a place above 0 in its `listens`:
+# with none, its place for every event is 0, asked of no one.
+var _below_placed: bool = false
 # The Things inside it where something listens, by the name they listen to, in
 # the order they came, and those where something listens to every event: what
 # an event goes down to, as a channel kept its ears.
@@ -233,24 +238,34 @@ func priority() -> int:
 	var written: Variant = data.get(PRIORITY, 0)
 	return clampi(int(written), 0, ORDER_MAX) if written is int or written is float else 0
 
-## The second, for one event (D27, the `weights` of before turned around): from
-## `"order": { "Event.x": n }` as written, the closest id of the event's lineage
-## that it names, else what it writes for every event, `"*": n` (D25), else 0.
-## From 0, the next, to 100, the farthest; the same order, as declared.
+## The second, its place for one event (D27, the `weights` of before turned
+## around), from 0, the next, to 100, the farthest. A Thing that listens writes
+## it in its `listens`, a map, `{ "Event.x": 5, "*": 50 }`: the place of the
+## closest name of the event's lineage, else of `*` (D25); a list is place 0.
+## A Thing takes the nearest place of what listens to the event in it, itself
+## or a Thing inside it, as the heaviest mechanic gave its weight (D26): the
+## places its Things write in their `listens`, once on the event's walk.
 ## Override it to order by the event's marks or the Thing's state; never by a
 ## draw, so the same seed plays the same game.
 func order(e: Event) -> int:
-	var written: Variant = data.get(ORDER)
-	if not written is Dictionary or (written as Dictionary).is_empty():
+	if not _below_ok:
+		_read_below()
+	if not _below_placed:
 		return 0
-	var by_name: Dictionary = {}
-	for key: Variant in (written as Dictionary):
-		var value: Variant = (written as Dictionary)[key]
-		by_name[Thing.key_of(String(key))] = clampi(int(value), 0, ORDER_MAX) if value is int or value is float else 0
-	for name: StringName in e.lineage():
-		if by_name.has(name):
-			return by_name[name]
-	return by_name.get(Channel.ANY, 0)
+	var known: Variant = e._place_of.get(self)
+	if known != null:
+		return known
+	var best: int = ORDER_MAX + 1
+	if listens_to(e):
+		best = _own_place(e)
+	if best > 0:
+		for one: Thing in _listening(e):
+			best = mini(best, one.order(e))
+			if best == 0:
+				break
+	best = best if best <= ORDER_MAX else 0
+	e._place_of[self] = best
+	return best
 
 ## Whether it listens to `e`: its `listens` names the event, a name the event
 ## inherits, or every event, `*`.
@@ -410,14 +425,33 @@ func _read_declared() -> void:
 	_declared_epoch = Species.epoch
 
 # Reads what it listens to from `listens` (D10b): a name catches its heirs,
-# `attack` hears `attack.melee`; `*` hears every event.
+# `attack` hears `attack.melee`; `*` hears every event. A map gives each name
+# its place (D27).
 func _read_ears() -> void:
-	_listens = _names(data.get("listens", []))
+	var written: Variant = data.get(LISTENS, [])
+	_listens = _names(written)
 	_heard.clear()
+	_places.clear()
 	for id: StringName in _listens:
 		_heard[id] = true
+	if written is Dictionary:
+		for key: Variant in (written as Dictionary):
+			var value: Variant = (written as Dictionary)[key]
+			var name: String = Thing.name_of(String(key))
+			if name != "" and (value is int or value is float):
+				_places[StringName(name)] = clampi(int(value), 0, ORDER_MAX)
 	_hears_all = _heard.has(Channel.ANY)
 	_ears_read = true
+
+# Its own place for `e`, from its `listens` map: the closest name of the
+# event's lineage, else `*`, else 0.
+func _own_place(e: Event) -> int:
+	if _places.is_empty():
+		return 0
+	for name: StringName in e.lineage():
+		if _places.has(name):
+			return _places[name]
+	return _places.get(Channel.ANY, 0)
 
 # What it and the Things inside it listen to, worked out from its own ears and
 # what each Thing inside it says of itself.
@@ -426,12 +460,14 @@ func _read_below() -> void:
 		_read_ears()
 	_below = _heard.duplicate()
 	_below_all = _hears_all
+	_below_placed = _places.values().any(func(place: int) -> bool: return place > 0)
 	_kids = {}
 	_kids_all = []
 	for one: Thing in inside:
 		if not one._below_ok:
 			one._read_below()
 		_below_all = _below_all or one._below_all
+		_below_placed = _below_placed or one._below_placed
 		_below.merge(one._below)
 		if one._below_all:
 			_kids_all.append(one)
@@ -506,6 +542,8 @@ func _hear(e: Event) -> void:
 # `event.attack`.
 static func _names(listed: Variant) -> Array[StringName]:
 	var out: Array[StringName] = []
+	if listed is Dictionary:
+		listed = (listed as Dictionary).keys()
 	if listed is Array:
 		for one: Variant in (listed as Array):
 			var name: String = Thing.name_of(String(one))

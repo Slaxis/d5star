@@ -29,7 +29,7 @@ func tests() -> Array:
 		"test_route_about_goes_down_inside_the_target_only",
 		"test_an_heir_replaces_the_route_it_inherits",
 		"test_a_new_start_is_a_mechanic",
-		"test_a_star_in_order_orders_every_event_no_other_key_names",
+		"test_a_star_in_listens_places_every_event_no_other_key_names",
 		"test_a_pulse_nobody_hears_is_freed_after_send",
 		"test_a_screen_hears_the_fact_on_the_universe_channel_at_the_end",
 		"test_on_and_weights_of_events_stop_the_boot",
@@ -73,18 +73,17 @@ func test_a_host_orders_its_inside_by_priority_then_order_then_declaration(h: Te
 	var court: Match = _court()
 	var far: Thing = _named("alvo", "longe")
 	far.data["priority"] = 20
-	var late: Thing = _named("alvo", "tarde")
-	late.data["order"] = { "event.ponto": 5 }
+	var late: Thing = _named("tardio", "tarde")
 	var first: Thing = _named("alvo", "primeiro")
 	var second: Thing = _named("alvo", "segundo")
 	for one: Thing in [far, late, first, second]:
 		court.put(one)
 	var point: Event = court.send("event.ponto", { "lado": "esquerda" })
 	h.assert_eq(point.data.get("ordem"), ["primeiro", "segundo", "tarde", "longe"],
-		"priority 0 before 20; within it, order 0 before 5; with the same, as they came")
+		"priority 0 before 20; within it, the place 0 before 5, which the late one's ear writes in its listens; with the same, as they came")
 	var other: Event = court.send("event.recado", {})
 	h.assert_eq(other.data.get("ordem"), ["tarde", "primeiro", "segundo", "longe"],
-		"the order is of one event: for another, the late one says 0, and hears as it came")
+		"the place is of one event: for another, the late one's ear says 0, and it hears as it came")
 	h.assert_eq([far.priority(), late.order(point), late.order(other)], [20, 5, 0], "what each says")
 	_off(h)
 
@@ -184,12 +183,12 @@ func test_a_branch_where_nothing_listens_is_skipped(h: TestHelper) -> void:
 	_off(h)
 
 # Where it starts (D27, "E que resolve pra onde ele vai"): the point of the rally writes no route, so it goes to its
-# definition and then the root; the message of the mod writes `Mechanic.route.about`.
+# definition and then the root; the message of the mod writes `Mechanic.route.other`.
 func test_an_event_starts_where_its_route_says(h: TestHelper) -> void:
 	if not _on(h):
 		return
 	h.assert_eq(God.things.resolve_type("ponto").data.get("route"), null, "the point writes no route")
-	h.assert_eq(God.things.resolve_type("golpe").data.get("route"), ["Mechanic.route.about", "Mechanic.route"] as Array,
+	h.assert_eq(God.things.resolve_type("golpe").data.get("route"), ["Mechanic.route.other", "Mechanic.route"] as Array,
 		"the blow starts at its target, then as any fact")
 	var court: Match = _court()
 	var ball: Thing = God.things.create("bola") as Thing
@@ -247,9 +246,10 @@ func test_a_new_start_is_a_mechanic(h: TestHelper) -> void:
 	h.assert_eq(warning.data.get("ordem"), ["casa", "morador"], "the warning goes down the house of who sent it, not the match")
 	_off(h)
 
-# `"*"` in `order`, as in `listens` (D25): every event that no other key names. The watcher of the mod writes
-# `{ "*": 9, "event.chegada": 2 }`.
-func test_a_star_in_order_orders_every_event_no_other_key_names(h: TestHelper) -> void:
+# The place is in `listens` (D27: "order" was a field of the games' own, as the sections of a form of the w4v3s):
+# `"*"` places every event that no other key names (D25). The ear of the watcher of the mod writes
+# `{ "*": 9, "event.chegada": 2 }`, and a Thing takes the nearest place of what listens in it.
+func test_a_star_in_listens_places_every_event_no_other_key_names(h: TestHelper) -> void:
 	if not _on(h):
 		return
 	var watcher: Thing = God.things.create("vigia") as Thing
@@ -258,7 +258,10 @@ func test_a_star_in_order_orders_every_event_no_other_key_names(h: TestHelper) -
 	h.assert_eq(watcher.order(Event.make("fato.de.fora")), 9, "and a fact that is no event of the content")
 	h.assert_eq(watcher.order(Event.make("event.chegada")), 2, "a key of the event's lineage wins over the `*`")
 	var plain: Thing = God.things.create("alvo") as Thing
-	h.assert_eq(plain.order(Event.make("event.tick")), 0, "with no `order`, 0, the next")
+	h.assert_eq(plain.order(Event.make("event.tick")), 0, "with no place, 0, the next")
+	var both: Thing = God.things.create("dupla") as Thing
+	h.assert_eq([both.order(Event.make("event.ponto")), both.order(Event.make("event.chegada")), both.order(Event.make("event.recado"))],
+		[5, 2, 0], "a Thing with two ears is at the nearest place of those that listen")
 	_off(h)
 
 func test_a_pulse_nobody_hears_is_freed_after_send(h: TestHelper) -> void:
@@ -298,19 +301,19 @@ func test_on_and_weights_of_events_stop_the_boot(h: TestHelper) -> void:
 		return
 	var broken: Array[String] = God.things.broken()
 	h.assert_true(broken.any(func(line: String) -> bool: return line.contains("'mechanic.ouvido.radio': `on` is gone")), "`on` stops the boot")
-	h.assert_true(broken.any(func(line: String) -> bool: return line.contains("'mechanic.ouvido.pesado': `weights` of events is `order` now")),
+	h.assert_true(broken.any(func(line: String) -> bool: return line.contains("'mechanic.ouvido.pesado': `weights` of events is the place in `listens` now")),
 		"and so do weights of events")
 	h.assert_true(not broken.any(func(line: String) -> bool: return line.contains("pesos")), "weights of anything else are a game's field")
 	h.assert_true(not broken.any(func(line: String) -> bool: return line.contains("camada")),
 		"and so is an `on` that is no list on a mechanic, as a layer of the w4v3s writes")
 	var warned: Array[String] = EarsValidator.new().check([
-		{ "id": "Thing.longe", "order": { "*": 300 }, "priority": -1 },
+		{ "id": "Thing.longe", "listens": { "*": 300 }, "priority": -1 },
 		{ "id": "Thing.secoes", "order": ["intro", "refrao"] },
 	] as Array[Dictionary], God.things)
 	h.assert_eq(warned, [
 		"Thing 'thing.longe': priority -1 is no number from 0 to 100",
-		"Thing 'thing.longe': the order of * is no number from 0 to 100",
-	] as Array[String], "a place out of 0 to 100 is a warning; an `order` that is no map is a game's field, as the sections of a form of the w4v3s")
+		"Thing 'thing.longe': the place of * in listens is no number from 0 to 100",
+	] as Array[String], "a place out of 0 to 100 is a warning; `order` is a game's field, as the sections of a form of the w4v3s")
 	_off(h)
 
 func test_a_mechanic_that_listens_without_the_hook_is_a_warning(h: TestHelper) -> void:
@@ -360,17 +363,20 @@ func _on(h: TestHelper, extra: Array = []) -> bool:
 		{ "id": "Mechanic.ouvido", "listens": ["event.ponto", "event.recado", "event.golpe", "event.aviso"] },
 		{ "id": "Mechanic.porteiro", "listens": ["event.ponto"] },
 		{ "id": "Mechanic.desvio", "listens": ["event.recado"] },
-		{ "id": "Mechanic.ouvido.tudo", "listens": ["*"], "order": { "*": 9, "event.chegada": 2 } },
+		{ "id": "Mechanic.ouvido.tudo", "listens": { "*": 9, "event.chegada": 2 } },
+		{ "id": "Mechanic.ouvido.atrasado", "listens": { "event.ponto": 5, "event.recado": 0, "event.golpe": 0, "event.aviso": 0 } },
 		{ "id": "Mechanic.route.lar" },
-		{ "id": "Thing.vigia", "inside": ["tudo"], "order": { "*": 9, "event.chegada": 2 } },
+		{ "id": "Thing.vigia", "inside": ["tudo"] },
+		{ "id": "Thing.tardio", "inside": ["atrasado"] },
+		{ "id": "Thing.dupla", "inside": ["tudo", "atrasado"] },
 		{ "id": "Thing.alvo", "inside": ["ouvido"] },
 		{ "id": "Thing.casa", "inside": ["ouvido", "alvo"] },
 		{ "id": "Thing.caixa", "inside": ["alvo"] },
 		{ "id": "Thing.desviador", "inside": ["desvio"] },
 		{ "id": "Thing.guardado", "inside": { "ouvido": { "priority": 10 }, "porteiro": { "priority": 0 } } },
 		{ "id": "Event.recado" },
-		{ "id": "Event.recado.direto", "route": ["Mechanic.route.about"] },
-		{ "id": "Event.golpe", "route": ["Mechanic.route.about", "Mechanic.route"] },
+		{ "id": "Event.recado.direto", "route": ["Mechanic.route.other"] },
+		{ "id": "Event.golpe", "route": ["Mechanic.route.other", "Mechanic.route"] },
 		{ "id": "Event.golpe.forte", "route": ["Mechanic.route"] },
 		{ "id": "Event.aviso", "route": ["Mechanic.route.lar"] },
 	] + extra))

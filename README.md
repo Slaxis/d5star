@@ -235,11 +235,11 @@ dentro do `send`.
   mecânicas de `Mechanic.route` que enchem a rota, em ordem, no gancho
   `_on_sent(e)`. Sem `route`, o evento vai à definição dele, onde o efeito
   pousa, e depois à raiz da árvore de quem enviou, o universo em que ela está.
-  O módulo da lib traz `Mechanic.route` (isso), `Mechanic.route.about` (o
+  O módulo da lib traz `Mechanic.route` (isso), `Mechanic.route.other` (o
   alvo e o que está dentro dele, o envio direto de antes) e
   `Mechanic.route.source` (quem enviou, um pensamento). Um herdeiro escreve o
   `route` inteiro, sem juntar com o do pai (`Species.swap`):
-  `{ "id": "Event.golpe", "route": ["Mechanic.route.about", "Mechanic.route"] }`
+  `{ "id": "Event.golpe", "route": ["Mechanic.route.other", "Mechanic.route"] }`
   chega primeiro ao alvo, que pode mudar ou segurar, e depois desce da raiz.
   Um jeito novo de começar é uma herdeira de `Mechanic.route` com o script
   dela.
@@ -247,11 +247,16 @@ dentro do `send`.
   as coisas de dentro dela onde algo escuta entram na frente da rota, na
   ordem que o host deu: a `priority` (de 0, a próxima, a 100, a mais longe;
   o host a dá onde declara a coisa, `"inside": { "Mechanic.mate":
-  { "priority": 30 } }`), depois a `order` do evento (`"order":
-  { "Event.ponto": 5, "*": 0 }`, também de 0 a 100), depois a ordem em que
-  foram declaradas. Uma coisa e o que está dentro dela ouvem antes da próxima
-  coisa do host. Um script pode reescrever `order(e)` ou `priority()` para
-  ordenar pelas marcas, nunca por sorteio.
+  { "priority": 30 } }`), depois o lugar dela para o evento, também de 0 a
+  100, depois a ordem em que foram declaradas. O lugar se escreve no
+  `listens`, um mapa no lugar da lista: `"listens": { "Event.ponto": 5,
+  "*": 50 }` (o nome mais perto da linhagem do evento, senão o `*`; a lista é
+  lugar 0). Uma coisa fica no lugar mais próximo do que escuta o evento nela,
+  ela mesma ou uma de dentro. Não há a chave `order`: ela já é campo de
+  módulos e de jogos (o `module.json`, as formas da w4v3s). Uma coisa e o que
+  está dentro dela ouvem antes da próxima coisa do host. Um script pode
+  reescrever `order(e)` ou `priority()` para ordenar pelas marcas, nunca por
+  sorteio.
 - **Quem ouve** pode mudar `e.data`, mandar adiante, `e.now(coisa)` (a
   próxima) ou `e.later(coisa)` (a última), ou parar, `e.hold()`, que esvazia
   a rota. O evento chega a cada coisa uma vez só, e não entra onde nada
@@ -405,9 +410,9 @@ campos que a de fora dá a ela, mesclados por cima dos dados dela quando entra:
 a fazenda põe `{ "work": { "dc": 12 } }`, a mina `{ "work": { "dc": "+4" } }`
 sobre o 10 do `work`, e o `Mechanic.work` fica como estava. Um campo que a de
 dentro não tem é aviso no boot (`InsideValidator`), menos `listens`,
-`order` e `priority`, que a lib lê de toda coisa. O boot para numa lista `on`
+e `priority`, que a lib lê de toda coisa. O boot para numa lista `on`
 de mecânica e no `weights` de eventos, chaves da 0.18 de antes que não dizem mais o que diziam
-(`EarsValidator`), e avisa de uma `priority` ou `order` fora de 0 a 100 e de
+(`EarsValidator`), e avisa de uma `priority` ou de um lugar no `listens` fora de 0 a 100 e de
 um `route` que não é lista de mecânicas. Também é aviso o que não faz
 sentido dentro (D17): uma herdeira de `event`, que acontece e passa, ou de
 `universe`, a `Match` também, que guarda um jogo e não fica dentro de nada;
