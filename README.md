@@ -224,7 +224,9 @@ endereçado à coisa chega ali primeiro, antes do espaço, quando pode mudar
 `e.data` ou `e.hold()`; o que acontece no espaço da coisa, ou nos canais
 públicos de `"on": ["radio.global"]`, a coisa ouve e repassa ali, uma vez. Quem
 pesa mais ouve primeiro: `weight(e)`, que toda coisa tem, lê `"weights":
-{ "Event.ponto": 5 }` (o herdeiro pesa igual, 0 quando não diz), e uma coisa
+{ "Event.ponto": 5 }` (o herdeiro pesa igual, 0 quando não diz; `"*": 9` é o
+peso de todo evento que as outras chaves não nomeiam, do conteúdo ou não, D25),
+e uma coisa
 pesa o tanto da mecânica mais pesada dela; no empate, a ordem de chegada. Um
 script pode reescrever `weight` para pesar pelas marcas, nunca por sorteio. Uma mecânica que diz `listens` escreve `_on_received`, ou o boot
 avisa (`HookValidator`); a que não ouve nada, como um efeito, não precisa,

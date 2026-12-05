@@ -131,6 +131,10 @@ Escreva `{ "id": "Tag.rapida" }` e `"inside": ["Tag.rapida"]`. Para perguntar se
     resto chega pelo espaço.
 - **`"weights": { "Event.x": 10 }`** substitui o `"priority"` da mecânica, **com o sentido invertido**.
   - Na 0.17, a `priority` menor ouvia antes. Na 0.18, o peso maior ouve antes, e quem não diz pesa 0.
+  - `"*"` é o peso de todo evento que as outras chaves não nomeiam (D25, sw1:R14): quem escuta tudo e precisa
+    ouvir primeiro escreve `"listens": ["*"], "weights": { "*": 100 }`. Uma chave da linhagem do evento ganha do
+    `*`: com `{ "*": 100, "Event.phase": 0 }`, as fases pesam 0. A chave `"Event"` pesa todo evento do conteúdo;
+    o `*` pesa também o fato que não é um Event do conteúdo.
   - Para pesar pelo evento ou pelo estado da Thing, sobrescreva `weight(e)`, nunca com sorteio.
   - O `"priority"` de um efeito continua, para a ordem dos efeitos.
 - **`"on": ["nome.do.canal"]`** escuta também num canal público com nome.
