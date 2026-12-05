@@ -7,15 +7,13 @@
 #     `"on": "every"` of a layer of the w4v3s): a Thing hears only
 #     what reaches it down its tree, and a screen hears a universe on the
 #     universe's channel;
-#   - `weights` that name events, the heaviest first: their place is `order`
-#     now, from 0, the next, to 100, the farthest.
+#   - `weights` that name events, the heaviest first: their place is in the
+#     `listens` map now, `{ "Event.x": 0 }`, from 0, the next, to 100, the
+#     farthest.
 #
-# It warns of a `priority` that is no number from 0 to 100, of an `order` map
-# whose places are not (an `order` that is no map, as the list of sections of
-# a form of the w4v3s, is the game's own field, and `order(e)` reads no place
-# in it), and
-# of a `route` that is not a list of mechanics, or that a Thing which is no
-# event writes.
+# It warns of a `priority`, or a place in a `listens` map, that is no number
+# from 0 to 100, and of a `route` that is not a list of mechanics, or that a
+# Thing which is no event writes.
 extends Validator
 class_name EarsValidator
 
@@ -34,11 +32,11 @@ func check(rows: Array[Dictionary], hub: ThingHub) -> Array[String]:
 			continue
 		if raw.has(Thing.PRIORITY) and not _in_range(raw[Thing.PRIORITY]):
 			issues.append("Thing '%s': priority %s is no number from 0 to %d" % [id, JSON.stringify(raw[Thing.PRIORITY]), Thing.ORDER_MAX])
-		var order: Variant = raw.get(Thing.ORDER)
-		if order is Dictionary:
-			for key: Variant in (order as Dictionary):
-				if not _in_range((order as Dictionary)[key]):
-					issues.append("Thing '%s': the order of %s is no number from 0 to %d" % [id, key, Thing.ORDER_MAX])
+		var heard: Variant = raw.get(Thing.LISTENS)
+		if heard is Dictionary:
+			for key: Variant in (heard as Dictionary):
+				if not _in_range((heard as Dictionary)[key]):
+					issues.append("Thing '%s': the place of %s in listens is no number from 0 to %d" % [id, key, Thing.ORDER_MAX])
 		if raw.has(Event.ROUTE):
 			issues.append_array(_route(id, raw[Event.ROUTE], hub))
 	return issues
@@ -53,7 +51,7 @@ func stops(hub: ThingHub) -> Array[String]:
 			found.append("Thing '%s': `on` is gone (D27): a Thing hears what reaches it down its tree, and a screen hears a universe on Channel.of(universe.proper_name)" % id)
 		var weights: Variant = raw.get(WEIGHTS)
 		if weights is Dictionary and _names_events(weights as Dictionary):
-			found.append("Thing '%s': `weights` of events is `order` now (D27), from 0, the next, to %d, the farthest" % [id, Thing.ORDER_MAX])
+			found.append("Thing '%s': `weights` of events is the place in `listens` now (D27), { \"Event.x\": 0 }, from 0, the next, to %d, the farthest" % [id, Thing.ORDER_MAX])
 	return found
 
 # Whether `id` is a mechanic, by its chain.

@@ -57,12 +57,12 @@ lê esta mesma tabela. Entre aspas está uma chave do JSON; sem aspas, um nome d
 | `"mechanics"`, `"parts"` | o que vai dentro de uma Thing | `"inside": [...]`, uma lista só |
 | `"kind"` | `part`, ou o tipo de uma Thing | sai: a Thing é o que a cadeia dela diz. A chave fica reservada, e um campo do jogo com esse nome muda de nome |
 | `"hears"`, `"watches"` | o que a mecânica ouvia: o pensado para ela e o que acontecia no espaço | `"listens": [...]`, uma lista só |
-| `send_to` | o envio direto, ao canal de outra Thing (até a `rc.3`) | `send(id, marcas, about)` de um evento com `"route": ["Mechanic.route.about"]` (D27) |
+| `send_to` | o envio direto, ao canal de outra Thing (até a `rc.3`) | `send(id, marcas, about)` de um evento com `"route": ["Mechanic.route.other"]` (D27) |
 | `own_channel`, `has_own_channel` | o canal com o nome da Thing (até a `rc.3`) | sai: uma Thing ouve o que desce a árvore |
 | `.space` | o canal público do grupo da Thing (até a `rc.3`) | sai: o fato desce da raiz; uma tela ouve `Channel.of(universo.proper_name)` |
 | `Channel.AIR`, `Channel.SPACE`, `relay` | o canal do mundo, o sufixo do espaço, o repasse (até a `rc.3`) | saem: o canal é de quem está fora das Things |
-| `weight(e)` | o peso de uma Thing para um evento, o maior ouvindo antes (até a `rc.3`) | `order(e)`, de 0, a próxima, a 100 (D27) |
-| `"weights"` | o peso por evento, `{ "Event.x": 10 }` (até a `rc.3`) | `"order": { "Event.x": 0 }`, ao contrário: 0 ouve antes. O boot para num `weights` que nomeia eventos ou `*` |
+| `weight(e)` | o peso de uma Thing para um evento, o maior ouvindo antes (até a `rc.3`) | `order(e)`, o lugar, de 0, a próxima, a 100 (D27) |
+| `"weights"` | o peso por evento, `{ "Event.x": 10 }` (até a `rc.3`) | o lugar no `listens`, `"listens": { "Event.x": 0 }`, ao contrário: 0 ouve antes. O boot para num `weights` que nomeia eventos ou `*` |
 | `"on"` | os canais públicos com nome que a mecânica ouvia (até a `rc.3`) | sai: o boot para numa lista `on` de mecânica. Um `on` de outra Thing é do jogo, como o `"on": "every"` das camadas da w4v3s, e o contador o conta mesmo assim |
 
 Uma chave não saiu, mas mudou de sentido: **`"species"`** agora declara a espécie dos campos da Thing (`"species":
@@ -131,7 +131,7 @@ O `InsideValidator` avisa do que não faz sentido dentro, como um `universe` ou 
 Escreva `{ "id": "Tag.rapida" }` e `"inside": ["Tag.rapida"]`. Para perguntar se uma Thing tem a tag, use
 `coisa.is_a(&"rapida")`. Um efeito mira quem tem a tag com `"reaches": ["rapida"]`.
 
-### Escutar e mandar adiante: `listens`, `priority`, `order` e `route` (D27, sw1:R9)
+### Escutar e mandar adiante: `listens`, `priority` e `route` (D27, sw1:R9)
 
 A regra: uma Thing só ouve o que um evento endereça a ela ([D] "eu deveria só ouvir meu host"), e o evento acha o
 caminho dele ([D] "E que resolve pra onde ele vai"). Não há mais canal da Thing nem espaço do grupo.
@@ -141,18 +141,22 @@ caminho dele ([D] "E que resolve pra onde ele vai"). Não há mais canal da Thin
 - **Por onde o fato passa.** Sem `route`, o evento vai à definição dele (o efeito pousa) e depois desce da raiz, o
   universo de quem enviou: de cada Thing às de dentro dela que escutam, uma Thing e o que está dentro dela antes da
   próxima. Chega a cada Thing uma vez e não entra onde nada escuta.
-- **A ordem entre irmãs** é a `priority`, depois a `order`, depois a ordem em que foram declaradas. As duas vão de
-  0 (a próxima) a 100 (a mais longe), ao contrário do peso de antes ([D] "order é bom, 0 é o proximo, 100 é la
-  longe").
+- **A ordem entre irmãs** é a `priority`, depois o lugar para o evento, depois a ordem em que foram declaradas. Os
+  dois vão de 0 (a próxima) a 100 (a mais longe), ao contrário do peso de antes ([D] "order é bom, 0 é o proximo,
+  100 é la longe").
   - **`"priority"`** é dada pelo host, onde ele declara a Thing: `"inside": { "Mechanic.fase.pre": { "priority": 0 },
     "Mechanic.fase.acao": { "priority": 10 } }`. É como o host põe as fases em sequência.
-  - **`"order": { "Event.x": 5, "*": 50 }`** é da própria Thing, por evento; a chave mais funda da linhagem do evento
-    vence, e `*` é o resto. Para ordenar pelo estado, sobrescreva `order(e)`, nunca com sorteio.
-  - Um `"weights"` de eventos da `rc.3` vira `"order"` invertido: o peso mais alto vira o número mais baixo. O boot
-    para no `weights` velho, com a Thing.
+  - **O lugar** se escreve no `listens`, um mapa no lugar da lista: `"listens": { "Event.x": 5, "*": 50 }`. Vale o
+    nome mais perto da linhagem do evento, senão o `*`; a lista continua valendo, com tudo no lugar 0. Uma Thing fica
+    no lugar mais próximo do que escuta o evento nela, ela mesma ou uma de dentro. Não há chave `order`: ela já é
+    campo do `module.json` e das formas da w4v3s, e seria de mods também ([D] 2026-12-05 "tomar o nome order pra nós é
+    fogo"). Para ordenar pelo estado, sobrescreva `order(e)`, nunca com sorteio.
+  - Um herdeiro que muda um lugar escreve o mapa: um mapa sobre a lista do pai a troca inteira.
+  - Um `"weights"` de eventos da `rc.3` vira o lugar no `listens`, invertido: o peso mais alto vira o número mais
+    baixo. O boot para no `weights` velho, com a Thing.
   - O `"priority"` de um efeito continua, para a ordem dos efeitos.
 - **`"route"`**, numa definição de evento, diz onde ele começa: uma lista de mecânicas de `Mechanic.route`. A lib traz
-  `Mechanic.route` (a definição, depois a raiz), `Mechanic.route.about` (o alvo e o que está dentro dele, o envio
+  `Mechanic.route` (a definição, depois a raiz), `Mechanic.route.other` (o alvo e o que está dentro dele, o envio
   direto de antes) e `Mechanic.route.source` (quem enviou, o pensamento). Um herdeiro troca o `route` inteiro. Um
   jeito novo de começar é uma herdeira de `Mechanic.route` que escreve `_on_sent(e)`.
 - **Quem ouve** pode mudar `e.data`, mandar adiante (`e.now(thing)`, a próxima; `e.later(thing)`, a última) ou
@@ -208,9 +212,9 @@ func _on_received(e: Event) -> void:
 - **O gancho.** Uma mecânica que escuta alguma coisa escreve `_on_received`, ou o boot avisa. Um molde (`abstract`)
   pode escrever o `listens` dos herdeiros sem escrever o gancho: o aviso fala de cada herdeiro, nunca do molde (D23).
 - **`send(id, marcas, about)`** é o envio, um só (D27). Por onde o evento vai, o `route` da definição dele diz (seção
-  2). Um comando a outra Thing é um evento com `"route": ["Mechanic.route.about"]`, mandado com ela em `about`; um
+  2). Um comando a outra Thing é um evento com `"route": ["Mechanic.route.other"]`, mandado com ela em `about`; um
   pensamento, com `"route": ["Mechanic.route.source"]`; o golpe que o alvo pode mudar antes de todos ouvirem,
-  `["Mechanic.route.about", "Mechanic.route"]`.
+  `["Mechanic.route.other", "Mechanic.route"]`.
 - A mecânica age direto só no próprio host. Para mexer em outra Thing, ela envia. Ler outra Thing é livre.
 
 ### O host
@@ -335,8 +339,9 @@ São 3761 no total.
   `universe() as Match`.
 - **A carta.** Continua nativa pelo `"natives"` do `d5star.json` (`card`), e a c4rd5 sobe para a `v0.2.0-rc.1`.
 - **A D27** (o R9) troca a coordenação dos eventos. Contado na `rc.3`, no ramo `d518`:
-  - 134 `weights` de eventos viram `order` (invertido) ou, para as fases, a `priority` que a mesa dá a cada uma;
-  - 5 `send_to` viram `send` de um evento com `route` (`Mechanic.route.about` para o comando);
+  - 134 `weights` de eventos viram o lugar no `listens` (invertido) ou, para as fases, a `priority` que a mesa dá a
+    cada uma;
+  - 5 `send_to` viram `send` de um evento com `route` (`Mechanic.route.other` para o comando);
   - 4 orelhas em `Channel.of(bus)` e os 2 `.space` (`mesa.gd:170`, `play.gd:79`) saem: a tela ouve
     `Channel.of(mesa.proper_name)`, e `views.mount(tela, bus)` perde o segundo argumento.
 - **A prova** muda: a ordem de quem ouve é outra, então as sementes do T19 não dão mais as mesmas partidas. A prova é

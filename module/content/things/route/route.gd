@@ -3,7 +3,7 @@
 # sent. This one, the way an event goes when its definition writes none: its definition, where its effect lands,
 # then the root of the sender's tree, from where it goes down to every Thing that listens.
 #
-#   { "id": "Event.attack", "route": ["Mechanic.route.about", "Mechanic.route"] }
+#   { "id": "Event.attack", "route": ["Mechanic.route.other", "Mechanic.route"] }
 #
 # A new way to start is a heir with its script, which writes `_on_sent` with `e.later(thing)` and `e.now(thing)`:
 # a heir of `route` writes its `route` whole, it does not join the one it inherits.
