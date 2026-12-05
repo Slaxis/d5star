@@ -25,6 +25,8 @@ func tests() -> Array:
 		"test_the_heaviest_thing_of_a_space_hears_first",
 		"test_a_star_in_weights_weighs_every_event_no_other_key_names",
 		"test_a_mechanic_that_hears_everything_first_is_written_in_weights",
+		"test_a_thing_weighs_as_the_heaviest_of_its_mechanics_that_listen",
+		"test_a_weight_below_zero_hears_after_the_ones_that_say_nothing",
 	]
 
 func test_a_mechanic_hears_an_event_once_where_it_passes_first(h: TestHelper) -> void:
@@ -185,6 +187,40 @@ func test_a_mechanic_that_hears_everything_first_is_written_in_weights(h: TestHe
 	h.assert_eq(arrival.data.get("ordem"), ["vigia"], "and it hears what the others do not listen to")
 	_off(h)
 
+# A Thing hears for its mechanics as heavy as the heaviest of those that listen to the event (D26): the late one of
+# the mod holds an ear that weighs the point -5, and another that listens only to the arrival, and says no weight.
+func test_a_thing_weighs_as_the_heaviest_of_its_mechanics_that_listen(h: TestHelper) -> void:
+	if not _on(h):
+		return
+	var late: Thing = God.things.create("atrasado") as Thing
+	var point: Event = Event.make("event.ponto")
+	h.assert_eq(late.weight(point), -5, "its only ear for the point weighs -5: the one that does not listen to it lifts nothing")
+	h.assert_eq(late.weight(Event.make("event.chegada")), 0, "the arrival, its other ear hears, and says no weight: 0")
+	h.assert_eq(late.weight(Event.make("event.tick")), 0, "and what nothing in it hears weighs 0")
+	var guarded: Thing = God.things.create("guardado") as Thing
+	h.assert_eq(guarded.weight(point), 1, "two ears for the point, 0 and 1: the heaviest, as before")
+	var own: Thing = God.things.create("atrasado") as Thing
+	own.data["weights"] = { "event.ponto": -9, "event.tick": 3 }
+	h.assert_eq([own.weight(point), own.weight(Event.make("event.tick"))], [-5, 3],
+		"its own weight counts where its `weights` names the event, beside its mechanics'")
+	_off(h)
+
+# What a `priority` above the others was in 0.17: an ear that hears after everyone, across the Things of a space.
+func test_a_weight_below_zero_hears_after_the_ones_that_say_nothing(h: TestHelper) -> void:
+	if not _on(h):
+		return
+	var court: Match = _court()
+	var late: Thing = God.things.create("atrasado") as Thing
+	var light: Thing = God.things.create("alvo") as Thing
+	var heavy: Thing = God.things.create("pesado") as Thing
+	court.put(late)
+	court.put(light)
+	court.put(heavy)
+	var point: Event = court.send("event.ponto", { "lado": "esquerda" })
+	h.assert_eq(point.data.get("ordem"), ["pesado", "alvo", "atrasado"],
+		"the late one came first and hears last, -5; the heavy one, 5, first; the target, which says nothing, between them")
+	_off(h)
+
 # --- The mod ---
 
 func _on(h: TestHelper) -> bool:
@@ -197,6 +233,9 @@ func _on(h: TestHelper) -> bool:
 		{ "id": "Mechanic.ouvido.forte", "weights": { "event.ponto": 5 } },
 		{ "id": "Mechanic.ouvido.tudo", "listens": ["*"], "weights": { "*": 9, "event.chegada": 2 } },
 		{ "id": "Thing.vigia", "inside": ["tudo"] },
+		{ "id": "Mechanic.ouvido.tardio", "weights": { "event.ponto": -5 } },
+		{ "id": "Mechanic.outro", "listens": ["event.chegada"] },
+		{ "id": "Thing.atrasado", "inside": ["tardio", "outro"] },
 		{ "id": "Thing.alvo", "inside": ["ouvido"] },
 		{ "id": "Thing.guardado", "inside": ["ouvido", "porteiro"] },
 		{ "id": "Thing.pesado", "inside": ["forte"] },
@@ -210,6 +249,12 @@ func _on(h: TestHelper) -> bool:
 		"\tvar order: Array = e.data.get(\"ordem\", [])",
 		"\torder.append(host.thing_id)",
 		"\te.data[\"ordem\"] = order",
+		"",
+	]))
+	_write(folder + "/content/things/outro.gd", "\n".join([
+		"extends Mechanic",
+		"func _on_received(_e: Event) -> void:",
+		"\tpass",
 		"",
 	]))
 	_write(folder + "/content/things/porteiro.gd", "\n".join([
