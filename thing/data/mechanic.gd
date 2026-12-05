@@ -11,7 +11,8 @@
 #     "id": "Mechanic.armor",
 #     "listens": ["event.attack", "event.dawn"],   what it hears (D10b)
 #     "weights": { "event.attack": 10 },   how much each weighs to it (D18):
-#                                  the heaviest hears first; 0 when unsaid
+#                                  the heaviest hears first; 0 when unsaid,
+#                                  or what `"*"` says, for every other event
 #     "on": ["radio.global"],      public channels its Thing hears them on too
 #     "armor": 2
 #   }

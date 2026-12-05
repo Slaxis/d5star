@@ -23,6 +23,8 @@ func tests() -> Array:
 		"test_send_to_reaches_only_the_things_channel",
 		"test_a_mechanic_listens_only_on_its_things_channel",
 		"test_the_heaviest_thing_of_a_space_hears_first",
+		"test_a_star_in_weights_weighs_every_event_no_other_key_names",
+		"test_a_mechanic_that_hears_everything_first_is_written_in_weights",
 	]
 
 func test_a_mechanic_hears_an_event_once_where_it_passes_first(h: TestHelper) -> void:
@@ -150,6 +152,39 @@ func test_the_heaviest_thing_of_a_space_hears_first(h: TestHelper) -> void:
 	h.assert_eq(point.data.get("ordem"), ["pesado", "alvo"], "so the heavy one hears first, though it came second")
 	_off(h)
 
+# `"*"` in `weights` (D25, sw1:R14), as in `listens`: every event, of the content or not, that no other key names.
+# The watcher of the mod writes `{ "*": 9, "event.chegada": 2 }`.
+func test_a_star_in_weights_weighs_every_event_no_other_key_names(h: TestHelper) -> void:
+	if not _on(h):
+		return
+	var watcher: Thing = God.things.create("vigia") as Thing
+	h.assert_eq(watcher.weight(Event.make("event.ponto")), 9, "an event of the content it does not name weighs the `*`")
+	h.assert_eq(watcher.weight(Event.make("event.saque.alto")), 9, "an heir of a family too")
+	h.assert_eq(watcher.weight(Event.make("fato.de.fora")), 9, "and a fact that is no event of the content")
+	h.assert_eq(watcher.weight(Event.make("event.chegada")), 2, "a key of the event's lineage wins over the `*`")
+	var plain: Thing = God.things.create("pesado") as Thing
+	h.assert_eq(plain.weight(Event.make("event.tick")), 0, "with no `*`, what it does not name weighs 0, as before")
+	_off(h)
+
+# What a log of a match needs: it listens to everything, `"listens": ["*"]`, and hears each fact before the others
+# of the space, by `"weights": { "*": n }`, with no key for each event.
+func test_a_mechanic_that_hears_everything_first_is_written_in_weights(h: TestHelper) -> void:
+	if not _on(h):
+		return
+	var court: Match = _court()
+	var light: Thing = God.things.create("alvo") as Thing
+	var heavy: Thing = God.things.create("pesado") as Thing
+	var watcher: Thing = God.things.create("vigia") as Thing
+	court.put(light)
+	court.put(heavy)
+	court.put(watcher)
+	var point: Event = court.send("event.ponto", { "lado": "esquerda" })
+	h.assert_eq(point.data.get("ordem"), ["vigia", "pesado", "alvo"],
+		"the watcher, 9 by its `*`, hears the point before the heavy one, 5, and the target, 0, though it came last")
+	var arrival: Event = court.send("event.chegada", {})
+	h.assert_eq(arrival.data.get("ordem"), ["vigia"], "and it hears what the others do not listen to")
+	_off(h)
+
 # --- The mod ---
 
 func _on(h: TestHelper) -> bool:
@@ -160,6 +195,8 @@ func _on(h: TestHelper) -> bool:
 		{ "id": "Mechanic.ouvido", "listens": ["event.ponto"], "on": ["radio.teste"] },
 		{ "id": "Mechanic.porteiro", "weights": { "event.ponto": 1 }, "listens": ["event.ponto"] },
 		{ "id": "Mechanic.ouvido.forte", "weights": { "event.ponto": 5 } },
+		{ "id": "Mechanic.ouvido.tudo", "listens": ["*"], "weights": { "*": 9, "event.chegada": 2 } },
+		{ "id": "Thing.vigia", "inside": ["tudo"] },
 		{ "id": "Thing.alvo", "inside": ["ouvido"] },
 		{ "id": "Thing.guardado", "inside": ["ouvido", "porteiro"] },
 		{ "id": "Thing.pesado", "inside": ["forte"] },

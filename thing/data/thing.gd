@@ -227,8 +227,9 @@ func _on_received(_e: Event) -> void:
 
 ## How much `e` weighs to it (D18): the heaviest hears first, the same
 ## weight in the order they came. Its own, from `"weights": { "event.x": n }`
-## as written, the closest id of the event's lineage that it names, 0 when it
-## names none; and a Thing hears for its mechanics as heavy as the heaviest of
+## as written, the closest id of the event's lineage that it names; when it
+## names none, what it writes for every event, `"*": n` (D25, sw1:R14), an
+## event of the content or not, and 0 with no `*`; and a Thing hears for its mechanics as heavy as the heaviest of
 ## them. Override it to weigh by the event's marks or the Thing's state; never
 ## by a draw, so the same seed plays the same game.
 func weight(e: Event) -> int:
@@ -380,7 +381,8 @@ func _read_declared() -> void:
 				_declared[str(field)] = Species.find(String(named))
 	_declared_epoch = Species.epoch
 
-# Its own weight for `e`, from its `weights`.
+# Its own weight for `e`, from its `weights`: the closest name of the event's
+# lineage that it names, else what it writes for every event, `"*"` (D25).
 func _own_weight(e: Event) -> int:
 	var written: Variant = data.get("weights")
 	if not written is Dictionary or (written as Dictionary).is_empty():
@@ -391,7 +393,7 @@ func _own_weight(e: Event) -> int:
 	for name: StringName in e.lineage():
 		if by_name.has(name):
 			return by_name[name]
-	return 0
+	return by_name.get(Channel.ANY, 0)
 
 # The mind (D18): it hears in its space, and on each channel of `on`, what its
 # mechanics listen to, and passes it on on its own channel, where they listen.
