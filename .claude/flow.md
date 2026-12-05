@@ -83,6 +83,9 @@ that game too, by its session or the author: its submodule at the feature branch
   game pins and what `flow.py` reads to say a delivery is in use.
 - A batch merged moves `y` and zeroes `z`; one feature alone, or one redone after its test, moves `z`.
 - There is no build: the lib is its source.
+- **The atlas** ([D] 2026-12-05 "isso é nivel lib"): at each tag, the head draws `docs/uml/` from the tag, from
+  `Gaming/`, `python -B .claude/skills/uml/scripts/libs.py d5star --ref v<version>`, and commits the pages on `dev`
+  (`T<n>: o atlas da v<version>`). The tool is the workspace's `/uml`; a game draws only its own atlas.
 
 ## Commits
 
