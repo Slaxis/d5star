@@ -14,7 +14,7 @@ escrita na 0.17 e na 0.18: o conteúdo em `modules/rally/content/things/quadra/`
 
 1. Guarde o resultado de hoje na `v0.17.1`. É o T19 da D5Star, e está no seu `handoff`.
 2. Fixe o submódulo na tag de ensaio mais nova:
-   `git -C addons/d5star fetch --tags && git -C addons/d5star checkout v0.18.0-rc.2`.
+   `git -C addons/d5star fetch --tags && git -C addons/d5star checkout v0.18.0-rc.3`.
    Se usa a c4rd5 ou a w4v3s, fixe também a `v0.2.0-rc.1` de cada uma. Elas já estão na 0.18.
 3. No `project.godot`, apague as linhas `Air` e `Radio` da seção `[autoload]`. Os arquivos delas não existem mais,
    e o plugin só registra os cinco que ficaram: `Log`, `Drive`, `God`, `The` e `I18n`.
@@ -26,7 +26,7 @@ escrita na 0.17 e na 0.18: o conteúdo em `modules/rally/content/things/quadra/`
    erros do boot até ele abrir.
 6. Depois o código: a tabela da seção 1 e as seções 2 a 4.
 7. Confira contra o T19. No sw1: as mesmas sementes dão a mesma partida. No pf: os mesmos MIDI, byte a byte.
-8. Um defeito da lib vira um pedido `R<n>` a `d5star` no seu roadmap. A cabeça conserta e solta uma `rc.2`.
+8. Um defeito da lib vira um pedido `R<n>` a `d5star` no seu roadmap. A cabeça conserta e solta a `rc` seguinte.
 
 ## 1. O que não existe mais
 
