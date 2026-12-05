@@ -10,7 +10,10 @@
 #   - `weights` that name events, the heaviest first: their place is `order`
 #     now, from 0, the next, to 100, the farthest.
 #
-# It warns of a `priority` or an `order` that is no number from 0 to 100, and
+# It warns of a `priority` that is no number from 0 to 100, of an `order` map
+# whose places are not (an `order` that is no map, as the list of sections of
+# a form of the w4v3s, is the game's own field, and `order(e)` reads no place
+# in it), and
 # of a `route` that is not a list of mechanics, or that a Thing which is no
 # event writes.
 extends Validator
@@ -20,21 +23,22 @@ const ON := "on"
 const WEIGHTS := "weights"
 
 func validate(hub: ThingHub) -> Array[String]:
+	return check(content(), hub)
+
+## What it warns of in `rows`, Things as the content writes them.
+func check(rows: Array[Dictionary], hub: ThingHub) -> Array[String]:
 	var issues: Array[String] = []
-	for raw: Dictionary in content():
+	for raw: Dictionary in rows:
 		var id: String = String(raw.get("id", "")).strip_edges().to_lower()
 		if id == "":
 			continue
 		if raw.has(Thing.PRIORITY) and not _in_range(raw[Thing.PRIORITY]):
 			issues.append("Thing '%s': priority %s is no number from 0 to %d" % [id, JSON.stringify(raw[Thing.PRIORITY]), Thing.ORDER_MAX])
 		var order: Variant = raw.get(Thing.ORDER)
-		if order != null:
-			if not order is Dictionary:
-				issues.append("Thing '%s': order is a map of events, { \"Event.x\": 10, \"*\": 0 }" % id)
-			else:
-				for key: Variant in (order as Dictionary):
-					if not _in_range((order as Dictionary)[key]):
-						issues.append("Thing '%s': the order of %s is no number from 0 to %d" % [id, key, Thing.ORDER_MAX])
+		if order is Dictionary:
+			for key: Variant in (order as Dictionary):
+				if not _in_range((order as Dictionary)[key]):
+					issues.append("Thing '%s': the order of %s is no number from 0 to %d" % [id, key, Thing.ORDER_MAX])
 		if raw.has(Event.ROUTE):
 			issues.append_array(_route(id, raw[Event.ROUTE], hub))
 	return issues

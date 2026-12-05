@@ -293,6 +293,7 @@ func test_on_and_weights_of_events_stop_the_boot(h: TestHelper) -> void:
 		{ "id": "Mechanic.ouvido.pesado", "weights": { "event.ponto": 5 } },
 		{ "id": "Thing.pesos", "weights": { "pedra": 3 } },
 		{ "id": "Thing.camada", "on": "every" },
+		{ "id": "Thing.secoes", "order": ["intro", "refrao"] },
 	]):
 		return
 	var broken: Array[String] = God.things.broken()
@@ -302,6 +303,14 @@ func test_on_and_weights_of_events_stop_the_boot(h: TestHelper) -> void:
 	h.assert_true(not broken.any(func(line: String) -> bool: return line.contains("pesos")), "weights of anything else are a game's field")
 	h.assert_true(not broken.any(func(line: String) -> bool: return line.contains("camada")),
 		"and so is an `on` that is no list on a mechanic, as a layer of the w4v3s writes")
+	var warned: Array[String] = EarsValidator.new().check([
+		{ "id": "Thing.longe", "order": { "*": 300 }, "priority": -1 },
+		{ "id": "Thing.secoes", "order": ["intro", "refrao"] },
+	] as Array[Dictionary], God.things)
+	h.assert_eq(warned, [
+		"Thing 'thing.longe': priority -1 is no number from 0 to 100",
+		"Thing 'thing.longe': the order of * is no number from 0 to 100",
+	] as Array[String], "a place out of 0 to 100 is a warning; an `order` that is no map is a game's field, as the sections of a form of the w4v3s")
 	_off(h)
 
 func test_a_mechanic_that_listens_without_the_hook_is_a_warning(h: TestHelper) -> void:
