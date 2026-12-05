@@ -1,8 +1,10 @@
 # Universe — the Thing that holds a game (D11a, "o Universe é o agregado e o
 # World é uma cena daquele Universe"): the Things of a match are inside it, at
-# any depth; its space, `<its proper name>/space`, is the public channel every
-# Thing put in it shares, closed when it dies; and it has the seeded draw of the
-# match, `rng`. A universe sits inside nothing.
+# any depth, and it is the root their facts go down from (D27); it has the
+# seeded draw of the match, `rng`. A universe sits inside nothing. A screen
+# hears what happens in it on its channel, `Channel.of(universe.proper_name)`,
+# where each fact that went down from it is told when its walk ends; the
+# channel closes when the universe dies.
 #
 #   { "id": "Universe.festa" }
 #
@@ -30,19 +32,17 @@ var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 # --- Tools ---
 
-## Opens the universe: a space of its own and the draw seeded by `match_seed`;
-## then it sends `started` about itself.
+## Opens the universe: the draw seeded by `match_seed`; then it sends `started`
+## about itself.
 func start(match_seed: int) -> void:
-	if space == Channel.AIR:
-		space = StringName(String(proper_name) + Channel.SPACE)
 	rng.seed = match_seed
 	_opened()
 	send(STARTED, {}, self)
 
-## Puts a Thing in the universe: in its space, and inside `under`, or inside
-## the universe itself, so that the effects of its hosts reach it (D9a).
+## Puts a Thing in the universe: inside `under`, or inside the universe
+## itself, so that the effects of its hosts reach it (D9a) and the facts of
+## the universe go down to it (D27).
 func put(thing: Thing, under: Thing = null) -> void:
-	thing.space = space
 	(under if under != null else self).add(thing)
 
 # --- Library ---
@@ -51,7 +51,7 @@ func put(thing: Thing, under: Thing = null) -> void:
 func _opened() -> void:
 	pass
 
-# Its space dies with it.
+# Its channel dies with it.
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and _proper_name != &"" and space == StringName(String(_proper_name) + Channel.SPACE):
-		Channel.close(space)
+	if what == NOTIFICATION_PREDELETE and _proper_name != &"":
+		Channel.close(_proper_name)

@@ -1,7 +1,7 @@
 # ViewHost — where the views of a screen stand (0.17.0). A screen is a Thing whose mechanics
-# are its views (View). The host tunes the screen to a channel of its own, so its views hear
-# the facts of the screen and never those of a match; lays the slots the screen's data names;
-# and builds each view in its slot, in the order the screen holds them.
+# are its views (View). The screen is the root of a tree of its own (D27), so its views hear
+# the facts of the screen and never those of a match; the host lays the slots the screen's data
+# names, and builds each view in its slot, in the order the screen holds them.
 #
 #   {
 #     "id": "Thing.hud",
@@ -20,7 +20,9 @@
 # screen does not lay is left out, and said.
 #
 # The host builds and lets go of Controls only: what a view shows and what it asks for are
-# the game's, through the facts of the screen's channel. A game dresses `base`, the Control of
+# the game's, through the facts of the screen: `screen.send(id, marks)` goes down to every view
+# that listens, and code that is no Thing hears them on the screen's channel,
+# `Channel.of(screen.proper_name)`. A game dresses `base`, the Control of
 # the whole screen, with its Theme.
 extends CanvasLayer
 class_name ViewHost
@@ -34,9 +36,8 @@ const FREE: String = "free"
 
 ## The Thing the screen is; null before `mount`.
 var screen: Thing = null
-## The name of the space of the screen, the public channel its Things share,
-## and nothing else.
-var space: StringName = &""
+## The name of the screen's channel, where code that is no Thing hears the facts of the screen.
+var channel_name: StringName = &""
 ## The Control the slots stand in, the whole screen.
 var base: Control = null
 
@@ -51,16 +52,13 @@ func _init() -> void:
 
 # --- Tools ---
 
-## Mounts `p_screen` in the space `p_space`, or in a space of its own when none is given,
-## `<its proper name>/space`: tunes the screen to it, lays the screen's slots and builds each of
-## its views in its slot.
-func mount(p_screen: Thing, p_space: StringName = &"") -> void:
+## Mounts `p_screen`: lays the screen's slots and builds each of its views in its slot.
+func mount(p_screen: Thing) -> void:
 	unmount()
 	if p_screen == null:
 		return
 	screen = p_screen
-	space = p_space if p_space != &"" else StringName(String(screen.proper_name) + Channel.SPACE)
-	screen.space = space
+	channel_name = screen.proper_name
 	var slots: Variant = screen.data.get("slots", {})
 	if slots is Dictionary:
 		for slot_name: Variant in slots:
@@ -111,7 +109,7 @@ func toggle(id: String) -> bool:
 	one.root.visible = not one.root.visible
 	return one.root.visible
 
-## Takes the views down: their Controls go, and the screen keeps its space and its views.
+## Takes the views down: their Controls go, and the screen keeps its views.
 func unmount() -> void:
 	for one: View in views():
 		one.root = null

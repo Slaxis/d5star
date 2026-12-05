@@ -1,11 +1,13 @@
-# Tests for what a mechanic hears (D10b, D18, sw1:R5): one list, `listens`, on its Thing's own channel only, the
-# mind: what is addressed to its Thing comes there first, before the space, when it may hold it; what happens in the
-# space, or on a public channel of `on`, its Thing hears and passes on, once. The heaviest hears first, among the
-# mechanics of a Thing and among the Things of a space. A mechanic that listens writes `_on_received`, or the boot
-# warns.
+# Tests for what a Thing hears and where an event goes (D10b, D27, sw1:R9). A Thing hears only what an event
+# addresses to it: a fact goes down from the root of the sender's tree, from each Thing to the Things inside it that
+# listen, by `priority`, then `order`, then as declared, a Thing and what is inside it before the next of its host.
+# The event carries its route and walks it at once: who hears it may send it on, `now` or `later`, or stop it,
+# `hold`; it reaches each Thing once, and goes nowhere nothing listens. Where it starts is its definition's `route`,
+# mechanics of `route`, which a heir writes whole. A mechanic that listens writes `_on_received`, or the boot warns.
 #
-# They run on a mod of the user's that the test writes, on top of the rally: an ear that writes down, on its
-# Thing, each event it hears and the channel it came by, and a doorman that holds what it hears.
+# They run on a mod of the user's that the test writes, on top of the rally: an ear that writes down, on its Thing,
+# each event it hears, and on the event the name of each Thing that heard it; a doorman that holds what it hears; a
+# mechanic that sends an event on; and the events and the way to start of the mod.
 extends RefCounted
 
 const TestHelper := preload("res://addons/d5star/tests/helper.gd")
@@ -14,56 +16,289 @@ const MOD: String = "rally_ouvido"
 
 func tests() -> Array:
 	return [
-		"test_a_mechanic_hears_an_event_once_where_it_passes_first",
-		"test_what_is_held_on_the_things_channel_reaches_no_space",
-		"test_a_mechanic_listens_on_a_public_channel_it_names",
+		"test_a_thing_hears_only_what_the_event_addresses_to_it",
+		"test_a_fact_goes_down_from_the_root_host_by_host",
+		"test_a_host_orders_its_inside_by_priority_then_order_then_declaration",
+		"test_a_host_gives_a_priority_where_it_declares_a_thing",
+		"test_a_thing_and_what_is_inside_it_hear_before_its_next_sibling",
+		"test_now_goes_in_front_and_later_goes_last",
+		"test_hold_empties_the_route",
+		"test_an_event_reaches_each_thing_once",
+		"test_a_branch_where_nothing_listens_is_skipped",
+		"test_an_event_starts_where_its_route_says",
+		"test_route_about_goes_down_inside_the_target_only",
+		"test_an_heir_replaces_the_route_it_inherits",
+		"test_a_new_start_is_a_mechanic",
+		"test_a_star_in_order_orders_every_event_no_other_key_names",
+		"test_a_pulse_nobody_hears_is_freed_after_send",
+		"test_a_screen_hears_the_fact_on_the_universe_channel_at_the_end",
+		"test_on_and_weights_of_events_stop_the_boot",
 		"test_a_mechanic_that_listens_without_the_hook_is_a_warning",
 		"test_a_template_that_listens_without_the_hook_is_no_warning",
 		"test_an_heir_of_a_template_without_the_hook_is_still_a_warning",
-		"test_send_to_reaches_only_the_things_channel",
-		"test_a_mechanic_listens_only_on_its_things_channel",
-		"test_the_heaviest_thing_of_a_space_hears_first",
-		"test_a_star_in_weights_weighs_every_event_no_other_key_names",
-		"test_a_mechanic_that_hears_everything_first_is_written_in_weights",
-		"test_a_thing_weighs_as_the_heaviest_of_its_mechanics_that_listen",
-		"test_a_weight_below_zero_hears_after_the_ones_that_say_nothing",
 	]
 
-func test_a_mechanic_hears_an_event_once_where_it_passes_first(h: TestHelper) -> void:
+func test_a_thing_hears_only_what_the_event_addresses_to_it(h: TestHelper) -> void:
 	if not _on(h):
 		return
 	var court: Match = _court()
-	var target: Thing = God.things.create("alvo") as Thing
-	court.put(target)
-	court.send("event.ponto", { "lado": "esquerda" }, target)
-	h.assert_eq(_heard(target), ["ponto@" + String(target.proper_name)],
-		"a fact about its Thing comes on the Thing's channel, and not again on the space")
-	court.send("event.ponto", { "lado": "esquerda" })
+	var inside: Thing = _named("alvo", "dentro")
+	var outside: Thing = _named("alvo", "fora")
+	court.put(inside)
+	var point: Event = court.send("event.ponto", { "lado": "esquerda" })
+	h.assert_eq(point.data.get("ordem"), ["dentro"], "the Thing in the match hears its fact; one out of it does not")
+	outside.send("event.ponto", { "lado": "esquerda" })
+	h.assert_eq([_heard(inside), _heard(outside)], [["ponto"], ["ponto"]],
+		"and a Thing in no tree is the root of its own: it hears what it sends, and the match does not")
 	court.send("event.chegada", {})
-	h.assert_eq(_heard(target).slice(1), ["ponto@" + String(court.space)],
-		"a fact about nobody comes on the space; one it does not listen to, nowhere")
+	h.assert_eq(_heard(inside), ["ponto"], "what nothing of it listens to never reaches it")
 	_off(h)
 
-func test_what_is_held_on_the_things_channel_reaches_no_space(h: TestHelper) -> void:
+func test_a_fact_goes_down_from_the_root_host_by_host(h: TestHelper) -> void:
 	if not _on(h):
 		return
 	var court: Match = _court()
-	var guarded: Thing = God.things.create("guardado") as Thing
-	var other: Thing = God.things.create("alvo") as Thing
-	court.put(guarded)
-	court.put(other)
-	court.send("event.ponto", { "lado": "esquerda" }, guarded)
-	h.assert_eq([_heard(guarded), _heard(other)], [[], []],
-		"the doorman, sooner by its priority, holds it: the ear after it and the space hear nothing")
+	var house: Thing = _named("casa", "casa")
+	court.put(house)
+	var deep: Thing = house.inside[house.inside.size() - 1]
+	deep.data["nome"] = "funda"
+	var point: Event = deep.send("event.ponto", { "lado": "esquerda" })
+	h.assert_true(point.root() == court, "a Thing deep in the match sends: the root of its tree is the match")
+	h.assert_eq(point.data.get("ordem"), ["casa", "funda"], "and the fact goes down from it, the house, then the Thing in it")
 	_off(h)
 
-func test_a_mechanic_listens_on_a_public_channel_it_names(h: TestHelper) -> void:
+func test_a_host_orders_its_inside_by_priority_then_order_then_declaration(h: TestHelper) -> void:
 	if not _on(h):
 		return
-	var target: Thing = God.things.create("alvo") as Thing
-	Channel.send(&"radio.teste", Event.make("event.ponto"))
-	Channel.send(&"radio.outro", Event.make("event.ponto"))
-	h.assert_eq(_heard(target), ["ponto@radio.teste"], "it hears on the channel its `on` names, and on no other")
+	var court: Match = _court()
+	var far: Thing = _named("alvo", "longe")
+	far.data["priority"] = 20
+	var late: Thing = _named("alvo", "tarde")
+	late.data["order"] = { "event.ponto": 5 }
+	var first: Thing = _named("alvo", "primeiro")
+	var second: Thing = _named("alvo", "segundo")
+	for one: Thing in [far, late, first, second]:
+		court.put(one)
+	var point: Event = court.send("event.ponto", { "lado": "esquerda" })
+	h.assert_eq(point.data.get("ordem"), ["primeiro", "segundo", "tarde", "longe"],
+		"priority 0 before 20; within it, order 0 before 5; with the same, as they came")
+	var other: Event = court.send("event.recado", {})
+	h.assert_eq(other.data.get("ordem"), ["tarde", "primeiro", "segundo", "longe"],
+		"the order is of one event: for another, the late one says 0, and hears as it came")
+	h.assert_eq([far.priority(), late.order(point), late.order(other)], [20, 5, 0], "what each says")
+	_off(h)
+
+# The host gives the place (D27, "um host quando declarar as suas things define uma prioridade pra elas"): the
+# guarded Thing of the mod writes its doorman second, with priority 0, and its ear first, with 10.
+func test_a_host_gives_a_priority_where_it_declares_a_thing(h: TestHelper) -> void:
+	if not _on(h):
+		return
+	var guarded: Thing = God.things.create("guardado") as Thing
+	var names: Array[String] = []
+	for one: Thing in guarded.inside:
+		names.append("%s %d" % [one.thing_id, one.priority()])
+	h.assert_eq(names, ["ouvido 10", "porteiro 0"] as Array[String], "each Thing inside it takes the priority its host wrote")
+	_off(h)
+
+func test_a_thing_and_what_is_inside_it_hear_before_its_next_sibling(h: TestHelper) -> void:
+	if not _on(h):
+		return
+	var court: Match = _court()
+	var house: Thing = _named("casa", "casa")
+	var next: Thing = _named("alvo", "vizinho")
+	court.put(house)
+	court.put(next)
+	(house.inside[house.inside.size() - 1] as Thing).data["nome"] = "morador"
+	var point: Event = court.send("event.ponto", { "lado": "esquerda" })
+	h.assert_eq(point.data.get("ordem"), ["casa", "morador", "vizinho"], "the house, the one who lives in it, then the neighbour")
+	_off(h)
+
+# Who hears it sends it on (D27, "adicionar endereços na frente (vai agora) ou no fundo (vai qnd der)"): the
+# detour of the mod puts the Thing its marks name in the route.
+func test_now_goes_in_front_and_later_goes_last(h: TestHelper) -> void:
+	if not _on(h):
+		return
+	var court: Match = _court()
+	var detour: Thing = _named("desviador", "desvio")
+	var one: Thing = _named("alvo", "um")
+	var two: Thing = _named("alvo", "dois")
+	var away: Thing = _named("alvo", "longe")
+	for at: Thing in [detour, one, two]:
+		court.put(at)
+	var now: Event = court.send("event.recado", { "agora": away })
+	h.assert_eq(now.data.get("ordem"), ["desvio", "longe", "um", "dois"], "now: the Thing it names hears next")
+	var later: Event = court.send("event.recado", { "depois": away })
+	h.assert_eq(later.data.get("ordem"), ["desvio", "um", "dois", "longe"], "later: after every Thing still ahead")
+	var deaf: Thing = God.things.create("caixa") as Thing
+	(deaf.inside[0] as Thing).data["nome"] = "dentro"
+	deaf.remove(deaf.inside[0])
+	var skipped: Event = court.send("event.recado", { "agora": deaf })
+	h.assert_eq(skipped.data.get("ordem"), ["desvio", "um", "dois"], "a Thing where nothing listens is no address")
+	_off(h)
+
+func test_hold_empties_the_route(h: TestHelper) -> void:
+	if not _on(h):
+		return
+	var court: Match = _court()
+	var guarded: Thing = _named("guardado", "guardado")
+	var after: Thing = _named("alvo", "depois")
+	court.put(guarded)
+	court.put(after)
+	var told: Array[String] = []
+	Channel.of(court.proper_name).subscribe(Channel.ANY, func(e: Event) -> void: told.append(e.thing_id))
+	var point: Event = court.send("event.ponto", { "lado": "esquerda" })
+	h.assert_true(point.held, "the doorman, priority 0, holds it")
+	h.assert_eq(told, [] as Array[String], "a screen on the match does not hear what was held")
+	h.assert_eq([_heard(guarded), _heard(after)], [[], []], "the ear after it in the house hears nothing, nor the next Thing")
+	h.assert_eq(point.route(), [] as Array[Thing], "and its route is empty")
+	_off(h)
+
+func test_an_event_reaches_each_thing_once(h: TestHelper) -> void:
+	if not _on(h):
+		return
+	var court: Match = _court()
+	var one: Thing = _named("alvo", "um")
+	var target: Thing = _named("alvo", "alvo")
+	court.put(one)
+	court.put(target)
+	var blow: Event = court.send("event.golpe", {}, target)
+	h.assert_eq(blow.data.get("ordem"), ["alvo", "um"], "its target first, by its route, and not again on the way down")
+	court.put(_named("desviador", "desvio"))
+	var again: Event = court.send("event.recado", { "agora": one })
+	h.assert_eq(again.data.get("ordem"), ["um", "alvo", "desvio"], "a Thing it reached is no address any more")
+	_off(h)
+
+func test_a_branch_where_nothing_listens_is_skipped(h: TestHelper) -> void:
+	if not _on(h):
+		return
+	var box: Thing = God.things.create("caixa") as Thing
+	var point: Event = Event.make("event.ponto")
+	h.assert_true(box.hears_below(point) and not box.listens_to(point), "the box listens to nothing, the ear inside it does")
+	var ear: Thing = box.inside[0]
+	box.remove(ear)
+	h.assert_true(not box.hears_below(point), "with the ear out, nothing in it listens: an event skips it")
+	box.add(ear)
+	h.assert_true(box.hears_below(point), "and back in, it goes in again")
+	var watcher: Thing = God.things.create("vigia") as Thing
+	h.assert_true(watcher.hears_below(Event.make("fato.de.fora")), "an ear of every event, `*`, hears what no content names")
+	_off(h)
+
+# Where it starts (D27, "E que resolve pra onde ele vai"): the point of the rally writes no route, so it goes to its
+# definition and then the root; the message of the mod writes `Mechanic.route.about`.
+func test_an_event_starts_where_its_route_says(h: TestHelper) -> void:
+	if not _on(h):
+		return
+	h.assert_eq(God.things.resolve_type("ponto").data.get("route"), null, "the point writes no route")
+	h.assert_eq(God.things.resolve_type("golpe").data.get("route"), ["Mechanic.route.about", "Mechanic.route"] as Array,
+		"the blow starts at its target, then as any fact")
+	var court: Match = _court()
+	var ball: Thing = God.things.create("bola") as Thing
+	court.put(ball)
+	court.send("event.ponto", { "lado": "esquerda" }, ball)
+	h.assert_eq(ball.mechanics.filter(func(m: Mechanic) -> bool: return m is Effect).size(), 1,
+		"with no route, its definition is reached: its rush lands on the ball")
+	_off(h)
+
+func test_route_about_goes_down_inside_the_target_only(h: TestHelper) -> void:
+	if not _on(h):
+		return
+	var court: Match = _court()
+	var house: Thing = _named("casa", "casa")
+	var next: Thing = _named("alvo", "vizinho")
+	court.put(house)
+	court.put(next)
+	(house.inside[house.inside.size() - 1] as Thing).data["nome"] = "morador"
+	var seen: Array[StringName] = []
+	var tap: Callable = func(_e: Event, channel: StringName) -> void: seen.append(channel)
+	Channel.tap(tap)
+	var sent: Event = court.send("event.recado.direto", {}, house)
+	Channel.untap(tap)
+	h.assert_eq(sent.data.get("ordem"), ["casa", "morador"], "the house and what is inside it; not the neighbour")
+	h.assert_eq(seen, [house.proper_name] as Array[StringName], "and it is told on its target, not on the match")
+	_off(h)
+
+func test_an_heir_replaces_the_route_it_inherits(h: TestHelper) -> void:
+	if not _on(h):
+		return
+	h.assert_eq(God.things.resolve_type("forte").data.get("route"), ["Mechanic.route"] as Array,
+		"the strong blow writes its route whole, and does not join the blow's")
+	var court: Match = _court()
+	var one: Thing = _named("alvo", "um")
+	var target: Thing = _named("alvo", "alvo")
+	court.put(one)
+	court.put(target)
+	var blow: Event = court.send("event.golpe.forte", {}, target)
+	h.assert_eq(blow.data.get("ordem"), ["um", "alvo"], "so its target hears in its turn")
+	_off(h)
+
+# A way to start is a mechanic (D27, "start é uma mecanica com substarts"): the mod's `Mechanic.route.lar` starts at
+# the host of the Thing that sent it.
+func test_a_new_start_is_a_mechanic(h: TestHelper) -> void:
+	if not _on(h):
+		return
+	var court: Match = _court()
+	var house: Thing = _named("casa", "casa")
+	var next: Thing = _named("alvo", "vizinho")
+	court.put(house)
+	court.put(next)
+	var dweller: Thing = house.inside[house.inside.size() - 1]
+	dweller.data["nome"] = "morador"
+	var warning: Event = dweller.send("event.aviso", {})
+	h.assert_eq(warning.data.get("ordem"), ["casa", "morador"], "the warning goes down the house of who sent it, not the match")
+	_off(h)
+
+# `"*"` in `order`, as in `listens` (D25): every event that no other key names. The watcher of the mod writes
+# `{ "*": 9, "event.chegada": 2 }`.
+func test_a_star_in_order_orders_every_event_no_other_key_names(h: TestHelper) -> void:
+	if not _on(h):
+		return
+	var watcher: Thing = God.things.create("vigia") as Thing
+	h.assert_eq(watcher.order(Event.make("event.ponto")), 9, "an event of the content it does not name takes the `*`")
+	h.assert_eq(watcher.order(Event.make("event.saque.alto")), 9, "an heir of a family too")
+	h.assert_eq(watcher.order(Event.make("fato.de.fora")), 9, "and a fact that is no event of the content")
+	h.assert_eq(watcher.order(Event.make("event.chegada")), 2, "a key of the event's lineage wins over the `*`")
+	var plain: Thing = God.things.create("alvo") as Thing
+	h.assert_eq(plain.order(Event.make("event.tick")), 0, "with no `order`, 0, the next")
+	_off(h)
+
+func test_a_pulse_nobody_hears_is_freed_after_send(h: TestHelper) -> void:
+	if not _on(h):
+		return
+	var court: Match = _court()
+	var target: Thing = _named("alvo", "alvo")
+	court.put(target)
+	var nobody: WeakRef = weakref(court.send("event.chegada", {}))
+	h.assert_true(nobody.get_ref() == null, "a fact nobody hears is gone once sent")
+	var heard: WeakRef = weakref(court.send("event.ponto", { "lado": "esquerda" }))
+	h.assert_true(heard.get_ref() == null, "and one that was heard too: nothing keeps it")
+	var kept: Event = court.send("event.ponto", { "lado": "esquerda" })
+	h.assert_eq(kept.route(), [] as Array[Thing], "one that is kept holds no Thing of its way")
+	_off(h)
+
+func test_a_screen_hears_the_fact_on_the_universe_channel_at_the_end(h: TestHelper) -> void:
+	if not _on(h):
+		return
+	var court: Match = _court()
+	court.put(_named("alvo", "um"))
+	court.put(_named("alvo", "dois"))
+	var told: Array = []
+	Channel.of(court.proper_name).subscribe(&"event.ponto", func(e: Event) -> void: told.append((e.data.get("ordem", []) as Array).duplicate()))
+	court.send("event.ponto", { "lado": "esquerda" })
+	h.assert_eq(told, [["um", "dois"]], "the screen hears it once, after every Thing did, with its marks as they were left")
+	_off(h)
+
+func test_on_and_weights_of_events_stop_the_boot(h: TestHelper) -> void:
+	if not _on(h, [
+		{ "id": "Mechanic.ouvido.radio", "on": ["radio.teste"] },
+		{ "id": "Mechanic.ouvido.pesado", "weights": { "event.ponto": 5 } },
+		{ "id": "Thing.pesos", "weights": { "pedra": 3 } },
+	]):
+		return
+	var broken: Array[String] = God.things.broken()
+	h.assert_true(broken.any(func(line: String) -> bool: return line.contains("'mechanic.ouvido.radio': `on` is gone")), "`on` stops the boot")
+	h.assert_true(broken.any(func(line: String) -> bool: return line.contains("'mechanic.ouvido.pesado': `weights` of events is `order` now")),
+		"and so do weights of events")
+	h.assert_true(not broken.any(func(line: String) -> bool: return line.contains("pesos")), "weights of anything else are a game's field")
 	_off(h)
 
 func test_a_mechanic_that_listens_without_the_hook_is_a_warning(h: TestHelper) -> void:
@@ -103,164 +338,67 @@ func test_an_heir_of_a_template_without_the_hook_is_still_a_warning(h: TestHelpe
 		"Thing 'Mechanic.jogador.surdo': listens to Event.tick, Event.posicao, Event.chegada, Event.ponto and writes no _on_received, so nobody hears them",
 		"an heir born of the plain mechanic, with the same inherited `listens`, is said by its own name")
 
-# The directed send (D10c): on the channel of the Thing it goes to, and nowhere else; nothing lands.
-func test_send_to_reaches_only_the_things_channel(h: TestHelper) -> void:
-	if not _on(h):
-		return
-	var court: Match = _court()
-	var target: Thing = God.things.create("alvo") as Thing
-	var other: Thing = God.things.create("alvo") as Thing
-	court.put(target)
-	court.put(other)
-	var seen: Array[StringName] = []
-	var tap: Callable = func(_e: Event, channel: StringName) -> void: seen.append(channel)
-	Channel.tap(tap)
-	var sent: Event = court.send_to(target, "event.ponto", { "lado": "esquerda" })
-	Channel.untap(tap)
-	h.assert_eq([_heard(target), _heard(other)], [["ponto@" + String(target.proper_name)], []],
-		"the Thing it goes to hears it, on its own channel; the other on the match does not")
-	h.assert_eq(seen, [target.proper_name] as Array[StringName], "it never reaches the space")
-	h.assert_true(sent.source == court and sent.target == target, "from the court, to the target")
-	h.assert_true(target.mechanics.size() == 1, "and nothing lands: the point's rush stays out")
-	_off(h)
-
-# The mind (D18): in a space only Things listen, and each passes on to its mechanics on its own channel.
-func test_a_mechanic_listens_only_on_its_things_channel(h: TestHelper) -> void:
-	if not _on(h):
-		return
-	var court: Match = _court()
-	var target: Thing = God.things.create("alvo") as Thing
-	court.put(target)
-	var in_space: Array = []
-	for ears: Variant in Channel.find(court.space)._ears.values():
-		for ear: Channel.Ear in ears:
-			in_space.append(ear.callback.get_object() is Mechanic)
-	h.assert_true(not in_space.is_empty() and not in_space.has(true), "no mechanic listens on the space itself")
-	court.send("event.ponto", { "lado": "esquerda" })
-	h.assert_eq(_heard(target), ["ponto@" + String(court.space)], "yet the ear hears the space, by its Thing, once")
-	_off(h)
-
-# The weight decides who hears first (D18): a Thing weighs as its heaviest mechanic, whatever order they came in.
-func test_the_heaviest_thing_of_a_space_hears_first(h: TestHelper) -> void:
-	if not _on(h):
-		return
-	var court: Match = _court()
-	var light: Thing = God.things.create("alvo") as Thing
-	var heavy: Thing = God.things.create("pesado") as Thing
-	court.put(light)
-	court.put(heavy)
-	var point: Event = court.send("event.ponto", { "lado": "esquerda" })
-	h.assert_eq([light.weight(point), heavy.weight(point)], [0, 5], "the target weighs 0, the heavy one 5, as its mechanic")
-	h.assert_eq(point.data.get("ordem"), ["pesado", "alvo"], "so the heavy one hears first, though it came second")
-	_off(h)
-
-# `"*"` in `weights` (D25, sw1:R14), as in `listens`: every event, of the content or not, that no other key names.
-# The watcher of the mod writes `{ "*": 9, "event.chegada": 2 }`.
-func test_a_star_in_weights_weighs_every_event_no_other_key_names(h: TestHelper) -> void:
-	if not _on(h):
-		return
-	var watcher: Thing = God.things.create("vigia") as Thing
-	h.assert_eq(watcher.weight(Event.make("event.ponto")), 9, "an event of the content it does not name weighs the `*`")
-	h.assert_eq(watcher.weight(Event.make("event.saque.alto")), 9, "an heir of a family too")
-	h.assert_eq(watcher.weight(Event.make("fato.de.fora")), 9, "and a fact that is no event of the content")
-	h.assert_eq(watcher.weight(Event.make("event.chegada")), 2, "a key of the event's lineage wins over the `*`")
-	var plain: Thing = God.things.create("pesado") as Thing
-	h.assert_eq(plain.weight(Event.make("event.tick")), 0, "with no `*`, what it does not name weighs 0, as before")
-	_off(h)
-
-# What a log of a match needs: it listens to everything, `"listens": ["*"]`, and hears each fact before the others
-# of the space, by `"weights": { "*": n }`, with no key for each event.
-func test_a_mechanic_that_hears_everything_first_is_written_in_weights(h: TestHelper) -> void:
-	if not _on(h):
-		return
-	var court: Match = _court()
-	var light: Thing = God.things.create("alvo") as Thing
-	var heavy: Thing = God.things.create("pesado") as Thing
-	var watcher: Thing = God.things.create("vigia") as Thing
-	court.put(light)
-	court.put(heavy)
-	court.put(watcher)
-	var point: Event = court.send("event.ponto", { "lado": "esquerda" })
-	h.assert_eq(point.data.get("ordem"), ["vigia", "pesado", "alvo"],
-		"the watcher, 9 by its `*`, hears the point before the heavy one, 5, and the target, 0, though it came last")
-	var arrival: Event = court.send("event.chegada", {})
-	h.assert_eq(arrival.data.get("ordem"), ["vigia"], "and it hears what the others do not listen to")
-	_off(h)
-
-# A Thing hears for its mechanics as heavy as the heaviest of those that listen to the event (D26): the late one of
-# the mod holds an ear that weighs the point -5, and another that listens only to the arrival, and says no weight.
-func test_a_thing_weighs_as_the_heaviest_of_its_mechanics_that_listen(h: TestHelper) -> void:
-	if not _on(h):
-		return
-	var late: Thing = God.things.create("atrasado") as Thing
-	var point: Event = Event.make("event.ponto")
-	h.assert_eq(late.weight(point), -5, "its only ear for the point weighs -5: the one that does not listen to it lifts nothing")
-	h.assert_eq(late.weight(Event.make("event.chegada")), 0, "the arrival, its other ear hears, and says no weight: 0")
-	h.assert_eq(late.weight(Event.make("event.tick")), 0, "and what nothing in it hears weighs 0")
-	var guarded: Thing = God.things.create("guardado") as Thing
-	h.assert_eq(guarded.weight(point), 1, "two ears for the point, 0 and 1: the heaviest, as before")
-	var own: Thing = God.things.create("atrasado") as Thing
-	own.data["weights"] = { "event.ponto": -9, "event.tick": 3 }
-	h.assert_eq([own.weight(point), own.weight(Event.make("event.tick"))], [-5, 3],
-		"its own weight counts where its `weights` names the event, beside its mechanics'")
-	_off(h)
-
-# What a `priority` above the others was in 0.17: an ear that hears after everyone, across the Things of a space.
-func test_a_weight_below_zero_hears_after_the_ones_that_say_nothing(h: TestHelper) -> void:
-	if not _on(h):
-		return
-	var court: Match = _court()
-	var late: Thing = God.things.create("atrasado") as Thing
-	var light: Thing = God.things.create("alvo") as Thing
-	var heavy: Thing = God.things.create("pesado") as Thing
-	court.put(late)
-	court.put(light)
-	court.put(heavy)
-	var point: Event = court.send("event.ponto", { "lado": "esquerda" })
-	h.assert_eq(point.data.get("ordem"), ["pesado", "alvo", "atrasado"],
-		"the late one came first and hears last, -5; the heavy one, 5, first; the target, which says nothing, between them")
-	_off(h)
-
 # --- The mod ---
 
-func _on(h: TestHelper) -> bool:
+func _on(h: TestHelper, extra: Array = []) -> bool:
 	_wipe(ROOT)
 	var folder: String = ROOT + "/user/" + MOD
 	_write(folder + "/module.json", JSON.stringify({ "id": MOD, "requires": ["rally"] }))
 	_write(folder + "/content/things/ouvido.json", JSON.stringify([
-		{ "id": "Mechanic.ouvido", "listens": ["event.ponto"], "on": ["radio.teste"] },
-		{ "id": "Mechanic.porteiro", "weights": { "event.ponto": 1 }, "listens": ["event.ponto"] },
-		{ "id": "Mechanic.ouvido.forte", "weights": { "event.ponto": 5 } },
-		{ "id": "Mechanic.ouvido.tudo", "listens": ["*"], "weights": { "*": 9, "event.chegada": 2 } },
-		{ "id": "Thing.vigia", "inside": ["tudo"] },
-		{ "id": "Mechanic.ouvido.tardio", "weights": { "event.ponto": -5 } },
-		{ "id": "Mechanic.outro", "listens": ["event.chegada"] },
-		{ "id": "Thing.atrasado", "inside": ["tardio", "outro"] },
+		{ "id": "Mechanic.ouvido", "listens": ["event.ponto", "event.recado", "event.golpe", "event.aviso"] },
+		{ "id": "Mechanic.porteiro", "listens": ["event.ponto"] },
+		{ "id": "Mechanic.desvio", "listens": ["event.recado"] },
+		{ "id": "Mechanic.ouvido.tudo", "listens": ["*"], "order": { "*": 9, "event.chegada": 2 } },
+		{ "id": "Mechanic.route.lar" },
+		{ "id": "Thing.vigia", "inside": ["tudo"], "order": { "*": 9, "event.chegada": 2 } },
 		{ "id": "Thing.alvo", "inside": ["ouvido"] },
-		{ "id": "Thing.guardado", "inside": ["ouvido", "porteiro"] },
-		{ "id": "Thing.pesado", "inside": ["forte"] },
-	]))
-	_write(folder + "/content/things/ouvido.gd", "\n".join([
+		{ "id": "Thing.casa", "inside": ["ouvido", "alvo"] },
+		{ "id": "Thing.caixa", "inside": ["alvo"] },
+		{ "id": "Thing.desviador", "inside": ["desvio"] },
+		{ "id": "Thing.guardado", "inside": { "ouvido": { "priority": 10 }, "porteiro": { "priority": 0 } } },
+		{ "id": "Event.recado" },
+		{ "id": "Event.recado.direto", "route": ["Mechanic.route.about"] },
+		{ "id": "Event.golpe", "route": ["Mechanic.route.about", "Mechanic.route"] },
+		{ "id": "Event.golpe.forte", "route": ["Mechanic.route"] },
+		{ "id": "Event.aviso", "route": ["Mechanic.route.lar"] },
+	] + extra))
+	_write(folder + "/content/things/ouvido.gd", "
+".join([
 		"extends Mechanic",
 		"func _on_received(e: Event) -> void:",
-		"\tvar heard: Array = host.data.get(\"ouvidos\", [])",
-		"\theard.append(\"%s@%s\" % [e.thing_id, e.channel])",
-		"\thost.data[\"ouvidos\"] = heard",
-		"\tvar order: Array = e.data.get(\"ordem\", [])",
-		"\torder.append(host.thing_id)",
-		"\te.data[\"ordem\"] = order",
+		"	var heard: Array = host.data.get(\"ouvidos\", [])",
+		"	heard.append(e.thing_id)",
+		"	host.data[\"ouvidos\"] = heard",
+		"	var order: Array = e.data.get(\"ordem\", [])",
+		"	order.append(host.data.get(\"nome\", host.thing_id))",
+		"	e.data[\"ordem\"] = order",
 		"",
 	]))
-	_write(folder + "/content/things/outro.gd", "\n".join([
-		"extends Mechanic",
-		"func _on_received(_e: Event) -> void:",
-		"\tpass",
-		"",
-	]))
-	_write(folder + "/content/things/porteiro.gd", "\n".join([
+	_write(folder + "/content/things/desvio.gd", "
+".join([
 		"extends Mechanic",
 		"func _on_received(e: Event) -> void:",
-		"\te.hold()",
+		"	var order: Array = e.data.get(\"ordem\", [])",
+		"	order.append(host.data.get(\"nome\", host.thing_id))",
+		"	e.data[\"ordem\"] = order",
+		"	if e.data.get(\"agora\") is Thing:",
+		"		e.now(e.data[\"agora\"])",
+		"	if e.data.get(\"depois\") is Thing:",
+		"		e.later(e.data[\"depois\"])",
+		"",
+	]))
+	_write(folder + "/content/things/porteiro.gd", "
+".join([
+		"extends Mechanic",
+		"func _on_received(e: Event) -> void:",
+		"	e.hold()",
+		"",
+	]))
+	_write(folder + "/content/things/lar.gd", "
+".join([
+		"extends Mechanic",
+		"func _on_sent(e: Event) -> void:",
+		"	e.later(e.source.host)",
 		"",
 	]))
 	var modules: ModuleManager = Drive._m(ModuleManager.ID) as ModuleManager
@@ -288,7 +426,16 @@ func _court() -> Match:
 	return court
 
 func _heard(thing: Thing) -> Array:
-	return thing.data.get("ouvidos", [])
+	var all: Array = []
+	for one: Thing in [thing] + thing.inside:
+		all.append_array(one.data.get("ouvidos", []))
+	return all
+
+# A Thing of the mod, with the name its ear writes down.
+func _named(id: String, nome: String) -> Thing:
+	var made: Thing = God.things.create(id) as Thing
+	made.data["nome"] = nome
+	return made
 
 func _write(path: String, text: String) -> void:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())

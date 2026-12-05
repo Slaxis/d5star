@@ -217,31 +217,51 @@ no `res://d5star.json`. O dado e a partida são coisas do módulo da lib
 **Uma mecânica** (J189) é o JSON dela e, quando faz alguma coisa, o
 `<id>.gd` dela, que estende `Mechanic` e reescreve só os ganchos:
 `_on_attach()`, `_on_detach()` e `_on_received(e)`, o gancho único (D10a):
-todo evento que ela ouve chega ali, e `e.channel` diz por qual canal veio. O dado
-diz o que ela ouve numa lista só (D10b), `"listens": ["Event.tick",
-"Event.ponto"]`. Ela escuta só no canal da coisa dela, o mind (D18): o que é
-endereçado à coisa chega ali primeiro, antes do espaço, quando pode mudar
-`e.data` ou `e.hold()`; o que acontece no espaço da coisa, ou nos canais
-públicos de `"on": ["radio.global"]`, a coisa ouve e repassa ali, uma vez. Quem
-pesa mais ouve primeiro: `weight(e)`, que toda coisa tem, lê `"weights":
-{ "Event.ponto": 5 }` (o herdeiro pesa igual, 0 quando não diz; `"*": 9` é o
-peso de todo evento que as outras chaves não nomeiam, do conteúdo ou não, D25),
-e uma coisa
-pesa, para um evento, o tanto da mecânica mais pesada dela que escuta esse
-evento (D26): a que não o escuta não conta, então um peso abaixo de 0 ouve
-depois de quem não diz nada, também entre as coisas de um espaço. No empate, a
-ordem de chegada. Um
-script pode reescrever `weight` para pesar pelas marcas, nunca por sorteio. Uma mecânica que diz `listens` escreve `_on_received`, ou o boot
-avisa (`HookValidator`); a que não ouve nada, como um efeito, não precisa,
-nem um molde (`abstract`), que nunca é feito e pode escrever o `listens` que
-os herdeiros herdam: cada herdeiro é conferido por si (D23, sw1:R12). A
-coisa tem dois envios (D10c): `send_to(outra, id, marcas)`, direto, no canal
-da outra, que só as mecânicas dela ouvem, e nada pousa (o Cmd do sw1:R5;
-`send_to(self, ...)` é um pensamento); e `send(id, marcas, sobre)`, um fato
-em público: a coisa `sobre` ouve primeiro, no canal dela, e pode segurar;
-depois pousa a definição do evento; depois o espaço da coisa, o canal público
-do grupo, ou o `air` quando ela não está em grupo nenhum. O que se envia é um
-`Event`, uma coisa. Uma mecânica envia como a coisa dela.
+todo evento que ela ouve chega ali. O dado diz o que ela ouve numa lista só
+(D10b), `"listens": ["Event.tick", "Event.ponto"]`; um nome pega os
+herdeiros, e `"*"` pega todo evento. Uma mecânica que diz `listens` escreve
+`_on_received`, ou o boot avisa (`HookValidator`); a que não ouve nada, como
+um efeito, não precisa, nem um molde (`abstract`), que nunca é feito e pode
+escrever o `listens` que os herdeiros herdam: cada herdeiro é conferido por
+si (D23, sw1:R12).
+
+**A árvore e a rota** (D27, sw1:R9: "eu deveria só ouvir meu host"; "E que
+resolve pra onde ele vai"). Uma coisa só ouve o que um evento endereça a ela.
+Ela envia com um verbo só, `send(id, marcas, sobre)`, e o evento acha o
+caminho dele: leva uma lista de endereços, a rota, e anda nela de uma vez,
+dentro do `send`.
+
+- **Onde ele começa** é o `route` da definição do evento, uma lista de
+  mecânicas de `Mechanic.route` que enchem a rota, em ordem, no gancho
+  `_on_sent(e)`. Sem `route`, o evento vai à definição dele, onde o efeito
+  pousa, e depois à raiz da árvore de quem enviou, o universo em que ela está.
+  O módulo da lib traz `Mechanic.route` (isso), `Mechanic.route.about` (o
+  alvo e o que está dentro dele, o envio direto de antes) e
+  `Mechanic.route.source` (quem enviou, um pensamento). Um herdeiro escreve o
+  `route` inteiro, sem juntar com o do pai (`Species.swap`):
+  `{ "id": "Event.golpe", "route": ["Mechanic.route.about", "Mechanic.route"] }`
+  chega primeiro ao alvo, que pode mudar ou segurar, e depois desce da raiz.
+  Um jeito novo de começar é uma herdeira de `Mechanic.route` com o script
+  dela.
+- **Como ele desce.** De cada coisa a que chega, ela ouve, quando escuta, e
+  as coisas de dentro dela onde algo escuta entram na frente da rota, na
+  ordem que o host deu: a `priority` (de 0, a próxima, a 100, a mais longe;
+  o host a dá onde declara a coisa, `"inside": { "Mechanic.mate":
+  { "priority": 30 } }`), depois a `order` do evento (`"order":
+  { "Event.ponto": 5, "*": 0 }`, também de 0 a 100), depois a ordem em que
+  foram declaradas. Uma coisa e o que está dentro dela ouvem antes da próxima
+  coisa do host. Um script pode reescrever `order(e)` ou `priority()` para
+  ordenar pelas marcas, nunca por sorteio.
+- **Quem ouve** pode mudar `e.data`, mandar adiante, `e.now(coisa)` (a
+  próxima) ou `e.later(coisa)` (a última), ou parar, `e.hold()`, que esvazia
+  a rota. O evento chega a cada coisa uma vez só, e não entra onde nada
+  escuta: cada coisa sabe o que ela e as de dentro escutam, por nome.
+- **Quando a rota acaba,** o fato que desceu de uma raiz é contado no canal
+  dela, `Channel.of(universo.proper_name)`, onde uma tela ouve o que
+  aconteceu, com as marcas como ficaram; um fato segurado não é. Nada guarda
+  um evento que ninguém ouviu, e a rota vazia não segura coisa nenhuma.
+
+O que se envia é um `Event`, uma coisa. Uma mecânica envia como a coisa dela.
 
 **O host** (D9a). Qualquer coisa entra em qualquer coisa: `host.add(coisa)`
 a põe dentro, e daí `coisa.host` é quem a hospeda e `host.inside` a guarda.
@@ -256,9 +276,9 @@ seus: o efeito não sobe da mecânica para o host.
 
 **O universo** (D11a, "o Universe é o agregado e o World é uma cena daquele
 Universe"). O `Universe` é a coisa que guarda um jogo: o que está numa partida
-está dentro dele, em qualquer profundidade; ele tem o sorteio semeado,
-`rng`, e um espaço próprio, o canal público de quem está dentro; ele não fica
-dentro de nada. `start(semente)` o abre. Um jogo sem turno escreve só
+está dentro dele, em qualquer profundidade, e é a raiz de onde os fatos
+delas descem (D27); ele tem o sorteio semeado, `rng`, e um canal, pelo nome
+próprio dele, onde uma tela ouve os fatos dele; ele não fica dentro de nada. `start(semente)` o abre. Um jogo sem turno escreve só
 `{ "id": "Universe.festa" }`. A `Match`, a partida (D13a; antes `Table`:
 "eu quero mudar o nome table, acho q faz sentido pro sw1 mas nao eh um bom nome
 generico"), é um universo com turno, do módulo da lib: as fases (`"phases"`),
@@ -277,31 +297,29 @@ delas; sem `reaches`, alcança todas. A tag entra e sai como qualquer coisa,
 `add` e `remove`, e não há o atalho `"tags"`. (`is` é palavra reservada do
 GDScript; por isso `is_a`, o nome que o `Event` já usava.)
 
-**O canal** (D5 a D7). Toda conversa passa por um `Channel`, pedido pelo
-nome: `Channel.of("nome")` devolve o canal e o cria na primeira vez, e
-`Channel.close("nome")` o fecha, tirando as orelhas e o nome do catálogo. O
-catálogo é da própria classe, sem autoload. Uma orelha, `subscribe(id,
-callback, peso)`, ouve o id e os herdeiros dele, do peso maior para o menor
-(ou de quem pesa cada evento, `weigh`), e `e.hold()` para os de depois. Um
-ouvinte ouve um evento uma vez, mesmo com duas orelhas que batem. Quando o jogo
-termina, o `God` fecha todos os canais e solta a telemetria,
+**O canal** (D5 a D7, D27). Coisa nenhuma usa canal: o canal é de quem
+está fora das coisas, uma tela, um log em disco, um teste. Um `Channel` se
+pede pelo nome: `Channel.of("nome")` devolve o canal e o cria na primeira
+vez, e `Channel.close("nome")` o fecha, tirando as orelhas e o nome do
+catálogo. O catálogo é da própria classe, sem autoload. Uma orelha,
+`subscribe(id, callback, peso)`, ouve o id e os herdeiros dele, do peso maior
+para o menor (ou de quem pesa cada evento, `weigh`), e `e.hold()` para os de
+depois. Um ouvinte ouve um evento uma vez, mesmo com duas orelhas que batem.
+Quando o jogo termina, o `God` fecha todos os canais e solta a telemetria,
 `Channel.close_all()` (D24, sw1:R13): uma orelha que é um lambda segura o que
 ele usa, e uma coisa segura assim morre ali, e não na desmontagem do Godot,
 onde o processo terminava num crash.
 
 - **O nome próprio** (D6). O `God` dá a cada coisa que monta, e a cada
   mecânica dela, o nome dela mais a conta das que já fez com esse nome:
-  `bola#3`, `voo#7`. O nome não muda enquanto ela vive, e é o canal dela: o
-  `send_to` vai em `Channel.of(coisa.proper_name)`, onde as mecânicas dela
-  ouvem, e o canal fecha quando a coisa morre.
-- **O espaço** (D7). `coisa.space` é o nome do canal público do grupo dela; o
-  padrão é `air`, o mundo. O `Universe` (e a `Match`, que é um) abre o seu, `<nome dele>/space`, põe nele
-  cada coisa que recebe e o fecha quando morre; o `ViewHost` faz o mesmo com a
-  tela. As mecânicas que dizem `listens` ouvem no espaço da coisa, e mudam com
-  ela. Não existem mais o `Bus`, o `Air` nem o `mind`.
-- **A telemetria** (D5). `Channel.tap(callback)` vê todo evento de todo
-  canal, com nome ou sem, aberto ou não, antes de qualquer orelha e mesmo os
-  segurados: `callback(evento, nome_do_canal)`. `Channel.untap(callback)`
+  `bola#3`, `voo#7`. O nome não muda enquanto ela vive. O canal de um
+  universo tem o nome dele e fecha quando ele morre; o `ViewHost` põe o da
+  tela em `channel_name`. Não existem mais o `Bus`, o `Air`, o `mind`, o
+  espaço nem o `send_to`.
+- **A telemetria** (D5). `Channel.tap(callback)` vê todo evento que uma
+  coisa envia, uma vez, quando ele é enviado, na ordem dos envios, mesmo os
+  segurados, com o nome do canal em que ele é contado; e todo evento mandado
+  num canal à mão: `callback(evento, nome_do_canal)`. `Channel.untap(callback)`
   para. Sem nenhuma, não custa nada; o `tests/bench.tscn` conta os eventos da
   partida assim. O `HookValidator` avisa no boot de um `_on_*` que não é
 gancho e de um método da lib que o script reescreve, e a lib inclui as
@@ -387,7 +405,10 @@ campos que a de fora dá a ela, mesclados por cima dos dados dela quando entra:
 a fazenda põe `{ "work": { "dc": 12 } }`, a mina `{ "work": { "dc": "+4" } }`
 sobre o 10 do `work`, e o `Mechanic.work` fica como estava. Um campo que a de
 dentro não tem é aviso no boot (`InsideValidator`), menos `listens`,
-`weights` e `on`, que a lib lê de toda mecânica. Também é aviso o que não faz
+`order` e `priority`, que a lib lê de toda coisa. O boot para no `on` e no
+`weights` de eventos, chaves da 0.18 de antes que não dizem mais o que diziam
+(`EarsValidator`), e avisa de uma `priority` ou `order` fora de 0 a 100 e de
+um `route` que não é lista de mecânicas. Também é aviso o que não faz
 sentido dentro (D17): uma herdeira de `event`, que acontece e passa, ou de
 `universe`, a `Match` também, que guarda um jogo e não fica dentro de nada;
 um efeito chega por um evento, e uma coisa vai para o universo com
@@ -519,29 +540,29 @@ campos de um jogo guardam ids, então o jogo diz, como dado, numa coisa do tipo
 ## ⚠️ Nomes reservados
 
 GDScript **não tem namespace**. Todo `class_name` da lib ocupa o registro
-global do projeto inteiro. Um jogo que declarar qualquer um destes 73 nomes
+global do projeto inteiro. Um jogo que declarar qualquer um destes 74 nomes
 colide com a engine:
 
 ```
-AddOperator             AncestorValidator  Asset              AssetManager
-Box                     Channel            Chroma             ClassRefValidator
-Codex                   Content            D5                 D5Hub
-D5Manager               Def                DefManager         Dice
-Directories             DirectoriesParser  DivideOperator     DrawValidator
-Effect                  EffectValidator    Event              Flow
-Game                    HookValidator      InsideValidator    JsonLoader
-KindDef                 Lang               Loader             Match
-Mechanic                MediaHub           Menu               ModuleInfo
-ModuleManager           MultiplyOperator   Overlay            Palette
-Parser                  ParserManager      PathManager        Record
-Refs                    RefsValidator      ResourceManager    RuleHub
-RulesParser             SaveHub            SceneFlow          SceneLoader
-ScriptBindingValidator  ScriptLoader       SeedRng            ShaderLoader
-SoundLoader             Species            SpeciesValidator   SubtractOperator
-Tag                     TextureLoader      Thing              ThingAssembler
-ThingCatalog            ThingHub           ThingOperator      ThingType
-Universe                Validator          View               ViewHost
-World
+AddOperator       AncestorValidator       Asset             AssetManager
+Box               Channel                 Chroma            ClassRefValidator
+Codex             Content                 D5                D5Hub
+D5Manager         Def                     DefManager        Dice
+Directories       DirectoriesParser       DivideOperator    DrawValidator
+EarsValidator     Effect                  EffectValidator   Event
+Flow              Game                    HookValidator     InsideValidator
+JsonLoader        KindDef                 Lang              Loader
+Match             Mechanic                MediaHub          Menu
+ModuleInfo        ModuleManager           MultiplyOperator  Overlay
+Palette           Parser                  ParserManager     PathManager
+Record            Refs                    RefsValidator     ResourceManager
+RuleHub           RulesParser             SaveHub           SceneFlow
+SceneLoader       ScriptBindingValidator  ScriptLoader      SeedRng
+ShaderLoader      SoundLoader             Species           SpeciesValidator
+SubtractOperator  Tag                     TextureLoader     Thing
+ThingAssembler    ThingCatalog            ThingHub          ThingOperator
+ThingType         Universe                Validator         View
+ViewHost          World
 ```
 
 Três nomes já foram cedidos aos jogos de propósito, porque eram genéricos

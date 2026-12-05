@@ -1,6 +1,6 @@
 # Thing — everything the library holds is a Thing: its data, as its JSON
-# wrote it over its ancestors', the Things inside it, and the spaces it talks
-# in. A Mechanic is a Thing too, one that gives its host a behavior, and so is
+# wrote it over its ancestors', and the Things inside it, which hear what reaches
+# it. A Mechanic is a Thing too, one that gives its host a behavior, and so is
 # an Event, a fact that happens (J188, J189).
 #
 # Any Thing goes inside any Thing (D9a, sw1:R2, "sem me preocupar se é thing
@@ -12,22 +12,18 @@
 # weakly.
 #
 # Every living Thing has a proper name, `scrapper#12` (D6): God gives it when
-# it makes the Thing, and it does not change while the Thing lives. Its name is
-# its channel, `Channel.of(proper_name)`, born the first time a mechanic plugs
-# in, and closed when the Thing dies (D7: no Thing keeps a channel object).
+# it makes the Thing, and it does not change while the Thing lives.
 #
-# A Thing sends in two ways, and the verb says the way (D10c, sw1:R5):
+# A Thing hears only what an event addresses to it (D27, sw1:R9, "eu deveria
+# só ouvir meu host"). It sends with one verb, `send(id, marks, about)`, and
+# the event finds its way: its `route` says where it starts, the root of the
+# sender's tree by default, and from each Thing it reaches it goes down to the
+# Things inside it that listen, in the order their host gave them (`priority`,
+# then `order`, then as declared). No Thing knows a channel: a screen hears the
+# facts of a universe on the universe's channel (Event).
 #
-#   - `send_to(thing, id, marks)` — directed, the Cmd: it goes on the channel
-#     of `thing`, its own, and only who listens there hears it, the mechanics
-#     inside `thing` that listen to `id`, in `_on_received`, by weight. A
-#     Thing nobody listens to has no channel, and it reaches only the
-#     telemetry. `send_to(self, ...)` is a thought.
-#   - `send(id, marks, about)` — public, a fact: the Thing it is about hears it
-#     first, on its own channel, and may change its marks or hold it; then, if
-#     nobody held it, its definition lands; then the space: the public channel
-#     named by `space`, the space of its group, such as the Things of one
-#     match, or `air`, the world, when it is in no group.
+#   { "id": "Thing.tribe", "listens": ["Event.phase.pre"],
+#     "inside": { "Mechanic.orders": { "priority": 0 }, "Mechanic.mate": { "priority": 30 } } }
 #
 # A mechanic acts directly only on its own Thing; to reach another Thing it
 # sends, and the other's mechanics hear it. Reading another Thing is free.
@@ -49,6 +45,11 @@ class_name Thing
 # The format is the content's (`Content`, D14d): a Thing reads its id as the
 # Drive reads the files of the modules.
 const ID_DOT := Content.ID_DOT
+## The fields of its place among the Things inside its host (D27): `priority`,
+## and `order`, by event; both from 0, the next, to ORDER_MAX, the farthest.
+const PRIORITY := "priority"
+const ORDER := "order"
+const ORDER_MAX := 100
 
 ## The catalog of the module, which God hands at boot (D14a): what a Thing
 ## inherits, and what makes a Thing of a name. The Thing reads it, and never
@@ -67,10 +68,9 @@ var data: Dictionary = {}
 var inside: Array[Thing] = []
 ## The mechanics among them, in the same order: read it, never change it.
 var mechanics: Array[Mechanic] = []
-## Its proper name, which is also the name of its channel (D6): `scrapper#12`,
-## given by God when it makes the Thing, and fixed from then on. A Thing made
-## some other way takes one the first time it is read, its name and its
-## object's number, `bola@12345`.
+## Its proper name (D6): `scrapper#12`, given by God when it makes the Thing,
+## and fixed from then on. A Thing made some other way takes one the first
+## time it is read, its name and its object's number, `bola@12345`.
 var proper_name: StringName:
 	get:
 		if _proper_name == &"":
@@ -81,17 +81,6 @@ var proper_name: StringName:
 			push_warning("Thing.proper_name: %s keeps its name while it lives." % _proper_name)
 			return
 		_proper_name = value
-## The name of the public channel it shares with its group: whoever opens the
-## space of a group sets it on each of its Things; `air`, the world, by
-## default. It hears there what its mechanics listen to (D18), and moves
-## with it. A clone comes in the air.
-var space: StringName = Channel.AIR:
-	set(value):
-		var named: StringName = value if value != &"" else Channel.AIR
-		if named == space:
-			return
-		space = named
-		_relisten()
 ## The Thing it is inside, whose effects reach it too: a scrapper's tribe, a
 ## hexel's owner, the match; null when it is inside none, or its host is gone.
 ## Set by `add` and `remove`.
@@ -100,16 +89,27 @@ var host: Thing:
 		return null if _host == null else _host.get_ref() as Thing
 
 var _proper_name: StringName = &""
-# Whether its own channel was opened, so its death closes it.
-var _own_open: bool = false
 var _host: WeakRef = null
 # The union of the effects that reach it, and the epoch it was worked out at.
 var _union: Effect = null
 var _union_epoch: int = -1
-# What it hears for its mechanics, the mind (D18): channel name -> the ids.
-var _hearing: Dictionary = {}
-# Its own channel, while it hears for its mechanics.
-var _mind: Channel = null
+# What it listens to, read from `listens` once (D10b): the names, and whether
+# `*` is one of them.
+var _listens: Array[StringName] = []
+var _heard: Dictionary = {}
+var _hears_all: bool = false
+var _ears_read: bool = false
+# What it and the Things inside it listen to, at any depth (D27): name -> true,
+# and whether one of them listens to every event. An event skips a Thing where
+# nothing listens; worked out again when a Thing comes in or goes out below it.
+var _below: Dictionary = {}
+var _below_all: bool = false
+var _below_ok: bool = false
+# The Things inside it where something listens, by the name they listen to, in
+# the order they came, and those where something listens to every event: what
+# an event goes down to, as a channel kept its ears.
+var _kids: Dictionary = {}
+var _kids_all: Array[Thing] = []
 # The species of its fields, read once from `species` (D12a): field -> Species.
 var _declared: Dictionary = {}
 var _declared_epoch: int = -1
@@ -219,30 +219,66 @@ func blocked(id: String) -> bool:
 	var union: Effect = effect()
 	return union != null and union.blocks_one_of(catalog.lineage(id))
 
-## The one hook of every Thing (D10a, sw1:R5): an event that reached it,
-## `e.channel` the channel it came by. In this major only a mechanic is wired
-## to the channels, so a Thing that is no mechanic hears nothing yet.
+## The one hook of every Thing (D10a, sw1:R5): an event that reached it, one
+## of those its `listens` names (D27). A Thing hears it before the Things
+## inside it.
 func _on_received(_e: Event) -> void:
 	pass
 
-## How much `e` weighs to it (D18): the heaviest hears first, the same
-## weight in the order they came. Its own, from `"weights": { "event.x": n }`
-## as written, the closest id of the event's lineage that it names; when it
-## names none, what it writes for every event, `"*": n` (D25, sw1:R14), an
-## event of the content or not, and 0 with no `*`. And a Thing hears for its
-## mechanics as heavy as the heaviest of those that listen to `e` (D26): one
-## that does not listen to it weighs nothing here, so a Thing whose only ear
-## for `e` weighs -5 weighs -5, and hears after the ones that say nothing. Its
-## own counts when its `weights` names `e`; 0 when nothing in it hears `e`.
-## Override it to weigh by the event's marks or the Thing's state; never by a
+## The first of the two numbers its host orders the Things inside it by (D27):
+## from 0, the next, to 100, the farthest; 0 when unsaid. The host gives it
+## where it declares the Thing, `"inside": { "Mechanic.mate": { "priority": 30 } }`,
+## or the Thing writes its own.
+func priority() -> int:
+	var written: Variant = data.get(PRIORITY, 0)
+	return clampi(int(written), 0, ORDER_MAX) if written is int or written is float else 0
+
+## The second, for one event (D27, the `weights` of before turned around): from
+## `"order": { "Event.x": n }` as written, the closest id of the event's lineage
+## that it names, else what it writes for every event, `"*": n` (D25), else 0.
+## From 0, the next, to 100, the farthest; the same order, as declared.
+## Override it to order by the event's marks or the Thing's state; never by a
 ## draw, so the same seed plays the same game.
-func weight(e: Event) -> int:
-	var heaviest: Variant = _named_weight(e)
-	for mechanic: Mechanic in mechanics:
-		if mechanic.listens_to(e):
-			var heavy: int = mechanic.weight(e)
-			heaviest = heavy if heaviest == null else maxi(int(heaviest), heavy)
-	return 0 if heaviest == null else int(heaviest)
+func order(e: Event) -> int:
+	var written: Variant = data.get(ORDER)
+	if not written is Dictionary or (written as Dictionary).is_empty():
+		return 0
+	var by_name: Dictionary = {}
+	for key: Variant in (written as Dictionary):
+		var value: Variant = (written as Dictionary)[key]
+		by_name[Thing.key_of(String(key))] = clampi(int(value), 0, ORDER_MAX) if value is int or value is float else 0
+	for name: StringName in e.lineage():
+		if by_name.has(name):
+			return by_name[name]
+	return by_name.get(Channel.ANY, 0)
+
+## Whether it listens to `e`: its `listens` names the event, a name the event
+## inherits, or every event, `*`.
+func listens_to(e: Event) -> bool:
+	if not _ears_read:
+		_read_ears()
+	if _heard.is_empty():
+		return false
+	if _hears_all:
+		return true
+	for name: StringName in e.lineage():
+		if _heard.has(name):
+			return true
+	return false
+
+## Whether it, or a Thing inside it at any depth, listens to `e`: an event goes
+## into it only then (D27).
+func hears_below(e: Event) -> bool:
+	if not _below_ok:
+		_read_below()
+	if _below.is_empty():
+		return false
+	if _below_all:
+		return true
+	for name: StringName in e.lineage():
+		if _below.has(name):
+			return true
+	return false
 
 ## Whether it is `id`: `id` is in its chain, or a tag inside it is `id`, or
 ## one of its heirs (D9d). `coisa.is_a(&"metal")`.
@@ -272,21 +308,11 @@ func text(key: String, default_value: String = "") -> String:
 	var value: Variant = data.get(key, default_value)
 	return Lang.text(value, default_value)
 
-## Its own channel, `Channel.of(proper_name)`, opened if it was not: where
-## its mechanics hear what is sent to it.
-func own_channel() -> Channel:
-	_own_open = true
-	return Channel.of(proper_name)
-
-## Whether its own channel is open.
-func has_own_channel() -> bool:
-	return _own_open and Channel.has(proper_name)
-
 ## Puts `thing` inside this one, out of the host it was in: from then on it
-## is its host. A mechanic plugs in: it hears this Thing's channel, watches its
-## space, and its `_on_attach` runs; an effect may refuse, by its `stack`. A
-## Thing never goes inside itself, nor inside a Thing inside it. Whether it
-## went in.
+## is its host, and it hears what reaches this Thing and goes down to it (D27).
+## A mechanic plugs in: its `_on_attach` runs; an effect may refuse, by its
+## `stack`. A Thing never goes inside itself, nor inside a Thing inside it.
+## Whether it went in.
 func add(thing: Thing) -> bool:
 	if thing == null or thing == self or inside.has(thing):
 		return false
@@ -306,50 +332,49 @@ func add(thing: Thing) -> bool:
 	if thing is Mechanic:
 		mechanics.append(thing as Mechanic)
 		(thing as Mechanic).attach(self)
+	_below_changed()
 	return true
 
 ## Takes `thing` out of this one: a mechanic's `_on_detach` runs, with its host
-## still set, and it hears this Thing no more; then it is inside nothing.
+## still set; then it is inside nothing, and hears this Thing no more.
 func remove(thing: Thing) -> void:
 	if thing == null or not inside.has(thing):
 		return
 	if thing is Mechanic:
 		(thing as Mechanic).detach()
 		mechanics.erase(thing)
-		if not (thing as Mechanic)._listens.is_empty():
-			_relisten()
 	inside.erase(thing)
 	thing._host = null
 	Effect.epoch += 1
+	_below_changed()
 
-## Sends `id` to `thing`, directed (D10c): on its own channel, where the
-## mechanics inside it that listen to `id` hear it, the heaviest first, until one
-## holds it; nobody else, and nothing lands. With no channel of its own yet,
-## nobody listens, and it reaches only the telemetry, without opening one.
-## Returns the event, with the marks as they were left; null when `thing` is.
-func send_to(thing: Thing, id: String, marks: Dictionary = {}) -> Event:
-	if thing == null:
-		return null
-	var sent: Event = Event.make(id, marks, self, thing)
-	Channel.send(thing.proper_name, sent)
+## Sends `id` (D27): an event `about` a Thing, or about nobody, that finds its
+## own way. Its `route` says where it starts: by default the root of the
+## sender's tree, the universe it is in, from where it goes down to every Thing
+## that listens to it; `Mechanic.route.about` makes it reach `about` first, and
+## alone. Returns the event, with its marks as they were left, and whether
+## someone held it.
+func send(id: String, marks: Dictionary = {}, about: Thing = null) -> Event:
+	var sent: Event = Event.make(id, marks, self, about)
+	sent._send()
 	return sent
 
-## Sends `id` in public, a fact (D10c): `about`, the Thing it is about, hears
-## it first, on its own channel, and may change its marks or hold it; then, if
-## nobody held it, its definition lands; then its space, the public channel of
-## its group or the air. Returns the event, with its marks as they were left,
-## and whether someone held it.
-func send(id: String, marks: Dictionary = {}, about: Thing = null) -> Event:
-	var fact: Event = Event.make(id, marks, self, about)
-	fact._happen(space)
-	return fact
+## The Thing at the top of its tree: the last host up its chain, itself when it
+## is inside nothing.
+func top() -> Thing:
+	var at: Thing = self
+	var seen: int = 0
+	while at.host != null and seen < 256:
+		at = at.host
+		seen += 1
+	return at
 
 ## Shallow clone, for the catalog's prototype pattern: a fresh Thing of the
 ## same script with the same id / ancestor / data, inside nothing. What is
 ## inside it is NOT copied
 ## (the assembler attaches a fresh set on the clone, so each instance owns its
-## own behavior state), and neither is the space nor the proper name: whoever
-## makes the clone names it, and whoever puts it in a group tunes it.
+## own behavior state), and neither is the proper name: whoever makes the clone
+## names it.
 func clone() -> Thing:
 	var copy: Thing = (get_script() as Script).new()
 	if copy == null:
@@ -358,11 +383,6 @@ func clone() -> Thing:
 	return copy
 
 # --- Library ---
-
-# Its channel dies with it.
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and _own_open:
-		Channel.close(_proper_name)
 
 # Called by the catalog after instantiation to seed the Thing with its
 # resolved id / ancestor / merged data. Kept as a method (not a constructor
@@ -373,6 +393,8 @@ func _apply_data(new_id: String, new_ancestor: String, new_data: Dictionary) -> 
 	ancestor = new_ancestor
 	data = new_data.duplicate(true)
 	_declared_epoch = -1
+	_ears_read = false
+	_below_changed()
 
 # Reads the species of its fields from `species`, once for the species known. A
 # value that is no text names no species (D20): the boot says it, and the field
@@ -387,52 +409,108 @@ func _read_declared() -> void:
 				_declared[str(field)] = Species.find(String(named))
 	_declared_epoch = Species.epoch
 
-# Its own weight for `e`, from its `weights`: the closest name of the event's
-# lineage that it names, else what it writes for every event, `"*"` (D25);
-# null when it names neither, which is not the same as weighing 0 (D26).
-func _named_weight(e: Event) -> Variant:
-	var written: Variant = data.get("weights")
-	if not written is Dictionary or (written as Dictionary).is_empty():
-		return null
-	var by_name: Dictionary = {}
-	for key: Variant in (written as Dictionary):
-		by_name[Thing.key_of(String(key))] = int((written as Dictionary)[key])
+# Reads what it listens to from `listens` (D10b): a name catches its heirs,
+# `attack` hears `attack.melee`; `*` hears every event.
+func _read_ears() -> void:
+	_listens = _names(data.get("listens", []))
+	_heard.clear()
+	for id: StringName in _listens:
+		_heard[id] = true
+	_hears_all = _heard.has(Channel.ANY)
+	_ears_read = true
+
+# What it and the Things inside it listen to, worked out from its own ears and
+# what each Thing inside it says of itself.
+func _read_below() -> void:
+	if not _ears_read:
+		_read_ears()
+	_below = _heard.duplicate()
+	_below_all = _hears_all
+	_kids = {}
+	_kids_all = []
+	for one: Thing in inside:
+		if not one._below_ok:
+			one._read_below()
+		_below_all = _below_all or one._below_all
+		_below.merge(one._below)
+		if one._below_all:
+			_kids_all.append(one)
+		for name: Variant in one._below:
+			if not _kids.has(name):
+				_kids[name] = [] as Array[Thing]
+			(_kids[name] as Array[Thing]).append(one)
+	_below_ok = true
+
+# What listens below it changed: it, and each Thing up its chain, works it out
+# again the next time an event asks.
+func _below_changed() -> void:
+	var at: Thing = self
+	var seen: int = 0
+	while at != null and seen < 256:
+		if not at._below_ok and at != self:
+			return
+		at._below_ok = false
+		at = at.host
+		seen += 1
+
+# The Things inside it that `e` goes down to (D27): those where something
+# listens to it, or `every` one, by `priority`, then by `order` for `e`, then
+# as declared.
+func _ordered_inside(e: Event, every: bool = false) -> Array[Thing]:
+	var out: Array[Thing] = []
+	var keys: Array[int] = []
+	var plain: bool = true
+	for one: Thing in (inside if every else _listening(e)):
+		var key: int = one.priority() * (ORDER_MAX + 1) + one.order(e)
+		plain = plain and key == 0
+		out.append(one)
+		keys.append(key)
+	if plain or out.size() < 2:
+		return out
+	var at: Array[int] = []
+	for n: int in out.size():
+		at.append(n)
+	at.sort_custom(func(a: int, b: int) -> bool: return keys[a] < keys[b] or (keys[a] == keys[b] and a < b))
+	var sorted: Array[Thing] = []
+	for n: int in at:
+		sorted.append(out[n])
+	return sorted
+
+# The Things inside it where something listens to `e`, in the order they came.
+func _listening(e: Event) -> Array[Thing]:
+	if not _below_ok:
+		_read_below()
+	var found: Array[Thing] = _kids_all
+	var lists: int = 0 if _kids_all.is_empty() else 1
 	for name: StringName in e.lineage():
-		if by_name.has(name):
-			return by_name[name]
-	return by_name.get(Channel.ANY)
-
-# The mind (D18): it hears in its space, and on each channel of `on`, what its
-# mechanics listen to, and passes it on on its own channel, where they listen.
-# Only what changed moves, so an ear it keeps keeps its place in the order.
-func _relisten() -> void:
-	var wanted: Dictionary = {}
-	for mechanic: Mechanic in mechanics:
-		if mechanic._listens.is_empty():
+		var kids: Variant = _kids.get(name)
+		if kids == null:
 			continue
-		for named: StringName in [space] + mechanic._on:
-			var ids: Array = wanted.get(named, [])
-			for id: StringName in mechanic._listens:
-				if not ids.has(id):
-					ids.append(id)
-			wanted[named] = ids
-	for named: Variant in _hearing:
-		var was: Channel = Channel.find(named)
-		if was == null:
-			continue
-		for id: StringName in _hearing[named]:
-			if not (wanted.get(named, []) as Array).has(id):
-				was.unsubscribe(id, _relayed)
-	for named: Variant in wanted:
-		var on: Channel = Channel.of(named)
-		for id: StringName in wanted[named]:
-			if not (_hearing.get(named, []) as Array).has(id):
-				on.subscribe(id, _relayed, 0, weight)
-	_hearing = wanted
-	_mind = Channel.find(proper_name) if not wanted.is_empty() else null
+		found = kids if lists == 0 else found + (kids as Array[Thing])
+		lists += 1
+	if lists < 2:
+		return found
+	var out: Array[Thing] = []
+	for one: Thing in inside:
+		if found.has(one):
+			out.append(one)
+	return out
 
-# What it hears for its mechanics, passed on to them; a fact about it came on
-# its own channel already, first.
-func _relayed(e: Event) -> void:
-	if e.target != self and _mind != null:
-		_mind.relay(e)
+# What the walk of an event does where it reaches it (D27): it hears, when it
+# listens; a mechanic blocked hears nothing.
+func _hear(e: Event) -> void:
+	if listens_to(e):
+		_on_received(e)
+
+# The names of a list of ids, as an event's lineage reads them: `attack` for
+# `event.attack`.
+static func _names(listed: Variant) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if listed is Array:
+		for one: Variant in (listed as Array):
+			var name: String = Thing.name_of(String(one))
+			if name != "" and not out.has(StringName(name)):
+				out.append(StringName(name))
+	elif listed is String and String(listed) != "":
+		out.append(StringName(Thing.name_of(String(listed))))
+	return out

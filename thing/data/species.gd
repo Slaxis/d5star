@@ -145,11 +145,15 @@ static func forget() -> void:
 	_known.clear()
 	epoch += 1
 
+## The species of the fields the library reads that do not merge as the
+## content does (D27): an event's `route`, which a heir writes whole.
+const LIBRARY: Dictionary = { "route": "swap" }
+
 ## The data of a Thing, `extra`, over the data it inherits, `base`: each field
 ## it declares combines by its species, the heir's declarations over the
-## ancestor's; every other by the merge.
+## ancestor's, and a field of LIBRARY by its own; every other by the merge.
 static func merge_fields(base: Dictionary, extra: Dictionary) -> Dictionary:
-	var declared: Variant = Content.merge(base.get(KEY), extra.get(KEY))
+	var declared: Variant = Content.merge(LIBRARY, Content.merge(base.get(KEY), extra.get(KEY)))
 	var out: Dictionary = base.duplicate(true)
 	for key: Variant in extra:
 		var kind: Species = null

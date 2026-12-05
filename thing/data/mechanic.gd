@@ -10,10 +10,9 @@
 #   {
 #     "id": "Mechanic.armor",
 #     "listens": ["event.attack", "event.dawn"],   what it hears (D10b)
-#     "weights": { "event.attack": 10 },   how much each weighs to it (D18):
-#                                  the heaviest hears first; 0 when unsaid,
-#                                  or what `"*"` says, for every other event
-#     "on": ["radio.global"],      public channels its Thing hears them on too
+#     "order": { "event.attack": 10 },   its place for each, among the Things
+#                                  inside its host (D27): 0 the next, 100 the
+#                                  farthest; 0 when unsaid, or what `"*"` says
 #     "armor": 2
 #   }
 #
@@ -22,22 +21,22 @@
 #       e.data["damage"] = maxi(0, int(e.data["damage"]) - int(attr("armor")))
 #
 # A mechanic acts directly only on its Thing, `host`; to reach another
-# Thing it sends (D10c): `send_to(thing, id, marks)`, directed, or
-# `send(id, marks, about)`, a fact in public, which the other's mechanics
-# hear. Both speak as its Thing.
+# Thing it sends, `send(id, marks, about)`, as its Thing, and the event finds
+# its way (D27).
 #
 # What it hears is one list, `listens` (D10b), read when it plugs in: a name
-# catches its heirs, `attack` hears `attack.melee`. It listens only on its
-# Thing's own channel, the mind (D18): what is sent to its Thing, or a fact
-# about it, comes there first, before the fact happens in the space, when it
-# may change `e.data` or `e.hold()` it; what happens in the space, or on a
-# channel of `on`, its Thing hears and passes on there, once. The heaviest
-# hears first (`weight`). A mechanic that listens writes `_on_received`, or
-# the boot warns.
+# catches its heirs, `attack` hears `attack.melee`. It hears only what reaches
+# its Thing and goes down to it (D27, "eu deveria só ouvir meu host"): the
+# Things inside a host hear in the order the host gave them (`priority`, then
+# `order`, then as declared), and each may change `e.data`, `e.hold()` it, or
+# send it on, `e.now(thing)` or `e.later(thing)`. A mechanic that listens
+# writes `_on_received`, or the boot warns.
 #
-# Lightweight RefCounted: no scene tree, no _process, and no channel of its
-# own: it hears on the channel of its Thing, so many mechanics per Thing are
-# cheap. The Thing
+# A mechanic of `route`, written in an event's `route`, writes `_on_sent`
+# instead: where the event starts (Mechanic.route).
+#
+# Lightweight RefCounted: no scene tree, no _process, and no channel, so many
+# mechanics per Thing are cheap. The Thing
 # owns its mechanics and a mechanic only points back weakly, so dropping the
 # last reference to a Thing frees the Thing and its mechanics with no detach.
 # A mechanic someone else still holds can outlive its Thing: `host` just
@@ -47,13 +46,6 @@ class_name Mechanic
 
 # --- Data ---
 
-# What it read of its data when it plugged in: the names it listens to, and
-# the public channels its Thing hears them on too.
-var _listens: Array[StringName] = []
-var _on: Array[StringName] = []
-# The same names as a set, and whether `*` is one of them: `listens_to` (D26).
-var _heard: Dictionary = {}
-var _hears_all: bool = false
 # The universe it is in, kept for one epoch (D16): `universe()`.
 var _universe: WeakRef = null
 var _universe_epoch: int = -1
@@ -68,12 +60,16 @@ func _on_attach() -> void:
 func _on_detach() -> void:
 	pass
 
-## The one hook (D10a): every event it listens to, once, the heaviest first,
-## `e.channel` the channel it came by: its Thing's own channel for what is
-## addressed to its Thing, before the space, when it may change `e.data` or
-## `e.hold()` it; the space, or a channel of `on`, for what its Thing passes
-## on. `e.hold()` stops it: the mechanics after this one do not hear it.
+## The one hook (D10a): every event it listens to that reaches its Thing, once,
+## in its place among the Things inside its Thing (D27). It may change
+## `e.data`, send it on, `e.now(thing)` or `e.later(thing)`, or stop it,
+## `e.hold()`: nobody after it hears it.
 func _on_received(_e: Event) -> void:
+	pass
+
+## The hook of a mechanic of `route` (D27): an event it starts was sent; it
+## puts where the event starts in its route, `e.later(thing)`.
+func _on_sent(_e: Event) -> void:
 	pass
 
 # --- Tools ---
@@ -115,46 +111,29 @@ func universe() -> Universe:
 	_universe_epoch = Effect.epoch
 	return found
 
-## Its Thing sends it to `thing`, directed (`Thing.send_to`). With no Thing,
-## it sends as a Thing of its own.
-func send_to(thing: Thing, id: String, marks: Dictionary = {}) -> Event:
-	var t: Thing = host
-	return super(thing, id, marks) if t == null else t.send_to(thing, id, marks)
-
-## Its Thing sends it in public, in its Thing's space (`Thing.send`). With no
-## Thing, it sends as a Thing of its own.
+## Its Thing sends it (`Thing.send`). With no Thing, it sends as a Thing of its
+## own.
 func send(id: String, marks: Dictionary = {}, about: Thing = null) -> Event:
 	var t: Thing = host
 	return super(id, marks, about) if t == null else t.send(id, marks, about)
 
-## Plugs it into `t`, its host already: it listens on the channel of `t`,
-## and `t` hears for it in its space and on its `on`, then its `_on_attach`
-## runs. Called by `Thing.add`.
+## Plugs it into `t`, its host already: it reads what it listens to, then its
+## `_on_attach` runs. Called by `Thing.add`.
 func attach(t: Thing) -> void:
 	if t == null:
 		return
 	_read_ears()
-	if not _listens.is_empty():
-		var mind: Channel = t.own_channel()
-		for id: StringName in _listens:
-			mind.subscribe(id, _received, 0, weight)
-		t._relisten()
 	_attached()
 	_on_attach()
 
-## Unplugs it from its host: its `_on_detach` runs, then it hears the host no
-## more. Harmless when its host is gone. Called by `Thing.remove`, before the
-## host lets it go.
+## Unplugs it from its host: its `_on_detach` runs. Harmless when its host is
+## gone. Called by `Thing.remove`, before the host lets it go.
 func detach() -> void:
 	var t: Thing = host
 	if t == null:
 		return
 	_on_detach()
 	_detaching()
-	var mind: Channel = Channel.find(t.proper_name) if t.has_own_channel() else null
-	if mind != null:
-		for id: StringName in _listens:
-			mind.unsubscribe(id, _received)
 
 # --- Library ---
 
@@ -170,45 +149,7 @@ func _attached() -> void:
 func _detaching() -> void:
 	pass
 
-## Whether it listens to `e`: its `listens` names the event, a name the event
-## inherits, or every event, `*`. Its Thing weighs `e` by the mechanics that do
-## (D26).
-func listens_to(e: Event) -> bool:
-	if _heard.is_empty():
-		return false
-	if _hears_all:
-		return true
-	for name: StringName in e.lineage():
-		if _heard.has(name):
-			return true
-	return false
-
-# An event on its way to the hook, unless an effect blocks it.
-func _received(e: Event) -> void:
-	if not is_blocked():
+# An event that reached it, on its way to the hook, unless an effect blocks it.
+func _hear(e: Event) -> void:
+	if listens_to(e) and not is_blocked():
 		_on_received(e)
-
-func _read_ears() -> void:
-	_listens = _names(data.get("listens", []))
-	_heard.clear()
-	for id: StringName in _listens:
-		_heard[id] = true
-	_hears_all = _heard.has(Channel.ANY)
-	_on.clear()
-	var named: Variant = data.get("on", [])
-	for one: Variant in (named as Array if named is Array else [named]):
-		if String(one).strip_edges() != "":
-			_on.append(StringName(String(one).strip_edges()))
-
-# The names of a list of ids, as the channels keep them: `attack` for
-# `event.attack`.
-static func _names(listed: Variant) -> Array[StringName]:
-	var out: Array[StringName] = []
-	if listed is Array:
-		for one: Variant in (listed as Array):
-			var name: String = Thing.name_of(String(one))
-			if name != "":
-				out.append(StringName(name))
-	elif listed is String and String(listed) != "":
-		out.append(StringName(Thing.name_of(String(listed))))
-	return out

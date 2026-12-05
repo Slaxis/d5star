@@ -1,8 +1,8 @@
 # View — a piece of a screen, as a Thing (0.17.0). A screen is a Thing whose mechanics are
 # its views, and a ViewHost mounts them: each view builds its Controls in the slot of the
 # screen its JSON names, once, and draws them again when a fact it watches happens on the
-# screen's channel. A view never hears the facts of a match: the screen is a group of
-# Things of its own, in a space of its own (Thing.space).
+# screen. A view never hears the facts of a match: the screen is a tree of its own, and
+# a fact a Thing of it sends goes down from the screen to the views that listen (D27).
 #
 #   {
 #     "id": "View.turn_view",

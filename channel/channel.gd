@@ -1,30 +1,27 @@
-# Channel — where events happen (D5, D7: "Channel", in the place of the Bus, the Air and the Radio). A channel is
-# asked for by its name, `Channel.of(name)`, and is born the first time someone asks: the class keeps the catalog
-# of the named ones, with no autoload, so the channel sits under the Thing and above nothing (the layer 0.1). Every
-# Thing has its own, by its proper name (`Thing.proper_name`, D6), where its mechanics hear what is sent to it; a group
-# of Things shares a public one, a table's space; and the world is the one named `air`, where a Thing on no space
-# sends.
+# Channel — where code that is no Thing hears events (D5, D7; D27). A Thing never uses a channel: an event finds its
+# way through the Things by its route (Event). A channel is for who stands outside them, a screen, a log on disk, a
+# test: when an event that went down from a root ends its walk, it is told on the root's channel, named by the root's
+# proper name, so a screen hears what happened in a universe with `Channel.of(universe.proper_name)`. A channel is
+# asked for by its name, `Channel.of(name)`, and is born the first time someone asks: the class keeps the catalog of
+# the named ones, with no autoload.
 #
-# Two ways to hear. `on_event`, the signal, gives every event of this channel, before anyone else, to whoever only
-# reads: a log, a record, a screen. An ear, `subscribe`, hears the events of one id and of its heirs, in the order
-# of its weight, the heaviest first, and the same weight in the order the ears came (D18); an ear may change the
-# marks of the event, or hold it, `e.hold()`, and nobody after it hears it, as a handler of Caves of Qud that
-# returns false. The weight is a number, or a callable that weighs each event, `weigh.call(e) -> int`, asked every
-# time the event happens. One callable hears an event once, even with two ears that match it (`saque` and
-# `saque.alto`). `relay(e)` delivers an event to the ears again, with no telemetry and with the channel it came by:
-# a Thing passes on to its own channel what it hears in its space (D18, the mind).
+# Two ways to hear. `on_event`, the signal, gives every event of this channel, before anyone else. An ear,
+# `subscribe`, hears the events of one id and of its heirs, in the order of its weight, the heaviest first, and the
+# same weight in the order the ears came; one may hold it, `e.hold()`, and nobody after it hears it. One callable
+# hears an event once, even with two ears that match it (`saque` and `saque.alto`).
 #
 # The telemetry (D5: "garantir que todos os eventos passando no barramento são visiveis, tipo uma telemetria
-# global de eventos de things"): `Channel.tap(callback)` sees every event of every channel, named or not, before
-# any ear, held or not, with the name of the channel it happens on. It costs nothing while nobody taps.
+# global de eventos de things"): `Channel.tap(callback)` sees every event a Thing sends, once, when its walk ends,
+# held or not, with the name of the channel it is told on, before any ear of it; and every event sent on a channel by
+# hand. It costs nothing while nobody taps.
 #
-# A closed channel (`Channel.close(name)`, or the death of the Thing whose channel it is) leaves the catalog and
+# A closed channel (`Channel.close(name)`, or the death of the universe whose channel it is) leaves the catalog and
 # drops its ears; what is sent on it after that reaches nobody, the telemetry neither. Asking for the name again
 # makes a new one. When the game ends, `God` closes them all, `Channel.close_all()` (D24).
 #
-# A channel holds its ears, and a lambda holds what it uses: a lambda that uses a Thing, subscribed on that
-# Thing's channel, keeps the Thing alive for good, until the channel closes. Subscribe a method instead
-# (`mechanic._received`), which lets its object go: the ear of an object gone is dropped the next time its id happens.
+# A channel holds its ears, and a lambda holds what it uses: a lambda that uses a Thing keeps the Thing alive for
+# good, until the channel closes. Subscribe a method instead, which lets its object go: the ear of an object gone is
+# dropped the next time its id happens.
 extends RefCounted
 class_name Channel
 
@@ -35,10 +32,6 @@ signal on_event(e: Event)
 
 ## The id of the ear of every event, whatever its id.
 const ANY := &"*"
-## The world: the channel a Thing on no space sends in.
-const AIR := &"air"
-## What a Thing that opens a space for its group adds to its own name to name it: `quadra#1/space`.
-const SPACE := "/space"
 
 ## Its name in the catalog; empty for a channel made with `Channel.new()`, which no one asks for by name.
 var name: StringName = &""
@@ -121,6 +114,22 @@ static func send(channel_name: StringName, e: Event) -> void:
 	elif not _taps.is_empty():
 		_tell(e, channel_name)
 
+## Tells `e` to the telemetry alone, as happening on `channel_name` (D27): a Thing's event, when it is sent, in the
+## order the events are sent.
+static func told(channel_name: StringName, e: Event) -> void:
+	if e != null and e.thing_id != "" and not _taps.is_empty():
+		_tell(e, channel_name)
+
+## Tells `e` to who hears the channel of `channel_name`, `on_event` and the ears, with no telemetry (D27): a Thing's
+## event that was not held, when its walk ends, with its marks as they were left.
+static func publish(channel_name: StringName, e: Event) -> void:
+	var found: Channel = _named.get(channel_name)
+	if found == null or found.closed or e == null or e.thing_id == "":
+		return
+	e.channel = channel_name
+	found.on_event.emit(e)
+	found._deliver(e)
+
 # --- The telemetry ---
 
 ## Sees every event of every channel, `callback(e: Event, channel: StringName)`, before any ear, held or not.
@@ -173,13 +182,6 @@ func dispatch(e: Event) -> void:
 	if not _taps.is_empty():
 		_tell(e, name)
 	on_event.emit(e)
-	_deliver(e)
-
-## Delivers `e` to the ears here again, by weight, until one holds it: no telemetry, no `on_event`, and `e.channel`
-## stays the channel it came by. What a Thing does with what it hears in its space, for its mechanics (D18).
-func relay(e: Event) -> void:
-	if closed or e == null or e.thing_id == "":
-		return
 	_deliver(e)
 
 # --- Library ---
