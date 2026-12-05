@@ -51,6 +51,9 @@ class_name Mechanic
 # the public channels its Thing hears them on too.
 var _listens: Array[StringName] = []
 var _on: Array[StringName] = []
+# The same names as a set, and whether `*` is one of them: `listens_to` (D26).
+var _heard: Dictionary = {}
+var _hears_all: bool = false
 # The universe it is in, kept for one epoch (D16): `universe()`.
 var _universe: WeakRef = null
 var _universe_epoch: int = -1
@@ -167,6 +170,19 @@ func _attached() -> void:
 func _detaching() -> void:
 	pass
 
+## Whether it listens to `e`: its `listens` names the event, a name the event
+## inherits, or every event, `*`. Its Thing weighs `e` by the mechanics that do
+## (D26).
+func listens_to(e: Event) -> bool:
+	if _heard.is_empty():
+		return false
+	if _hears_all:
+		return true
+	for name: StringName in e.lineage():
+		if _heard.has(name):
+			return true
+	return false
+
 # An event on its way to the hook, unless an effect blocks it.
 func _received(e: Event) -> void:
 	if not is_blocked():
@@ -174,6 +190,10 @@ func _received(e: Event) -> void:
 
 func _read_ears() -> void:
 	_listens = _names(data.get("listens", []))
+	_heard.clear()
+	for id: StringName in _listens:
+		_heard[id] = true
+	_hears_all = _heard.has(Channel.ANY)
 	_on.clear()
 	var named: Variant = data.get("on", [])
 	for one: Variant in (named as Array if named is Array else [named]):

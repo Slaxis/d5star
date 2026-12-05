@@ -229,14 +229,20 @@ func _on_received(_e: Event) -> void:
 ## weight in the order they came. Its own, from `"weights": { "event.x": n }`
 ## as written, the closest id of the event's lineage that it names; when it
 ## names none, what it writes for every event, `"*": n` (D25, sw1:R14), an
-## event of the content or not, and 0 with no `*`; and a Thing hears for its mechanics as heavy as the heaviest of
-## them. Override it to weigh by the event's marks or the Thing's state; never
-## by a draw, so the same seed plays the same game.
+## event of the content or not, and 0 with no `*`. And a Thing hears for its
+## mechanics as heavy as the heaviest of those that listen to `e` (D26): one
+## that does not listen to it weighs nothing here, so a Thing whose only ear
+## for `e` weighs -5 weighs -5, and hears after the ones that say nothing. Its
+## own counts when its `weights` names `e`; 0 when nothing in it hears `e`.
+## Override it to weigh by the event's marks or the Thing's state; never by a
+## draw, so the same seed plays the same game.
 func weight(e: Event) -> int:
-	var heaviest: int = _own_weight(e)
+	var heaviest: Variant = _named_weight(e)
 	for mechanic: Mechanic in mechanics:
-		heaviest = maxi(heaviest, mechanic.weight(e))
-	return heaviest
+		if mechanic.listens_to(e):
+			var heavy: int = mechanic.weight(e)
+			heaviest = heavy if heaviest == null else maxi(int(heaviest), heavy)
+	return 0 if heaviest == null else int(heaviest)
 
 ## Whether it is `id`: `id` is in its chain, or a tag inside it is `id`, or
 ## one of its heirs (D9d). `coisa.is_a(&"metal")`.
@@ -382,18 +388,19 @@ func _read_declared() -> void:
 	_declared_epoch = Species.epoch
 
 # Its own weight for `e`, from its `weights`: the closest name of the event's
-# lineage that it names, else what it writes for every event, `"*"` (D25).
-func _own_weight(e: Event) -> int:
+# lineage that it names, else what it writes for every event, `"*"` (D25);
+# null when it names neither, which is not the same as weighing 0 (D26).
+func _named_weight(e: Event) -> Variant:
 	var written: Variant = data.get("weights")
 	if not written is Dictionary or (written as Dictionary).is_empty():
-		return 0
+		return null
 	var by_name: Dictionary = {}
 	for key: Variant in (written as Dictionary):
 		by_name[Thing.key_of(String(key))] = int((written as Dictionary)[key])
 	for name: StringName in e.lineage():
 		if by_name.has(name):
 			return by_name[name]
-	return by_name.get(Channel.ANY, 0)
+	return by_name.get(Channel.ANY)
 
 # The mind (D18): it hears in its space, and on each channel of `on`, what its
 # mechanics listen to, and passes it on on its own channel, where they listen.

@@ -227,7 +227,10 @@ pesa mais ouve primeiro: `weight(e)`, que toda coisa tem, lê `"weights":
 { "Event.ponto": 5 }` (o herdeiro pesa igual, 0 quando não diz; `"*": 9` é o
 peso de todo evento que as outras chaves não nomeiam, do conteúdo ou não, D25),
 e uma coisa
-pesa o tanto da mecânica mais pesada dela; no empate, a ordem de chegada. Um
+pesa, para um evento, o tanto da mecânica mais pesada dela que escuta esse
+evento (D26): a que não o escuta não conta, então um peso abaixo de 0 ouve
+depois de quem não diz nada, também entre as coisas de um espaço. No empate, a
+ordem de chegada. Um
 script pode reescrever `weight` para pesar pelas marcas, nunca por sorteio. Uma mecânica que diz `listens` escreve `_on_received`, ou o boot
 avisa (`HookValidator`); a que não ouve nada, como um efeito, não precisa,
 nem um molde (`abstract`), que nunca é feito e pode escrever o `listens` que
