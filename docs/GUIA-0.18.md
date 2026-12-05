@@ -1,6 +1,7 @@
 # Guia da 0.18: da D5Star 0.17 para a 0.18
 
-*Para a sessão de cada jogo e de cada lib que usa a D5Star. Escrito em 2026-12-04 pela cabeça do workspace (T20a).*
+*Para a sessão de cada jogo e de cada lib que usa a D5Star. Escrito em 2026-12-04 pela cabeça do workspace (T20a);
+a árvore e a rota do evento (D27) entraram em 2026-12-05, na `rc.4`.*
 
 A 0.18.0 não guarda nenhum jeito antigo, nem como apelido: [D] 2026-12-03 "NAO SE PREOCUPA COM COMPATIBILIDADE,
 QUEBRA TUDO DEIXANDO TUDO MELHOR e depois a gente reacopla direitinho nas pontas". Também não há conversor: [D]
@@ -14,7 +15,7 @@ escrita na 0.17 e na 0.18: o conteúdo em `modules/rally/content/things/quadra/`
 
 1. Guarde o resultado de hoje na `v0.17.1`. É o T19 da D5Star, e está no seu `handoff`.
 2. Fixe o submódulo na tag de ensaio mais nova:
-   `git -C addons/d5star fetch --tags && git -C addons/d5star checkout v0.18.0-rc.3`.
+   `git -C addons/d5star fetch --tags && git -C addons/d5star checkout v0.18.0-rc.4`.
    Se usa a c4rd5 ou a w4v3s, fixe também a `v0.2.0-rc.1` de cada uma. Elas já estão na 0.18.
 3. No `project.godot`, apague as linhas `Air` e `Radio` da seção `[autoload]`. Os arquivos delas não existem mais,
    e o plugin só registra os cinco que ficaram: `Log`, `Drive`, `God`, `The` e `I18n`.
@@ -25,7 +26,8 @@ escrita na 0.17 e na 0.18: o conteúdo em `modules/rally/content/things/quadra/`
    the type 'Raquete', which is the Thing 'Thing.raquete': write 'Thing.raquete.esquerda'`. Rode o jogo e siga os
    erros do boot até ele abrir.
 6. Depois o código: a tabela da seção 1 e as seções 2 a 4.
-7. Confira contra o T19. No sw1: as mesmas sementes dão a mesma partida. No pf: os mesmos MIDI, byte a byte.
+7. Confira contra o T19. No pf: os mesmos MIDI, byte a byte. No sw1, a D27 muda a ordem em que as Things ouvem, e
+   a prova é outra (seção 5).
 8. Um defeito da lib vira um pedido `R<n>` a `d5star` no seu roadmap. A cabeça conserta e solta a `rc` seguinte.
 
 ## 1. O que não existe mais
@@ -45,9 +47,9 @@ lê esta mesma tabela. Entre aspas está uma chave do JSON; sem aspas, um nome d
 | `PartsValidator` | o aviso das partes | `InsideValidator` |
 | `big_thing` | a Thing de uma mecânica | `host` |
 | `.above` | a Thing em que uma parte estava | `host` |
-| `.mind` | o canal próprio da Thing, um objeto | `own_channel()`: o canal com o nome dela |
-| `has_mind` | se o canal próprio estava aberto | `has_own_channel()` |
-| `think` | pensar: um evento no próprio canal | `send_to(self, id, marcas)` |
+| `.mind` | o canal próprio da Thing, um objeto | sai: uma Thing não tem canal, ouve o que desce a árvore (D27) |
+| `has_mind` | se o canal próprio estava aberto | sai |
+| `think` | pensar: um evento no próprio canal | `send(id, marcas)` de um evento com `"route": ["Mechanic.route.source"]` |
 | `manifest` | o fato público | `send(id, marcas, about)` |
 | `_on_event`, `_on_thought` | os dois ganchos da mecânica | `_on_received(e)`, um só |
 | `add_mechanic`, `remove_mechanic` | plugar e tirar uma mecânica | `add(coisa)` e `remove(coisa)`: qualquer Thing entra em qualquer Thing |
@@ -55,6 +57,13 @@ lê esta mesma tabela. Entre aspas está uma chave do JSON; sem aspas, um nome d
 | `"mechanics"`, `"parts"` | o que vai dentro de uma Thing | `"inside": [...]`, uma lista só |
 | `"kind"` | `part`, ou o tipo de uma Thing | sai: a Thing é o que a cadeia dela diz. A chave fica reservada, e um campo do jogo com esse nome muda de nome |
 | `"hears"`, `"watches"` | o que a mecânica ouvia: o pensado para ela e o que acontecia no espaço | `"listens": [...]`, uma lista só |
+| `send_to` | o envio direto, ao canal de outra Thing (até a `rc.3`) | `send(id, marcas, about)` de um evento com `"route": ["Mechanic.route.about"]` (D27) |
+| `own_channel`, `has_own_channel` | o canal com o nome da Thing (até a `rc.3`) | sai: uma Thing ouve o que desce a árvore |
+| `.space` | o canal público do grupo da Thing (até a `rc.3`) | sai: o fato desce da raiz; uma tela ouve `Channel.of(universo.proper_name)` |
+| `Channel.AIR`, `Channel.SPACE`, `relay` | o canal do mundo, o sufixo do espaço, o repasse (até a `rc.3`) | saem: o canal é de quem está fora das Things |
+| `weight(e)` | o peso de uma Thing para um evento, o maior ouvindo antes (até a `rc.3`) | `order(e)`, de 0, a próxima, a 100 (D27) |
+| `"weights"` | o peso por evento, `{ "Event.x": 10 }` (até a `rc.3`) | `"order": { "Event.x": 0 }`, ao contrário: 0 ouve antes. O boot para num `weights` que nomeia eventos ou `*` |
+| `"on"` | os canais públicos com nome que a mecânica ouvia (até a `rc.3`) | sai: o boot para nele |
 
 Uma chave não saiu, mas mudou de sentido: **`"species"`** agora declara a espécie dos campos da Thing (`"species":
 { "x": "int" }`, veja "Os campos e as marcas"), e a chave fica reservada. Um campo do jogo com esse nome, como o mapa
@@ -122,25 +131,34 @@ O `InsideValidator` avisa do que não faz sentido dentro, como um `universe` ou 
 Escreva `{ "id": "Tag.rapida" }` e `"inside": ["Tag.rapida"]`. Para perguntar se uma Thing tem a tag, use
 `coisa.is_a(&"rapida")`. Um efeito mira quem tem a tag com `"reaches": ["rapida"]`.
 
-### Escutar: `listens`, `weights` e `on`
+### Escutar e mandar adiante: `listens`, `priority`, `order` e `route` (D27, sw1:R9)
 
-- **`"listens": [ids]`** substitui `hears` e `watches`.
-  - Um nome pega os herdeiros: `Event.saque` ouve `Event.saque.reto`.
-  - A mecânica recebe cada evento uma vez, onde ele passa primeiro. O que é enviado à Thing dela, ou é sobre ela,
-    chega pelo canal da Thing, antes do fato, e a mecânica ainda pode mudar `e.data` ou segurar com `e.hold()`. O
-    resto chega pelo espaço.
-- **`"weights": { "Event.x": 10 }`** substitui o `"priority"` da mecânica, **com o sentido invertido**.
-  - Na 0.17, a `priority` menor ouvia antes. Na 0.18, o peso maior ouve antes, e quem não diz pesa 0.
-  - Um peso abaixo de 0 ouve depois de quem não diz nada, como a `priority` alta da 0.17. Uma Thing pesa, para um
-    evento, o maior peso entre as mecânicas dela que escutam esse evento (D26); até a `rc.2` ela nunca pesava menos
-    que 0, e o "ouvir depois" se perdia entre as Things de um espaço.
-  - `"*"` é o peso de todo evento que as outras chaves não nomeiam (D25, sw1:R14): quem escuta tudo e precisa
-    ouvir primeiro escreve `"listens": ["*"], "weights": { "*": 100 }`. Uma chave da linhagem do evento ganha do
-    `*`: com `{ "*": 100, "Event.phase": 0 }`, as fases pesam 0. A chave `"Event"` pesa todo evento do conteúdo;
-    o `*` pesa também o fato que não é um Event do conteúdo.
-  - Para pesar pelo evento ou pelo estado da Thing, sobrescreva `weight(e)`, nunca com sorteio.
+A regra: uma Thing só ouve o que um evento endereça a ela ([D] "eu deveria só ouvir meu host"), e o evento acha o
+caminho dele ([D] "E que resolve pra onde ele vai"). Não há mais canal da Thing nem espaço do grupo.
+
+- **`"listens": [ids]`** substitui `hears` e `watches`. Um nome pega os herdeiros: `Event.saque` ouve
+  `Event.saque.reto`. `"*"` pega todo evento.
+- **Por onde o fato passa.** Sem `route`, o evento vai à definição dele (o efeito pousa) e depois desce da raiz, o
+  universo de quem enviou: de cada Thing às de dentro dela que escutam, uma Thing e o que está dentro dela antes da
+  próxima. Chega a cada Thing uma vez e não entra onde nada escuta.
+- **A ordem entre irmãs** é a `priority`, depois a `order`, depois a ordem em que foram declaradas. As duas vão de
+  0 (a próxima) a 100 (a mais longe), ao contrário do peso de antes ([D] "order é bom, 0 é o proximo, 100 é la
+  longe").
+  - **`"priority"`** é dada pelo host, onde ele declara a Thing: `"inside": { "Mechanic.fase.pre": { "priority": 0 },
+    "Mechanic.fase.acao": { "priority": 10 } }`. É como o host põe as fases em sequência.
+  - **`"order": { "Event.x": 5, "*": 50 }`** é da própria Thing, por evento; a chave mais funda da linhagem do evento
+    vence, e `*` é o resto. Para ordenar pelo estado, sobrescreva `order(e)`, nunca com sorteio.
+  - Um `"weights"` de eventos da `rc.3` vira `"order"` invertido: o peso mais alto vira o número mais baixo. O boot
+    para no `weights` velho, com a Thing.
   - O `"priority"` de um efeito continua, para a ordem dos efeitos.
-- **`"on": ["nome.do.canal"]`** escuta também num canal público com nome.
+- **`"route"`**, numa definição de evento, diz onde ele começa: uma lista de mecânicas de `Mechanic.route`. A lib traz
+  `Mechanic.route` (a definição, depois a raiz), `Mechanic.route.about` (o alvo e o que está dentro dele, o envio
+  direto de antes) e `Mechanic.route.source` (quem enviou, o pensamento). Um herdeiro troca o `route` inteiro. Um
+  jeito novo de começar é uma herdeira de `Mechanic.route` que escreve `_on_sent(e)`.
+- **Quem ouve** pode mudar `e.data`, mandar adiante (`e.now(thing)`, a próxima; `e.later(thing)`, a última) ou
+  parar (`e.hold()`, que esvazia a rota).
+- **`"on"`** sai. Uma tela ouve um universo em `Channel.of(universo.proper_name)`, onde cada fato que desceu dele é
+  contado quando a rota acaba, com as marcas como ficaram; o segurado não.
 
 ### Os campos e as marcas: `species`
 
@@ -167,7 +185,7 @@ O `game.json` nomeia o universo do módulo: `"universe": "quadra"`.
 
 ## 3. O código
 
-### O gancho único e os dois envios
+### O gancho único e o envio
 
 Na 0.17:
 
@@ -187,13 +205,12 @@ func _on_received(e: Event) -> void:
 	send("Event.posicao", { "x": x, "y": y })
 ```
 
-- **O gancho.** Uma mecânica que escuta alguma coisa escreve `_on_received`, ou o boot avisa. `e.channel` diz por
-  onde o evento veio: o nome próprio da Thing (o canal dela), o espaço, ou um canal de `on`. Um molde (`abstract`)
+- **O gancho.** Uma mecânica que escuta alguma coisa escreve `_on_received`, ou o boot avisa. Um molde (`abstract`)
   pode escrever o `listens` dos herdeiros sem escrever o gancho: o aviso fala de cada herdeiro, nunca do molde (D23).
-- **`send_to(coisa, id, marcas)`:** vai direto ao canal de `coisa`. É o comando. `send_to(self, ...)` é o pensamento
-  de antes.
-- **`send(id, marcas, about)`:** é o fato público. Primeiro `about` ouve, depois a definição do evento cai, depois o
-  espaço recebe.
+- **`send(id, marcas, about)`** é o envio, um só (D27). Por onde o evento vai, o `route` da definição dele diz (seção
+  2). Um comando a outra Thing é um evento com `"route": ["Mechanic.route.about"]`, mandado com ela em `about`; um
+  pensamento, com `"route": ["Mechanic.route.source"]`; o golpe que o alvo pode mudar antes de todos ouvirem,
+  `["Mechanic.route.about", "Mechanic.route"]`.
 - A mecânica age direto só no próprio host. Para mexer em outra Thing, ela envia. Ler outra Thing é livre.
 
 ### O host
@@ -206,15 +223,18 @@ func _on_received(e: Event) -> void:
 
 ### Os canais
 
+Na 0.18 o canal é de quem está fora das Things: uma tela, um log, um teste (D27). Nenhuma Thing ouve num canal.
+
 | 0.17 | 0.18 |
 |---|---|
-| `Thing.mind` | `Thing.own_channel()` |
-| `Thing.has_mind()` | `Thing.has_own_channel()` |
-| `Thing.channel`, o `Bus` do grupo | `Thing.space`, o nome do canal público: `Channel.of(thing.space)` |
+| `Thing.mind`, `Thing.has_mind()` | saem: a Thing ouve o que desce a árvore |
+| `Thing.channel`, o `Bus` do grupo | sai. Uma tela ouve o universo em `Channel.of(universo.proper_name)` |
 | `Bus.new()` | `Channel.of(&"nome")`: o canal nasce quando alguém o pede, e `Channel.close(&"nome")` o fecha |
-| `Air.subscribe(id, cb, priority)` | `Channel.of(Channel.AIR).subscribe(id, cb, weight)`: o peso maior ouve antes |
-| `Air.dispatch(e)` | `Channel.send(Channel.AIR, e)` |
-| ouvir tudo | `Channel.tap(func(e: Event, canal: StringName) -> void: ...)`: a telemetria, todo evento de todo canal |
+| `Air.subscribe(id, cb, priority)` | `Channel.of(universo.proper_name).subscribe(id, cb, peso)`: o peso maior ouve antes |
+| `Air.dispatch(e)` | `coisa.send(id, marcas)`; à mão, só de fora das Things: `Channel.send(&"nome", e)` |
+| ouvir tudo | `Channel.tap(func(e: Event, canal: StringName) -> void: ...)`: a telemetria, cada evento uma vez, quando é enviado |
+
+`ViewHost.mount(tela)` não recebe mais o espaço, e a tela tem `channel_name`, o canal dela.
 
 Quando o jogo termina, a lib fecha todos os canais e solta a telemetria (D24, sw1:R13). Uma orelha que é um
 lambda segura a Thing que ele usa até o canal fechar; antes disso, uma Thing segura assim fazia o processo terminar
@@ -225,7 +245,7 @@ resultado. O que um autoload do jogo listado antes do `God` enviar ao sair da á
 
 - **`Match`.** A `Table` vira a `Match` (`Universe.match.<nome>` no JSON), uma Thing do módulo `d5star`, que todo
   módulo carrega sem pedir. A mesa do sw1 pode ser herdeira dela: `Universe.match.mesa`.
-- **`Universe`.** A `Match` herda do `Universe`. O `Universe` hospeda, tem o espaço e o sorteio semeado (`rng`),
+- **`Universe`.** A `Match` herda do `Universe`. O `Universe` hospeda, é a raiz de onde os fatos descem, tem um canal pelo nome dele e o sorteio semeado (`rng`),
   `start(semente)` e `put(coisa, under)`. A `Match` acrescenta as fases, o turno (`play_turn()`) e o dado.
 - **`universe()`.** O `table()` da mecânica vira `universe()`, o primeiro universo subindo pelos hosts.
 - **`versus` e `against`** saem da `Mechanic` e vão para a `Match`: `(universe() as Match).versus(a, b)`.
@@ -249,8 +269,10 @@ resultado. O que um autoload do jogo listado antes do `God` enviar ao sair da á
 
 ## 4. Os nomes reservados
 
-A lib declara 73 `class_name` (a lista está no `README.md`, em "Nomes reservados"). Os dez novos são `Box`,
-`Channel`, `Content`, `InsideValidator`, `Lang`, `Match`, `Species`, `SpeciesValidator`, `Tag` e `Universe`. Um
+A lib declara 74 `class_name` (a lista está no `README.md`, em "Nomes reservados"). Os onze novos são `Box`,
+`Channel`, `Content`, `EarsValidator`, `InsideValidator`, `Lang`, `Match`, `Species`, `SpeciesValidator`, `Tag` e
+`Universe`. A lib também tem as Things `route`, `about`, `source` e `swap`, e o nome é único: o jogo não usa esses
+nomes nas suas. Um
 projeto que declare um deles não abre. Hoje isso acontece só com o sw1, que declara `class_name Box`.
 
 ## 5. Por projeto
@@ -274,6 +296,7 @@ convertida.
 - **Suba a w4v3s** para a `v0.2.0-rc.1`. O compositor dela passa a montar um `Universe` no lugar da `Table`, e o campo
   `kind` dos gestos vira `role`.
 - **A prova** são os MIDI do T19: os mesmos, byte a byte.
+- **A D27** não pede nada ao pf: ele só usa `put` e `listens`, sem peso. Suba para a `rc.4` e confira os MIDI.
 
 ### sw1, o Scrap Tribes
 
@@ -311,7 +334,13 @@ São 3761 no total.
 - **A mesa.** Vira uma herdeira da `Match`, `Universe.match.mesa`, e no código `Table` vira `Match` e `table()` vira
   `universe() as Match`.
 - **A carta.** Continua nativa pelo `"natives"` do `d5star.json` (`card`), e a c4rd5 sobe para a `v0.2.0-rc.1`.
-- **A prova** são as partidas do T19: as mesmas sementes dão a mesma partida.
+- **A D27** (o R9) troca a coordenação dos eventos. Contado na `rc.3`, no ramo `d518`:
+  - 134 `weights` de eventos viram `order` (invertido) ou, para as fases, a `priority` que a mesa dá a cada uma;
+  - 5 `send_to` viram `send` de um evento com `route` (`Mechanic.route.about` para o comando);
+  - 4 orelhas em `Channel.of(bus)` e os 2 `.space` (`mesa.gd:170`, `play.gd:79`) saem: a tela ouve
+    `Channel.of(mesa.proper_name)`, e `views.mount(tela, bus)` perde o segundo argumento.
+- **A prova** muda: a ordem de quem ouve é outra, então as sementes do T19 não dão mais as mesmas partidas. A prova é
+  a mesma semente dar a mesma partida, duas vezes, e os testes do R9 passarem.
 
 ### c4rd5
 
