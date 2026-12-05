@@ -1,6 +1,6 @@
 # Tests for the Universe (D11a, sw1:R6, "o Universe é o agregado e o World é uma cena daquele Universe"): the Thing
-# that holds a game, with the seeded draw of the match and a space of its own, the public channel of every Thing put
-# in it; a Match is a universe with phases, turns and a die. A game with no turns plays on a universe alone.
+# that holds a game, with the seeded draw of the match, the root its Things' facts go down from (D27), and a channel
+# where a screen hears them; a Match is a universe with phases, turns and a die. A game with no turns plays on a universe alone.
 #
 # And the boot (D11b): the module names its universe in its `game.json`, the Game makes it and starts it, and the
 # fact `started` it sends about itself is the boot of the module, heard by a mechanic inside it. The World, the
@@ -25,7 +25,8 @@ func tests() -> Array:
 		"test_a_world_is_a_node_that_holds_a_3d_map",
 	]
 
-# A universe with no match: what is put in it shares its space and hears there, and the same seed draws the same.
+# A universe with no match: what is put in it is inside it, its facts go down from it and are told on its channel,
+# and the same seed draws the same.
 func test_a_universe_with_no_turns_hosts_and_draws_by_seed(h: TestHelper) -> void:
 	var one: Universe = _bare()
 	h.assert_true(one != null and not one is Match, "a universe of a game with no turns is made, and is no match")
@@ -33,16 +34,16 @@ func test_a_universe_with_no_turns_hosts_and_draws_by_seed(h: TestHelper) -> voi
 	var ball: Thing = God.things.create("bola") as Thing
 	one.put(ball)
 	h.assert_true(ball.host == one, "a Thing put in it is inside it")
-	h.assert_eq(ball.space, StringName(String(one.proper_name) + Channel.SPACE), "and shares its space")
+	h.assert_true(ball.top() == one, "and it is the root of the ball's tree")
 	_heard.clear()
-	Channel.of(one.space).subscribe(&"chegada", _hear)
+	Channel.of(one.proper_name).subscribe(&"chegada", _hear)
 	ball.send("event.chegada", { "lado": "esquerda" })
-	h.assert_eq(_heard, ["chegada"] as Array[String], "what a Thing in it sends in public, its space hears")
-	Channel.of(one.space).unsubscribe(&"chegada", _hear)
+	h.assert_eq(_heard, ["chegada"] as Array[String], "what a Thing in it sends, its channel tells")
+	Channel.of(one.proper_name).unsubscribe(&"chegada", _hear)
 	var other: Universe = _bare()
 	other.start(7)
 	h.assert_eq([one.rng.randi(), one.rng.randi()], [other.rng.randi(), other.rng.randi()], "the same seed draws the same")
-	h.assert_true(one.space != other.space, "and each universe has a space of its own")
+	h.assert_true(one.proper_name != other.proper_name, "and each universe has a channel of its own")
 
 # A Match is a universe: start opens it as a universe does, with its dice, and a turn plays its phases.
 func test_a_match_is_a_universe_with_phases(h: TestHelper) -> void:
@@ -52,7 +53,6 @@ func test_a_match_is_a_universe_with_phases(h: TestHelper) -> void:
 	var bare: Universe = _bare()
 	bare.start(7)
 	h.assert_eq(court.rng.seed, bare.rng.seed, "seeded as a universe is")
-	h.assert_eq(court.space, StringName(String(court.proper_name) + Channel.SPACE), "with a space of its own")
 	h.assert_true(court.dice != null and court.dice.host == court, "and its dice inside it")
 	court.play_turn()
 	h.assert_eq(court.turn, 1, "a turn plays its phases and counts")

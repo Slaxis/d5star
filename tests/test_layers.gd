@@ -101,9 +101,9 @@ func test_god_runs_the_validators_and_says_what_stops_the_boot(h: TestHelper) ->
 	var names: Array[String] = []
 	for v: Validator in running:
 		names.append((v.get_script() as Script).get_global_name())
-	h.assert_eq(names, ["AncestorValidator", "ClassRefValidator", "DrawValidator", "EffectValidator", "HookValidator",
-		"InsideValidator", "RefsValidator", "ScriptBindingValidator", "SpeciesValidator"] as Array[String],
-		"the nine validators of the library, by the path of their script")
+	h.assert_eq(names, ["AncestorValidator", "ClassRefValidator", "DrawValidator", "EarsValidator", "EffectValidator",
+		"HookValidator", "InsideValidator", "RefsValidator", "ScriptBindingValidator", "SpeciesValidator"] as Array[String],
+		"the ten validators of the library, by the path of their script")
 	h.assert_eq([God.things.validate(), God.boot_errors()], [[], []], "the rally says nothing, and boots")
 	var script := GDScript.new()
 	script.source_code = "extends Validator

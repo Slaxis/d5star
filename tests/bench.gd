@@ -49,11 +49,11 @@ func _ready() -> void:
 		print("bench: the match changed (%d events, kept %d): the time is of another match" % [events, int(kept["events"])])
 	get_tree().quit(1 if ratio > LIMIT else 0)
 
-# The events of one match in the court's space, as the telemetry sees them (D5).
+# The events of one match told on the court's channel, as the telemetry sees them (D5, D27).
 func _count() -> int:
 	var game: RefCounted = (load(PARTIDA) as Script).new()
 	game.start(SEED)
-	var space: StringName = game.court.space
+	var space: StringName = game.court.proper_name
 	var seen: Array[int] = [0]
 	var count: Callable = func(_e: Event, channel: StringName) -> void:
 		if channel == space:

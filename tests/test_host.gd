@@ -108,7 +108,7 @@ func test_the_table_puts_a_thing_inside_it_or_inside_another(h: TestHelper) -> v
 	court.put(ball, racket)
 	h.assert_true(racket.host == court and ball.host == racket, "put on the match, or inside a Thing on it")
 	h.assert_true(court.dice != null and court.dice.host == court, "the dice are inside the match too")
-	h.assert_eq(ball.space, court.space, "and both talk in the match's space")
+	h.assert_true(ball.top() == court and racket.top() == court, "and the match is the root of both")
 
 # `inside` names what goes in, a Thing or a mechanic, and gives each its fields; an heir inherits it, and takes one
 # out with `{"-": [...]}`.

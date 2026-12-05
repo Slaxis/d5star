@@ -1,8 +1,8 @@
 # Tests for the channel (D5, D6, D7). A channel is asked for by its name and born the first time; an ear hears an
 # id and its heirs by priority, and one that holds stops the ones after it; a closed channel hears nothing; the
-# telemetry sees every event of every channel. God names each Thing it makes, `bola#3`, and its name is its channel,
-# which dies with it. A Thing is sent to on its own channel and sends in the space of its group, or in the air;
-# there is no Bus and no Air any more.
+# telemetry sees every event of every channel. God names each Thing it makes, `bola#3`. No Thing uses a channel
+# (D27): a fact that went down from a root is told, when its walk ends, on the root's channel, where a screen hears a
+# universe, and the universe's channel dies with it; there is no Bus and no Air any more.
 #
 # They run on the rally, which the runner activates: its events, `event.tick` and the family `event.saque`, and its
 # Things, the ball and the paddles.
@@ -21,11 +21,8 @@ func tests() -> Array:
 		"test_the_telemetry_sees_every_event_of_every_channel",
 		"test_the_telemetry_sees_a_held_event_too",
 		"test_god_names_each_thing_it_makes_by_its_name_and_count",
-		"test_the_channel_of_a_thing_dies_with_it",
-		"test_a_thought_goes_on_the_things_own_channel",
-		"test_an_event_says_the_channel_it_came_by",
-		"test_a_fact_happens_in_the_space_of_the_group_or_in_the_air",
-		"test_the_space_of_a_table_dies_with_the_table",
+		"test_a_fact_is_told_on_the_channel_of_its_root",
+		"test_the_channel_of_a_universe_dies_with_it",
 		"test_there_is_no_bus_and_no_air",
 		"test_closing_every_channel_drops_the_ears_and_the_telemetry",
 		"test_a_thing_an_ear_holds_ends_with_the_game",
@@ -137,63 +134,35 @@ func test_god_names_each_thing_it_makes_by_its_name_and_count(h: TestHelper) -> 
 	h.assert_true(String(voo.proper_name).begins_with("voo#"), "its mechanic is named too: %s" % voo.proper_name)
 	h.assert_true(one.clone().proper_name != one.proper_name, "a clone is another Thing, with a name of its own")
 
-func test_the_channel_of_a_thing_dies_with_it(h: TestHelper) -> void:
-	var ball: Thing = God.things.create("thing.bola") as Thing
-	var named: StringName = ball.proper_name
-	h.assert_true(Channel.has(named), "its mechanic plugged in, so its channel is open: %s" % named)
-	ball = null
-	h.assert_true(not Channel.has(named), "and the channel closes when the Thing dies")
-
-func test_a_thought_goes_on_the_things_own_channel(h: TestHelper) -> void:
-	var ball: Thing = God.things.create("thing.bola") as Thing
-	var heard: Array[String] = []
-	Channel.of(ball.proper_name).subscribe(&"event.posicao", func(e: Event) -> void: heard.append(e.thing_id))
-	var seen: Array[StringName] = []
-	var tap: Callable = func(_e: Event, channel: StringName) -> void: seen.append(channel)
-	Channel.tap(tap)
-	ball.send_to(ball, "event.posicao")
-	Channel.untap(tap)
-	h.assert_eq(heard, ["posicao"] as Array[String], "an ear on its channel hears what is sent to it")
-	h.assert_eq(seen, [ball.proper_name] as Array[StringName], "and the telemetry sees it on its channel")
-
-# The one hook reads where an event came from (D10a): the Thing's own channel, the space, a public channel.
-func test_an_event_says_the_channel_it_came_by(h: TestHelper) -> void:
-	var court: Match = God.things.create("universe.match.quadra") as Match
-	court.start(1)
-	var ball: Thing = God.things.create("thing.bola") as Thing
-	court.put(ball)
-	var thought: Event = ball.send_to(ball, "event.posicao")
-	h.assert_eq(thought.channel, ball.proper_name, "a thought comes on the Thing's own channel")
-	var fact: Event = ball.send("event.chegada")
-	h.assert_eq(fact.channel, court.space, "a fact of the space comes on the space")
-	var radio: Event = Event.make("event.tick")
-	Channel.of(&"test.radio").dispatch(radio)
-	h.assert_eq(radio.channel, &"test.radio", "and one sent on a public channel, on it")
-	Channel.close(&"test.radio")
-
-func test_a_fact_happens_in_the_space_of_the_group_or_in_the_air(h: TestHelper) -> void:
+# A screen hears a universe on its channel (D27): each fact that went down from the universe is told there once, when
+# its walk ends, with its marks as they were left; a Thing in no universe is the root of its own.
+func test_a_fact_is_told_on_the_channel_of_its_root(h: TestHelper) -> void:
 	var court: Match = God.things.create("universe.match.quadra") as Match
 	court.start(1)
 	var ball: Thing = God.things.create("thing.bola") as Thing
 	var alone: Thing = God.things.create("thing.bola") as Thing
 	court.put(ball)
+	var heard: Array[String] = []
+	Channel.of(court.proper_name).subscribe(&"event.chegada", func(e: Event) -> void: heard.append(String(e.data.get("lado", ""))))
 	var seen: Array[StringName] = []
 	var tap: Callable = func(_e: Event, channel: StringName) -> void: seen.append(channel)
 	Channel.tap(tap)
-	ball.send("event.chegada")
-	alone.send("event.chegada")
+	var fact: Event = ball.send("event.chegada", { "lado": "oeste" })
+	alone.send("event.chegada", { "lado": "leste" })
 	Channel.untap(tap)
-	h.assert_eq(court.space, StringName(String(court.proper_name) + "/space"), "the match opens a space by its name")
-	h.assert_eq(seen, [court.space, Channel.AIR] as Array[StringName],
-		"a Thing on the match sends in its space, and a Thing in no group in the air")
+	h.assert_eq(heard, ["oeste"] as Array[String], "a screen on the match's channel hears the fact of a Thing in it")
+	h.assert_eq(fact.channel, court.proper_name, "which says the channel it was told on")
+	h.assert_eq(seen, [court.proper_name, alone.proper_name] as Array[StringName],
+		"and the telemetry sees each fact once, on the channel of its root: the match, and a Thing in none")
 
-func test_the_space_of_a_table_dies_with_the_table(h: TestHelper) -> void:
+func test_the_channel_of_a_universe_dies_with_it(h: TestHelper) -> void:
 	var court: Match = God.things.create("universe.match.quadra") as Match
 	court.start(1)
-	var space: StringName = court.space
-	h.assert_true(Channel.has(space), "the match's mechanic watches in its space, so it is open")
+	var named: StringName = court.proper_name
+	Channel.of(named)
+	h.assert_true(Channel.has(named), "a screen asked for the match's channel: %s" % named)
 	court = null
-	h.assert_true(not Channel.has(space), "and it closes when the match dies")
+	h.assert_true(not Channel.has(named), "and it closes when the match dies")
 
 func test_there_is_no_bus_and_no_air(h: TestHelper) -> void:
 	var classes: Array[String] = []
@@ -215,7 +184,7 @@ func test_closing_every_channel_drops_the_ears_and_the_telemetry(h: TestHelper) 
 	var its_name: StringName = (kept.get_ref() as Thing).proper_name
 	Channel.close_all()
 	h.assert_eq(Channel.names(), [] as Array[StringName], "no channel is left in the catalog")
-	h.assert_true(kept.get_ref() == null, "and the Thing an ear held is gone, its channel closed twice with no harm")
+	h.assert_true(kept.get_ref() == null, "and the Thing an ear held is gone")
 	Channel.send(&"test.all.a", Event.make("event.tick"))
 	Channel.send(&"test.all.b", Event.make("event.tick"))
 	Channel.send(its_name, Event.make("event.tick"))
@@ -227,7 +196,7 @@ func test_closing_every_channel_drops_the_ears_and_the_telemetry(h: TestHelper) 
 # A Thing only an ear of its own channel holds: made here, so that nothing of the test keeps it.
 func _held_by_its_own_ear(heard: Array[String]) -> WeakRef:
 	var held: Thing = God.things.create("bola")
-	held.own_channel().subscribe(&"event.tick", func(_e: Event) -> void: heard.append(held.thing_id))
+	Channel.of(held.proper_name).subscribe(&"event.tick", func(_e: Event) -> void: heard.append(held.thing_id))
 	return weakref(held)
 
 # The proof is the end of this very process: the ears below are left on purpose, each holding a Thing with its own
@@ -238,10 +207,9 @@ func test_a_thing_an_ear_holds_ends_with_the_game(h: TestHelper) -> void:
 	var kept: Array[WeakRef] = []
 	for at: int in 20:
 		var held: Thing = God.things.create("bola")
-		held.own_channel()
 		Channel.of(&"test.kept").subscribe(&"event.tick", func(_e: Event) -> void: held.attribute("x"))
 		var own: Thing = God.things.create("bola")
-		own.own_channel().subscribe(&"event.tick", func(_e: Event) -> void: own.attribute("x"))
+		Channel.of(own.proper_name).subscribe(&"event.tick", func(_e: Event) -> void: own.attribute("x"))
 		kept.append(weakref(held))
 		kept.append(weakref(own))
 	var alive: int = 0

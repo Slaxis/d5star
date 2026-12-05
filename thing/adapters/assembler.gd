@@ -1,6 +1,6 @@
 # ThingAssembler — given an instance and its resolved ThingType, makes
 # each Thing the type puts inside it (D9c) and puts it in, `owner.add`: a
-# mechanic among them plugs in, and hears the owner's channel. No scene
+# mechanic among them plugs in. No scene
 # tree involvement.
 #
 # What goes inside is a Thing too, so it may hold Things of its own, and
@@ -9,7 +9,7 @@
 # The fields the Thing gives one inside it (J204), `"inside": {"work":
 # {"dc": 12}}`, merge over that Thing's own data before it goes in, each
 # writing over the one before, as a layer of the Mesclar does: so a
-# mechanic's `listens`, `weights` and `on` may come from the Thing too.
+# mechanic's `listens`, `order` and `priority` may come from the Thing too.
 extends RefCounted
 class_name ThingAssembler
 

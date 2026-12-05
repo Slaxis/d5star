@@ -1,7 +1,7 @@
 # Match — a universe of turns (J189, D11a), a common Thing of the library's own
 # module (D13a; the Table before: "eu quero mudar o nome table, acho q faz
-# sentido pro sw1 mas nao eh um bom nome generico"): a Universe, with its space
-# and its seeded draw, and on top of it its dice and its phases, the facts it
+# sentido pro sw1 mas nao eh um bom nome generico"): a Universe, the root of
+# its Things and its seeded draw, and on top of it its dice and its phases, the facts it
 # sends in order on each turn. A game names its own as a heir:
 #
 #   {
@@ -11,8 +11,9 @@
 #   }
 #
 # The match runs no mechanic by itself: whatever moves in a phase is a mechanic
-# that listens to the phase, and the channel calls them by their weight, the
-# agenda of the match. At the end of each turn every effect on the match counts
+# that listens to the phase, and the phase goes down from the match to each,
+# in the order each host gave the Things inside it (D27), the agenda of the
+# match. At the end of each turn every effect on the match counts
 # a turn down, and one that runs out leaves its Thing, which sends
 # `effect_over`, with the name of the effect in the mark `effect`; the module
 # gives that event its text. A mechanic finds the match it plays on as its
@@ -33,7 +34,7 @@ var turn: int = 0
 
 # --- Tools ---
 
-## Plays one turn: each phase, in order, is a fact in its space, with the turn
+## Plays one turn: each phase, in order, is a fact that goes down from it, with the turn
 ## in its mark `turn`; then each effect on the match counts a turn down.
 func play_turn() -> void:
 	var phases: Variant = attribute("phases", [])
