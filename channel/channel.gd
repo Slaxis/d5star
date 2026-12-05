@@ -20,11 +20,11 @@
 #
 # A closed channel (`Channel.close(name)`, or the death of the Thing whose channel it is) leaves the catalog and
 # drops its ears; what is sent on it after that reaches nobody, the telemetry neither. Asking for the name again
-# makes a new one.
+# makes a new one. When the game ends, `God` closes them all, `Channel.close_all()` (D24).
 #
 # A channel holds its ears, and a lambda holds what it uses: a lambda that uses a Thing, subscribed on that
-# Thing's channel, keeps the Thing alive for good. Subscribe a method instead (`mechanic._received`), which lets
-# its object go: the ear of an object gone is dropped the next time its id happens.
+# Thing's channel, keeps the Thing alive for good, until the channel closes. Subscribe a method instead
+# (`mechanic._received`), which lets its object go: the ear of an object gone is dropped the next time its id happens.
 extends RefCounted
 class_name Channel
 
@@ -94,6 +94,14 @@ static func close(channel_name: StringName) -> void:
 	var found: Channel = _named.get(channel_name)
 	if found != null:
 		found._close()
+
+## Closes every channel and drops the telemetry. The library does it when the game ends (D24, sw1:R13), while the
+## classes still stand: what an ear held, as the Thing a lambda uses, dies there, in order, and not when Godot takes
+## the classes down, where a Thing that closes its channel finds no `Channel` any more.
+static func close_all() -> void:
+	for found: Channel in _named.values():
+		found._close()
+	_taps.clear()
 
 ## The names of the open channels, sorted.
 static func names() -> Array[StringName]:
@@ -195,11 +203,17 @@ static func _tell(e: Event, channel_name: StringName) -> void:
 		if tap_callback.is_valid():
 			tap_callback.call(e, channel_name)
 
+# Its ears are let go last, out of it already: one of them may hold the Thing whose channel this is, which closes
+# it again as it dies.
 func _close() -> void:
+	if closed:
+		return
 	closed = true
-	_ears.clear()
 	if name != &"" and _named.get(name) == self:
 		_named.erase(name)
+	var held: Dictionary = _ears
+	_ears = {}
+	held.clear()
 
 # The ears that hear `e`, by weight, then by arrival, each callable once. One list, as it is kept; several, the
 # lists of its lineage and of `ANY`, merged. A weight that weighs each event is asked here.

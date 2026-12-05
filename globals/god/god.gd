@@ -39,6 +39,12 @@ func _ready() -> void:
 		Drive.active_module_changed.connect(hub.on_module_changed)
 	saves.apply_settings(saves.load_settings())
 
+# The game ends (D24, sw1:R13): every channel closes here, after the scene and the autoloads of the game left the
+# tree, and before Godot takes the classes down. What an ear held dies now, with `Channel` still there to close its
+# own channel; left for later, each such Thing ended in a script error and the process in a crash.
+func _exit_tree() -> void:
+	Channel.close_all()
+
 # Every reason the game must not boot: a Thing with no Def to hold it, the
 # Drive's, and an id that points to nothing, which the validators of the
 # content find (D12c, sw1:R1; D14c).
