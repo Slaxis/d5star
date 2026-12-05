@@ -405,8 +405,8 @@ campos que a de fora dá a ela, mesclados por cima dos dados dela quando entra:
 a fazenda põe `{ "work": { "dc": 12 } }`, a mina `{ "work": { "dc": "+4" } }`
 sobre o 10 do `work`, e o `Mechanic.work` fica como estava. Um campo que a de
 dentro não tem é aviso no boot (`InsideValidator`), menos `listens`,
-`order` e `priority`, que a lib lê de toda coisa. O boot para no `on` e no
-`weights` de eventos, chaves da 0.18 de antes que não dizem mais o que diziam
+`order` e `priority`, que a lib lê de toda coisa. O boot para numa lista `on`
+de mecânica e no `weights` de eventos, chaves da 0.18 de antes que não dizem mais o que diziam
 (`EarsValidator`), e avisa de uma `priority` ou `order` fora de 0 a 100 e de
 um `route` que não é lista de mecânicas. Também é aviso o que não faz
 sentido dentro (D17): uma herdeira de `event`, que acontece e passa, ou de
