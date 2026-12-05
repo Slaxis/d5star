@@ -27,6 +27,8 @@ func tests() -> Array:
 		"test_a_fact_happens_in_the_space_of_the_group_or_in_the_air",
 		"test_the_space_of_a_table_dies_with_the_table",
 		"test_there_is_no_bus_and_no_air",
+		"test_closing_every_channel_drops_the_ears_and_the_telemetry",
+		"test_a_thing_an_ear_holds_ends_with_the_game",
 	]
 
 func test_a_channel_is_asked_by_its_name_and_born_once(h: TestHelper) -> void:
@@ -200,3 +202,50 @@ func test_there_is_no_bus_and_no_air(h: TestHelper) -> void:
 	h.assert_true(classes.has("Channel") and not classes.has("Bus"), "the class is Channel, and Bus is gone")
 	var root: Window = (Engine.get_main_loop() as SceneTree).root
 	h.assert_true(not root.has_node("Air"), "and no autoload Air")
+
+# What the library does when the game ends (D24): every channel closes and the telemetry is dropped.
+func test_closing_every_channel_drops_the_ears_and_the_telemetry(h: TestHelper) -> void:
+	var heard: Array[String] = []
+	var seen: Array[String] = []
+	Channel.of(&"test.all.a").subscribe(&"event.tick", func(_e: Event) -> void: heard.append("a"))
+	Channel.of(&"test.all.b").subscribe(Channel.ANY, func(_e: Event) -> void: heard.append("b"))
+	Channel.tap(func(e: Event, _channel: StringName) -> void: seen.append(e.thing_id))
+	var kept: WeakRef = _held_by_its_own_ear(heard)
+	h.assert_true(kept.get_ref() != null, "an ear that uses a Thing, on its own channel, keeps it alive")
+	var its_name: StringName = (kept.get_ref() as Thing).proper_name
+	Channel.close_all()
+	h.assert_eq(Channel.names(), [] as Array[StringName], "no channel is left in the catalog")
+	h.assert_true(kept.get_ref() == null, "and the Thing an ear held is gone, its channel closed twice with no harm")
+	Channel.send(&"test.all.a", Event.make("event.tick"))
+	Channel.send(&"test.all.b", Event.make("event.tick"))
+	Channel.send(its_name, Event.make("event.tick"))
+	h.assert_eq(heard, [] as Array[String], "nobody hears after it")
+	h.assert_eq(seen, [] as Array[String], "the telemetry neither")
+	h.assert_true(not Channel.of(&"test.all.a").closed, "and asking for a name again makes a new channel")
+	Channel.close(&"test.all.a")
+
+# A Thing only an ear of its own channel holds: made here, so that nothing of the test keeps it.
+func _held_by_its_own_ear(heard: Array[String]) -> WeakRef:
+	var held: Thing = God.things.create("bola")
+	held.own_channel().subscribe(&"event.tick", func(_e: Event) -> void: heard.append(held.thing_id))
+	return weakref(held)
+
+# The proof is the end of this very process: the ears below are left on purpose, each holding a Thing with its own
+# channel open, as a screen of a game does. `God` closes every channel as the tree goes (D24), so they die there;
+# were they left for Godot to take down with the classes, each would end in "Nonexistent function 'close' in base
+# 'GDScript'" and the process in a crash, exit 139, which the host reads as red.
+func test_a_thing_an_ear_holds_ends_with_the_game(h: TestHelper) -> void:
+	var kept: Array[WeakRef] = []
+	for at: int in 20:
+		var held: Thing = God.things.create("bola")
+		held.own_channel()
+		Channel.of(&"test.kept").subscribe(&"event.tick", func(_e: Event) -> void: held.attribute("x"))
+		var own: Thing = God.things.create("bola")
+		own.own_channel().subscribe(&"event.tick", func(_e: Event) -> void: own.attribute("x"))
+		kept.append(weakref(held))
+		kept.append(weakref(own))
+	var alive: int = 0
+	for one: WeakRef in kept:
+		alive += 1 if one.get_ref() != null else 0
+	h.assert_eq(alive, 40, "each ear keeps its Thing alive, until the game ends")
+	h.assert_true(God.has_method("_exit_tree"), "and God closes every channel as it leaves the tree")
