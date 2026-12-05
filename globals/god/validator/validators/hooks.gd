@@ -7,8 +7,9 @@
 #     library has hooks, as a Mechanic's: a typo such as `_on_thougth`, which
 #     nobody would ever call;
 #   - a method of the library it overrides that is no hook, such as `send`
-#     (`weight`, how much an event weighs to it, is one any Thing may write),
-#     `send_to` or `attach`, which the library calls and counts on;
+#     or `attach`, which the library calls and counts on (`order` and
+#     `priority`, its place among the Things of its host, any Thing may
+#     write, D27);
 #   - under a library script that names its hooks, a public method that is none
 #     of them: a typo such as `scroe` for a card's `score`, which nobody would
 #     ever call either. A helper of such a script starts with `_`;
@@ -35,8 +36,8 @@ const LIBRARY := "res://addons/d5star/"
 const NAMED := "HOOKS"
 # The one hook of a mechanic (D10a).
 const RECEIVED := "_on_received"
-# The methods of the library any Thing may override, with no `_on_` (D18).
-const OPEN: Array[String] = ["weight"]
+# The methods of the library any Thing may override, with no `_on_` (D27).
+const OPEN: Array[String] = ["order", "priority"]
 
 var _func: RegEx = RegEx.create_from_string("(?m)^(?:static\\s+)?func\\s+([A-Za-z_][A-Za-z0-9_]*)")
 # The methods of each script read, by its path.
