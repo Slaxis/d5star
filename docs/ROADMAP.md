@@ -39,6 +39,7 @@ pra frente".
 | P15 | As Things comuns | D4, D13a, D13b, D15 | O major das Things |
 | P16 | As camadas | D14a, D14b, D14c, D14d, D14e | O major das Things |
 | P17 | A migração | D19, T20a, T20b, D20, D21, D22, D23, D24, D25, D26, D27 | O major das Things |
+| P18 | As threads | D28 | |
 
 ## Backlog
 
@@ -104,6 +105,7 @@ pra frente".
 | D15 | [P] 2026-12-03 (S2 do T3, aceito) a cena de um módulo pedido vale para quem o pede: hoje o `PathManager.scene_path` só olha o módulo ativo e o `scene/` do jogo, então um mod que pede o jogo (`requires`) e só muda números perde as telas dele. Junto com o D4, que também ensina o `ModuleManager` a achar o que outro módulo traz [D] 2026-12-03 --dont-ask: junto com o D4; a quadra volta para dentro do `rally` | O major das Things |
 | T14 | o FlagFootballManager (parado, na D5Star 0.4.x) e a SugarLoaf entram no workspace; conferir se `sugar-loaf/engine/` é uma cópia antiga da D5Star | |
 | T15 | os jogos da LXZ entram no workspace quando o autor disser quais | |
+| D28 | [P] 2026-12-06 (do pf:R22, na w4v3s; [D] "segue no q tu achar melhor") mandar eventos fora da thread principal: o compositor da w4v3s manda eventos (`send`) numa thread à parte, e um jogo pode mandar os dele na principal ao mesmo tempo. Hoje a lib enche caches compartilhados na primeira vez: `Event._looked` (limpo quando muda o `Species.epoch`), `Thing._name_keys`, `Channel._named`, e conta `Effect._arrivals`; duas threads que os escrevam juntas correm. O pedido é que um `send` numa thread à parte dê o mesmo resultado que na principal, sem corrida, com um teste que o prove. O pf não corre hoje: o código dele não manda eventos, e só uma thread compõe. Depois da 0.18.0 |  |
 
 ## Pedidos
 
