@@ -122,9 +122,10 @@ O que uma coisa tem é uma lista só, `"has": [...]` (D9c; `inside` até a
 0.18.0-rc.5, D30): o
 catálogo faz cada coisa que ela nomeia e a põe dentro de cada instância, uma
 mecânica, que se pluga, ou qualquer outra coisa, `{ "id": "Thing.caixa",
-"has": ["bola", "Effect.embalo"] }`. `mechanics`, `parts`, `kind` e `inside`
+"has": ["bola", "Mechanic.voo"] }`. `mechanics`, `parts`, `kind` e `inside`
 não são mais campos: são erro, com o caminho e a chave a escrever. Uma coisa é o que a cadeia dela diz, e
-uma mecânica é herdeira de `mechanic`.
+uma mecânica é herdeira de `mechanic`. O que uma coisa é por papel é outra
+lista, `"is": [...]` (D31): as Tags dela (veja "As tags").
 
 ---
 
@@ -273,8 +274,9 @@ O que se envia é um `Event`, uma coisa. Uma mecânica envia como a coisa dela.
 a põe dentro, e daí `coisa.host` é quem a hospeda e o host a tem: `host.has_()`
 a lista.
 É uma relação só, no lugar do `big_thing` da mecânica e do `above` da coisa.
-Uma mecânica dentro de uma coisa se pluga nela; um efeito no host alcança tudo
-o que está dentro dele, em qualquer profundidade; o host é dono do que está
+Uma mecânica dentro de uma coisa se pluga nela; uma Tag no `is` dela lhe traz
+o que a Tag faz; um efeito `around` no host alcança tudo o que está dentro
+dele, em qualquer profundidade (D31); o host é dono do que está
 dentro, e a coisa aponta para o host de leve (`WeakRef`). `add` tira a coisa
 do host em que ela estava e devolve `false` quando ela não entra (nela mesma,
 ou numa coisa que está dentro dela); `remove` a tira. O `Universe` põe cada
@@ -284,8 +286,9 @@ seus: o efeito não sobe da mecânica para o host.
 **Os *thing methods*** (D30, sw1:R16). Um *thing method* termina em `_` e só
 pergunta o que a Thing é ou tem, pelas chaves `is` e `has`: responde e não muda
 nada. A família é fechada (`is_`, `has_`) e cresce só com o sim do autor.
-`coisa.has_()` é o que ela tem no primeiro nível, e `coisa.has_(&"x")` só o que
-é `x`: uma cópia, nunca nula, vazia quando não há. Cada coisa responde só por
+`coisa.is_(&"x")` diz se ela é `x` (D31, veja "As tags"). `coisa.has_()` é o
+que ela tem no primeiro nível, contando o que as Tags dela trouxeram, e
+`coisa.has_(&"x")` só o que `is_(&"x")`: uma cópia, nunca nula, vazia quando não há. Cada coisa responde só por
 si ("se a pergunta é algo que eu tenho, é sempre o 1"): para descer, pergunte
 ao `has_` de cada uma. A lista é privada, `_has`, e só `add` e `remove` a mudam.
 
@@ -303,14 +306,34 @@ dificuldade)`. Um jogo escreve a sua como herdeira, `Universe.match.mesa`.
 Uma mecânica acha o universo da coisa dela com `universe()`, e a partida com
 `universe() as Match`.
 
-**As tags** (D9d). Uma tag é uma coisa dentro de outra, da nativa `tag`, sem
-gancho e sem dado: `{ "id": "Tag.rapida" }` e a bola com
-`"has": ["Mechanic.voo", "Tag.rapida"]`. `coisa.is_a(&"rapida")` pergunta
-o que a coisa é, pela cadeia dela ou por uma tag dentro dela, ou herdeira de
-uma. Um efeito com `"reaches": ["rapida"]` alcança só as coisas que são uma
-delas; sem `reaches`, alcança todas. A tag entra e sai como qualquer coisa,
-`add` e `remove`, e não há o atalho `"tags"`. (`is` é palavra reservada do
-GDScript; por isso `is_a`, o nome que o `Event` já usava.)
+**As tags** (D9d, D31, sw1:R15: "a distinção do que a coisa é e do que a coisa
+tem"). Uma coisa se lê pelo id, o que ela é por natureza; pelo `is`, o que ela
+é por papel, uma lista de Tags herdada pela cadeia como o `has`; e pelo `has`,
+o que ela tem: `{ "id": "Tag.rapida" }` e a bola com `"is": ["Tag.rapida"],
+"has": ["Mechanic.voo"]`. Uma Tag fica no `is`: escrita no `has`, para o boot e
+diz "write it in 'is'". `coisa.is_(&"rapida")` pergunta o que a coisa é: a
+cadeia do id, as Tags do `is` (e as herdeiras de uma) e um Effect enquanto ele
+dura; quem carrega uma Tag não é uma Tag. (`is` é palavra reservada do
+GDScript, daí o `_`; o `is_a` de antes saiu, sem apelido.)
+
+Uma Tag traz o que faz: o `has` dela (mecânicas, cartas, qualquer coisa) se
+pluga na coisa que a carrega, o `host` das partes, na ordem escrita, como se a
+coisa o listasse, e o `has_` da coisa as conta; os `mods` e os `blocks` dela
+valem na união da coisa (`coisa.effect()`). Tirar a Tag tira o que ela trouxe.
+O `reaches` diz quem pode carregá-la: um `add` numa coisa que ela não alcança é
+recusado (devolve `false`), e um `is` no JSON numa coisa que ela não alcança
+para o boot. `add(tag)` a põe no `is`, `remove(tag)` a tira; não há método
+novo, nem o atalho `"tags"`.
+
+**O Effect** (D31: "um Effect é um Tag mais algo de temporalidade no
+contrato"). O `Effect` é herdeiro da `Tag`, uma Tag com tempo: só ele tem
+`turns` (quantos turnos dura; -1, para sempre) e `stack` (`renew`, `add` ou
+`keep`, quando cai de novo numa coisa que já o carrega), e só ele tem aura,
+`"around": true`, que o faz valer também para o que está dentro do host, em
+qualquer profundidade (sem ela, vale só para o host). O `lends` de antes é o
+`has` dele: um `lends` num Effect para o boot e diz "write 'has'"; e uma Tag
+que escreve `turns`, `stack` ou `around` também para. A cada turno a `Match`
+conta os efeitos das coisas dela, e o que acaba sai, levando o que trouxe.
 
 **O canal** (D5 a D7, D27). Coisa nenhuma usa canal: o canal é de quem
 está fora das coisas, uma tela, um log em disco, um teste. Um `Channel` se
@@ -432,7 +455,7 @@ um efeito chega por um evento, e uma coisa vai para o universo com
 `God.things.create(id)` monta a coisa a partir do script dela, com os dados.
 A coisa nunca chama o `God`, que fica numa camada acima dela (D14a): o `God` lhe
 entrega o catálogo do módulo no boot, `Thing.catalog`, onde ela acha a linhagem e
-monta o que um efeito empresta. `God.things.lineage(id)` continua, pelo catálogo.
+monta o que uma Tag traz. `God.things.lineage(id)` continua, pelo catálogo.
 As pastas de conteúdo vêm da maior prioridade para a menor, então um mod que
 pede o jogo (`"requires"`) e traz um arquivo de mesmo nome toma o lugar do
 arquivo do jogo. Só o conteúdo dá script a uma coisa: um script do projeto

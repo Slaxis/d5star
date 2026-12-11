@@ -5,15 +5,15 @@ extends Mechanic
 
 func _on_received(e: Event) -> void:
 	var ball: Thing = host
-	if e.is_a("event.tick"):
+	if e.is_("event.tick"):
 		for _step: int in int(ball.attr("speed", 1)):
 			_step_once(ball)
-	elif e.is_a("event.rebatida"):
+	elif e.is_("event.rebatida"):
 		ball.data["vx"] = -int(ball.data["vx"])
 		ball.data["vy"] = int(e.data.get("vy", ball.data["vy"]))
-	elif e.is_a("event.ponto"):
+	elif e.is_("event.ponto"):
 		_serve(ball, "direita" if String(e.data.get("lado", "")) == "esquerda" else "esquerda")
-	elif e.is_a("event.inicio"):
+	elif e.is_("event.inicio"):
 		_serve(ball, String(e.data.get("lado", "")))
 
 func _step_once(ball: Thing) -> void:

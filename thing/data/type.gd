@@ -8,6 +8,10 @@
 # other, once, by its name; it may give one fields of its own,
 # `"has": {"work": {"dc": 12}}`, which merge over that Thing's data when it
 # goes in. `plug()` reads one writing of `has` over the ones before it.
+#
+# What it is by role goes the same way (D31): `"is": [...]` names each Tag the
+# catalog makes and puts on an instance, and an heir inherits it, changes it
+# and takes one out as it does its `has`.
 extends Resource
 class_name ThingType
 
@@ -21,8 +25,11 @@ var has: Array[String] = []       # the ids of the Things the catalog puts insid
 # the writings in order, the ancestors' first, each merged over its own data
 # when it goes in, so "+2" works on its number.
 var parameters: Dictionary = {}      # name -> Array[Dictionary]
-# What the Thing's own layers write in `has`, in order: the catalog plugs
-# them over what the Thing inherits (J204).
+var tags: Array[String] = []      # the ids of the Tags the catalog puts in an instance's `is`, each once (D31)
+var tag_parameters: Dictionary = {}  # name -> Array[Dictionary], the fields given to each Tag
+# What the Thing's own layers write in `has` and in `is`, in order, each
+# [writing, whether it is of `is`]: the catalog plugs them over what the Thing
+# inherits (J204).
 var plugs: Array = []
 # The data of the Thing's later layers, which a mod writes over it, each
 # merged over the data before it when the type is resolved (Mesclar, J188).
@@ -34,7 +41,15 @@ var layers: Array[Dictionary] = []
 ## already there changes those fields and no other.
 ## In a map, the symbol of an operation of lists over a list works on the
 ## names: `{"-": ["work"]}` takes work out, with its fields.
-func plug(written: Variant) -> void:
+## With `role`, the writing is of `is`, and it plugs over the Tags (D31).
+func plug(written: Variant, role: bool = false) -> void:
+	if role:
+		_swap()
+	_plug(written)
+	if role:
+		_swap()
+
+func _plug(written: Variant) -> void:
 	if written is Array:
 		for one: Variant in (written as Array):
 			_plug_one(one, null)
@@ -52,6 +67,18 @@ func plug(written: Variant) -> void:
 func plug_from(other: ThingType) -> void:
 	has = other.has.duplicate()
 	parameters = other.parameters.duplicate(true)
+	tags = other.tags.duplicate()
+	tag_parameters = other.tag_parameters.duplicate(true)
+
+# What it has and its Tags change places, for one writing of `is` to plug
+# over the Tags as one of `has` plugs over what it has.
+func _swap() -> void:
+	var listed: Array[String] = has
+	has = tags
+	tags = listed
+	var given: Dictionary = parameters
+	parameters = tag_parameters
+	tag_parameters = given
 
 # One Thing, by its id, put in unless one of its name is there, and the
 # fields given to it, a writing after those before.

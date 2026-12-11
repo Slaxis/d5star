@@ -5,7 +5,7 @@
   { "id": "Thing.dice.rally", "count": 2 },
   { "id": "Species.dado", "type": "ref", "of": "dice" },
 
-  { "id": "Thing.bola", "x": 40, "y": 20, "vx": 1, "vy": 0, "speed": 2, "has": ["Mechanic.voo", "Tag.rapida"],
+  { "id": "Thing.bola", "x": 40, "y": 20, "vx": 1, "vy": 0, "speed": 2, "is": ["Tag.rapida"], "has": ["Mechanic.voo"],
     "species": { "x": "int", "y": "int", "vx": "int", "vy": "int", "speed": "rapidez" } },
   { "id": "Species.stat.rapidez", "max": 12 },
   { "id": "Tag.rapida" },

@@ -55,6 +55,7 @@ lê esta mesma tabela. Entre aspas está uma chave do JSON; sem aspas, um nome d
 | `add_mechanic`, `remove_mechanic` | plugar e tirar uma mecânica | `add(coisa)` e `remove(coisa)`: qualquer Thing entra em qualquer Thing |
 | `"def"`, `"ancestor"` | de quem uma Thing herda | o id com a cadeia inteira: `"Thing.raquete.esquerda"` |
 | `"mechanics"`, `"parts"` | o que vai dentro de uma Thing | `"has": [...]`, uma lista só |
+| `is_a` | perguntar o que a Thing é (até a `rc.5`) | `is_(&"x")` (D31, sw1:R15): a cadeia do id, as Tags do `is` e um Effect enquanto dura; quem carrega uma Tag não é `tag` |
 | `"inside"`, `.inside` | o que uma Thing tem: a chave e a lista (até a `rc.5`) | `"has"` (D30, sw1:R16); no código, `coisa.has_()`, uma cópia: a lista é privada, e só `add` e `remove` a mudam. O boot para num `inside` e diz "write 'has'" |
 | `"kind"` | `part`, ou o tipo de uma Thing | sai: a Thing é o que a cadeia dela diz. A chave fica reservada, e um campo do jogo com esse nome muda de nome |
 | `"hears"`, `"watches"` | o que a mecânica ouvia: o pensado para ela e o que acontecia no espaço | `"listens": [...]`, uma lista só |
@@ -124,15 +125,39 @@ Uma lista só substitui `mechanics` e `parts`, e o `kind` sai. Até a `rc.5` ela
 (D30, sw1:R16: "acho ate que \"has\" é melhor que inside pra clareza"), e um `inside` para o boot e diz "write 'has'".
 Qualquer Thing entra em qualquer Thing:
 - uma mecânica dentro de uma Thing se pluga nela;
-- uma tag a marca;
+- uma tag não vai no `has`, vai no `is` (D31, abaixo);
 - qualquer outra Thing é uma parte.
 
 O `HasValidator` avisa do que não faz sentido no `has`, como um `universe` ou um `event`.
 
-### As tags
+### O que ela é: `is`, as Tags e o Effect (D31, sw1:R15)
 
-Escreva `{ "id": "Tag.rapida" }` e `"has": ["Tag.rapida"]`. Para perguntar se uma Thing tem a tag, use
-`coisa.is_a(&"rapida")`. Um efeito mira quem tem a tag com `"reaches": ["rapida"]`.
+Uma Thing se lê pelo id (o que ela é por natureza), pelo `is` (o que ela é por papel: uma lista de Tags, herdada pela
+cadeia como o `has`) e pelo `has` (o que ela tem). Na `rc.5` uma Tag ia no `inside`; agora vai no `is`, e uma Tag no
+`has` para o boot e diz "write it in 'is'":
+
+```json
+{ "id": "Tag.wild", "has": ["Mechanic.roam"], "mods": { "fear": "+1" }, "reaches": ["animal"] },
+{ "id": "Thing.animal.jaguar", "is": ["Tag.wild"], "has": { "Thing.health_box": {} } }
+```
+
+- **A Tag traz o que faz.** O `has` dela (mecânicas, cartas, qualquer Thing) se pluga na Thing que a carrega, o
+  `host` das partes, na ordem escrita, como se a Thing o listasse; os `mods` e os `blocks` dela valem na união da Thing
+  (`coisa.effect()`, que agora devolve uma `Tag`). Tirar a Tag tira o que ela trouxe. `coisa.has_()` conta o que as
+  Tags trouxeram.
+- **Perguntar.** `coisa.is_(&"wild")` substitui `coisa.is_a(&"wild")`, sem apelido; o `Event` também: `e.is_("Event.x")`.
+  `has_(&"x")` filtra pelo `is_`.
+- **Quem pode carregar.** `reaches` vale para a Tag e para o Effect: um `add` numa Thing que ela não alcança é recusado
+  (devolve `false`), e um `is` no JSON numa Thing que ela não alcança para o boot ("does not reach it").
+- **Pôr e tirar.** `add(tag)` põe no `is`, `add(outra)` no `has`, e `remove` igual. Não há método novo.
+- **O Effect é uma Tag com tempo.** Ele herda de `Tag` (antes, de `Mechanic`), e só ele tem `turns` e `stack`. O `lends`
+  dele vira `has`: um `lends` num Effect para o boot e diz "write 'has'" (o `lends` de uma mecânica do jogo, como a
+  `vacancy` do sw1, é do jogo e fica). A `Match` conta os turnos dele como antes.
+- **A aura é opcional.** Até a `rc.5`, um efeito no host valia para tudo dentro dele. Agora só com `"around": true` no
+  Effect (o padrão é `false`): sem ele, vale só para quem o carrega. Uma Tag não tem aura, e uma Tag que escreve
+  `turns`, `stack` ou `around` para o boot. Um efeito que um jogo põe na tribo para valer nos membros ganha `"around":
+  true`.
+- O `HasValidator` confere o `is` também; não há `class_name` novo.
 
 ### Escutar e mandar adiante: `listens`, `priority` e `route` (D27, sw1:R9)
 
@@ -230,7 +255,7 @@ func _on_received(e: Event) -> void:
   ao `has_` de cada uma. A lista é privada (`_has`): só `add` e `remove` a mudam. A família é fechada e cresce só com o
   sim do autor.
 - `coisa.add(outra)` e `coisa.remove(outra)` substituem `add_mechanic` e `remove_mechanic`.
-- Um efeito no host alcança quem está dentro, em qualquer profundidade.
+- Um efeito `around` no host alcança quem está dentro, em qualquer profundidade (D31); sem `around`, só o host.
 - Cada Thing viva tem um nome próprio, `proper_name` (`scrapper#12`), que o `God` dá ao montá-la.
 
 ### Os canais

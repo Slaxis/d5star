@@ -20,6 +20,7 @@ const KEY_ID := "id"
 const KEY_DEF := "def"
 const KEY_ANCESTOR := "ancestor"
 const KEY_HAS := "has"
+const KEY_IS := "is"
 const KEY_ABSTRACT := "abstract"
 
 var _assembler: ThingAssembler = null
@@ -113,6 +114,7 @@ func _parse_type(raw: Dictionary) -> ThingType:
 		KEY_DEF: true,
 		KEY_ANCESTOR: true,
 		KEY_HAS: true,
+		KEY_IS: true,
 		KEY_ABSTRACT: true,
 	}
 	for key in raw.keys():
@@ -139,12 +141,14 @@ func _get_type(type_id: String) -> ThingType:
 	_types[key] = parsed
 	return parsed
 
-# What one layer writes in `has`, plugged over what it has before it
-# and kept, for the catalog to plug again over what the Thing inherits (J204).
+# What one layer writes in `has` and in `is` (D31), plugged over what it has
+# and is before it and kept, for the catalog to plug again over what the Thing
+# inherits (J204).
 func _plug(type: ThingType, raw: Dictionary) -> void:
-	if raw.has(KEY_HAS):
-		type.plugs.append(raw[KEY_HAS])
-		type.plug(raw[KEY_HAS])
+	for key: String in [KEY_HAS, KEY_IS]:
+		if raw.has(key):
+			type.plugs.append([raw[key], key == KEY_IS])
+			type.plug(raw[key], key == KEY_IS)
 
 # A later layer of a Thing over its type (Mesclar, J188): its data merges
 # over the data before it when the type is resolved, what it puts inside plugs
@@ -213,8 +217,8 @@ func _resolve(base: ThingType) -> ThingType:
 		merged.plug_from(base)
 	else:
 		merged.plug_from(parent)
-		for written: Variant in base.plugs:
-			merged.plug(written)
+		for written: Array in base.plugs:
+			merged.plug(written[0], written[1])
 	return merged
 
 # Instantiates a Thing (or a Mechanic) via `script.new()`, the script

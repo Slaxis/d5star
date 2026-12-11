@@ -14,9 +14,9 @@ func start(match_seed: int, on: Match = null) -> void:
 		court.start(match_seed)
 	rackets.clear()
 	for one: Thing in court.has_():
-		if one.is_a("bola"):
+		if one.is_("bola"):
 			ball = one
-		elif one.is_a("raquete"):
+		elif one.is_("raquete"):
 			rackets.append(one)
 
 func play(turns: int) -> void:

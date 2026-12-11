@@ -194,8 +194,7 @@ func test_an_event_starts_where_its_route_says(h: TestHelper) -> void:
 	var ball: Thing = God.things.create("bola") as Thing
 	court.put(ball)
 	court.send("event.ponto", { "lado": "esquerda" }, ball)
-	h.assert_eq(ball.mechanics.filter(func(m: Mechanic) -> bool: return m is Effect).size(), 1,
-		"with no route, its definition is reached: its rush lands on the ball")
+	h.assert_true(ball.is_(&"embalo"), "with no route, its definition is reached: its rush lands on the ball")
 	_off(h)
 
 func test_route_about_goes_down_inside_the_target_only(h: TestHelper) -> void:

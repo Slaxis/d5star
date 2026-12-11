@@ -13,8 +13,8 @@
 # The match runs no mechanic by itself: whatever moves in a phase is a mechanic
 # that listens to the phase, and the phase goes down from the match to each,
 # in the order each host gave the Things inside it (D27), the agenda of the
-# match. At the end of each turn every effect on the match counts
-# a turn down, and one that runs out leaves its Thing, which sends
+# match. At the end of each turn every effect on the match, in the `is` of
+# a Thing on it (D31), counts a turn down, and one that runs out leaves its Thing, which sends
 # `effect_over`, with the name of the effect in the mark `effect`; the module
 # gives that event its text. A mechanic finds the match it plays on as its
 # universe, `universe() as Match`.
@@ -74,15 +74,16 @@ func _opened() -> void:
 	add(dice)
 
 # Each Thing on the match, the match first, then what is inside it, at any
-# depth, in the order it came; a mechanic is no Thing on the match.
+# depth, in the order it came; a mechanic is no Thing on the match, and a Tag is
+# in the `is` of one.
 func _count_down() -> void:
 	var on_match: Array[Thing] = []
 	_gather(self, on_match)
 	for thing: Thing in on_match:
 		var over: Array[Effect] = []
-		for mechanic: Mechanic in thing.mechanics:
-			if mechanic is Effect and (mechanic as Effect).tick():
-				over.append(mechanic as Effect)
+		for tag: Tag in thing._is:
+			if tag is Effect and (tag as Effect).tick():
+				over.append(tag as Effect)
 		for ran_out: Effect in over:
 			thing.remove(ran_out)
 			thing.send(EFFECT_OVER, { "effect": ran_out.thing_id }, thing)

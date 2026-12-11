@@ -1,9 +1,9 @@
 # Tests for the host (D9a, sw1:R2): any Thing goes inside any Thing, `host.add(thing)`, and from then on
 # `thing.host` is its host and the host has it, `host.has_()` (D30); one relation in the place of `big_thing` and `above`. A
-# mechanic inside a Thing plugs into it; an effect on a host reaches every Thing inside it, at any depth; the host
+# mechanic inside a Thing plugs into it; an effect `around` on a host reaches every Thing inside it, at any depth; the host
 # owns what is inside it, and a Thing points to its host weakly. In the JSON, what a Thing has is one
-# list, `"has": [...]` (D9c), a mechanic or any Thing, with the fields the Thing gives each. A tag is a Thing
-# inside another (D9d): `is_a` asks, and an effect reaches only what is one of its `reaches`.
+# list, `"has": [...]` (D9c), a mechanic or any Thing, with the fields the Thing gives each. A tag goes in a Thing's
+# `is` (D9d, D31): `is_` asks, and a Tag goes only on what is one of its `reaches`.
 #
 # They run on the rally's Things, which the runner activates, and on a mod of the user's that the test writes.
 extends RefCounted
@@ -18,13 +18,12 @@ func tests() -> Array:
 		"test_a_thing_that_goes_in_leaves_the_host_it_was_in",
 		"test_a_thing_never_goes_inside_itself_nor_inside_what_it_holds",
 		"test_a_mechanic_inside_a_thing_plugs_into_it_and_out_when_it_leaves",
-		"test_an_effect_on_a_host_reaches_what_is_inside_at_any_depth",
+		"test_an_effect_around_a_host_reaches_what_is_inside_at_any_depth",
 		"test_an_effect_is_no_effect_on_itself",
 		"test_the_host_owns_what_is_inside_and_is_pointed_to_weakly",
 		"test_the_table_puts_a_thing_inside_it_or_inside_another",
 		"test_has_puts_any_thing_in_a_thing_when_it_is_made",
-		"test_a_tag_is_a_thing_inside_and_is_a_asks_for_it",
-		"test_an_effect_reaches_only_what_has_its_tag",
+		"test_a_tag_goes_in_the_is_and_is_asks_for_it",
 		"test_a_mechanic_finds_its_new_table_once_its_thing_moves",
 		"test_the_kept_lineage_follows_a_new_id",
 		"test_an_event_or_a_table_inside_a_thing_is_a_warning",
@@ -67,14 +66,16 @@ func test_a_mechanic_inside_a_thing_plugs_into_it_and_out_when_it_leaves(h: Test
 	ball.remove(other)
 	h.assert_true(not ball.mechanics.has(other) and other.host == null, "taken out, it plugs out")
 
-func test_an_effect_on_a_host_reaches_what_is_inside_at_any_depth(h: TestHelper) -> void:
+func test_an_effect_around_a_host_reaches_what_is_inside_at_any_depth(h: TestHelper) -> void:
 	var court: Thing = God.things.create("quadra") as Thing
 	var racket: Thing = God.things.create("esquerda") as Thing
 	var ball: Thing = God.things.create("bola") as Thing
 	court.add(racket)
 	racket.add(ball)
 	var speed: int = int(ball.attr("speed"))
-	court.add(God.things.create("effect.embalo") as Thing)
+	var rush := Effect.new()
+	rush.data = { "around": true, "mods": { "speed": "+1" } }
+	court.add(rush)
 	h.assert_eq(int(ball.attr("speed")), speed + 1, "the rush on the court reaches the ball two hosts down")
 	racket.remove(ball)
 	h.assert_eq(int(ball.attr("speed")), speed, "and the ball out of the court is out of its reach")
@@ -83,7 +84,7 @@ func test_an_effect_is_no_effect_on_itself(h: TestHelper) -> void:
 	var ball: Thing = God.things.create("bola") as Thing
 	var rush: Effect = God.things.create("effect.embalo") as Effect
 	ball.add(rush)
-	h.assert_true(rush.effect() == null, "a mechanic does not climb to its host: the rush is no effect on itself")
+	h.assert_true(rush.effect() == null, "a Tag does not climb to its host: the rush is no effect on itself")
 	h.assert_true(ball.effect() != null, "while the ball feels it")
 
 func test_the_host_owns_what_is_inside_and_is_pointed_to_weakly(h: TestHelper) -> void:
@@ -117,7 +118,7 @@ func test_has_puts_any_thing_in_a_thing_when_it_is_made(h: TestHelper) -> void:
 	var folder: String = ROOT + "/user/" + MOD
 	_write(folder + "/module.json", JSON.stringify({ "id": MOD, "requires": ["rally"] }))
 	_write(folder + "/content/things/caixa.json", JSON.stringify([
-		{ "id": "Thing.caixa", "has": { "bola": { "speed": 9 }, "effect.embalo": {} } },
+		{ "id": "Thing.caixa", "has": { "bola": { "speed": 9 }, "Mechanic.voo": {} } },
 		{ "id": "Thing.caixa.vazia", "has": { "-": ["bola"] } },
 	]))
 	var modules: ModuleManager = Drive._m(ModuleManager.ID) as ModuleManager
@@ -134,9 +135,9 @@ func test_has_puts_any_thing_in_a_thing_when_it_is_made(h: TestHelper) -> void:
 			if one.thing_id == "bola":
 				ball = one
 		h.assert_true(ball != null and ball.host == box, "the ball, a Thing that is no mechanic, is inside the box")
-		h.assert_true(box.mechanics.size() == 1 and box.mechanics[0] is Effect, "and the rush, a mechanic, plugs into it")
+		h.assert_true(box.mechanics.size() == 1 and box.mechanics[0].thing_id == "voo", "and a flight, a mechanic, plugs into it")
 		h.assert_true(ball != null and ball.mechanics.size() == 1, "the ball holds its own flight, as its JSON says")
-		h.assert_eq(int(ball.attr("speed")) if ball != null else 0, 10, "it takes the box's 9 for speed, and the rush adds 1")
+		h.assert_eq(int(ball.attr("speed")) if ball != null else 0, 9, "it takes the box's 9 for speed")
 		var empty: Thing = God.things.create("vazia") as Thing
 		h.assert_eq(empty.has_().size(), 1, "an heir inherits what is inside, and takes the ball out")
 	modules.user_root = user_root
@@ -144,33 +145,18 @@ func test_has_puts_any_thing_in_a_thing_when_it_is_made(h: TestHelper) -> void:
 	h.assert_true(Drive.set_module("rally"), "the rally is back")
 	_wipe(ROOT)
 
-func test_a_tag_is_a_thing_inside_and_is_a_asks_for_it(h: TestHelper) -> void:
+func test_a_tag_goes_in_the_is_and_is_asks_for_it(h: TestHelper) -> void:
 	var ball: Thing = God.things.create("bola") as Thing
 	var racket: Thing = God.things.create("esquerda") as Thing
-	var tag: Thing = null
-	for one: Thing in ball.has_():
-		if one is Tag:
-			tag = one
-	h.assert_true(tag != null and tag.thing_id == "rapida", "the ball's JSON puts the tag rapida inside it")
-	h.assert_true(ball.is_a(&"rapida") and not racket.is_a(&"rapida"), "the ball is rapida, the racket is not")
-	h.assert_true(ball.is_a(&"bola") and ball.is_a(&"thing") and racket.is_a(&"raquete"), "and each is its chain too")
-	h.assert_true(not ball.mechanics.has(tag), "a tag is no mechanic: it plugs into nothing")
+	var tag: Tag = ball._is[0] if not ball._is.is_empty() else null
+	h.assert_true(tag != null and tag.thing_id == "rapida", "the ball's JSON puts the tag rapida in its is")
+	h.assert_true(not ball.has_().has(tag), "it is not among what the ball has")
+	h.assert_true(ball.is_(&"rapida") and not racket.is_(&"rapida"), "the ball is rapida, the racket is not")
+	h.assert_true(ball.is_(&"bola") and ball.is_(&"thing") and racket.is_(&"raquete"), "and each is its chain too")
 	ball.remove(tag)
-	h.assert_true(not ball.is_a(&"rapida"), "taken out, the ball is no longer rapida")
+	h.assert_true(not ball.is_(&"rapida") and tag.host == null, "taken off, the ball is no longer rapida")
 	racket.add(tag)
-	h.assert_true(racket.is_a(&"rapida"), "and the racket that takes it in is")
-
-func test_an_effect_reaches_only_what_has_its_tag(h: TestHelper) -> void:
-	var court: Thing = God.things.create("quadra") as Thing
-	var racket: Thing = God.things.create("esquerda") as Thing
-	var ball: Thing = God.things.create("bola") as Thing
-	court.add(racket)
-	court.add(ball)
-	court.add(God.things.create("effect.embalo") as Thing)
-	h.assert_true(ball.effect() != null, "the rush on the court reaches the ball, which is rapida")
-	h.assert_true(racket.effect() == null and court.effect() == null, "and not the racket nor the court, which are not")
-	racket.add(God.things.create("tag.rapida") as Thing)
-	h.assert_true(racket.effect() != null, "a racket made rapida is reached at once")
+	h.assert_true(racket.is_(&"rapida") and tag.host == racket, "and the racket that takes it is")
 
 # The match a mechanic plays on is kept until a Thing goes in or out of another (D16): a move finds the new one.
 func test_a_mechanic_finds_its_new_table_once_its_thing_moves(h: TestHelper) -> void:
@@ -191,9 +177,9 @@ func test_the_kept_lineage_follows_a_new_id(h: TestHelper) -> void:
 	var e: Event = Event.new()
 	e.thing_id = "saque"
 	e.ancestor = "event"
-	h.assert_true(e.is_a("event.saque"), "an event is what its id says")
+	h.assert_true(e.is_("event.saque"), "an event is what its id says")
 	e.thing_id = "ponto"
-	h.assert_true(e.is_a("event.ponto") and not e.is_a("event.saque"), "and, given a new id, what the new one says")
+	h.assert_true(e.is_("event.ponto") and not e.is_("event.saque"), "and, given a new id, what the new one says")
 
 # What makes no sense inside a Thing, a heir of `event` or of `universe`, a Match too (D11a), is a warning at the
 # boot (D17). The box is
