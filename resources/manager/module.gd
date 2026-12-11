@@ -47,6 +47,12 @@ func configure(config: Dictionary) -> void:
 	core = String(config.get("core_module", core)).strip_edges().to_lower()
 	content_subdir = String(config.get("content", content_subdir))
 
+# The player's mods left out of the active module (D29, pf:R25): the path of
+# each, -> the lines that broke it, in the order they were left out. A mod of
+# the player is the first entry below a kind of the content in the player's
+# layer, a folder or a file: `user://modules/<module>/content/things/<mod>`.
+var _left_out: Dictionary = {}
+
 var _native: Dictionary = {}
 var _user:   Dictionary = {}
 var _library: Dictionary = {}
@@ -206,6 +212,49 @@ func activate(id: String) -> bool:
 # The active module's id; empty before the first activation.
 func active() -> String:
 	return _active
+
+# --- The player's broken mods (D29, pf:R25) ---
+
+# The player's mod a path of the content is in: the first entry below
+# `<user_root>/<module>/<content>/<kind>/`, a folder or a file, the same rule for
+# a module of the player's own and for the player's layer over a module of the
+# game. "" when the path is not in the player's layer: the content of the game
+# and of the libraries is no mod.
+func player_mod_of(path: String) -> String:
+	var prefix: String = user_root + "/"
+	if not path.begins_with(prefix):
+		return ""
+	var parts: PackedStringArray = path.substr(prefix.length()).split("/")
+	if parts.size() < 4 or parts[1] != content_subdir or parts.has(""):
+		return ""
+	return prefix + "/".join(parts.slice(0, 4))
+
+# Whether a path is a mod of the player left out: the readers of the content
+# skip it.
+func is_left_out(path: String) -> bool:
+	return _left_out.has(path)
+
+# Leaves out the player's mods, path -> the lines that broke it; false when
+# every one was out already. It activates nothing: who asks activates again.
+func leave_out(mods: Dictionary) -> bool:
+	var more: bool = false
+	for path: String in mods:
+		if _left_out.has(path):
+			continue
+		_left_out[path] = (mods[path] as Array).duplicate()
+		more = true
+	return more
+
+# The player's mods left out, in the order they were: { "path", "reasons" }.
+func left_out() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for path: String in _left_out:
+		out.append({ "path": path, "reasons": (_left_out[path] as Array).duplicate() })
+	return out
+
+# Every mod of the player comes back, for a module chosen anew.
+func take_back() -> void:
+	_left_out.clear()
 
 # --- Dependency resolution (R3 — module.requires) ---
 

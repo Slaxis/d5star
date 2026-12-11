@@ -54,6 +54,8 @@ func _scan_files(root: String, ext: String, results: Array[String]) -> void:
 		if entry == "." or entry == ".." or entry.begins_with("."):
 			continue
 		var entry_path: String = root + "/" + entry
+		if _left_out(entry_path):
+			continue
 		if dir.current_is_dir():
 			_scan_files(entry_path, ext, results)
 			continue
@@ -130,6 +132,9 @@ func _set_managers() -> void:
 	var dm := DefManager.new()
 	dm.configure(config)
 	_register(dm)
+	# A mod of the player that broke is left out of every reader of the content (D29).
+	dm.left_out = mm.is_left_out
+	pm.left_out = mm.is_left_out
 	_hear_the_module(mm)
 	var am: AssetManager = _m(AssetManager.ID) as AssetManager
 	var pr: ParserManager = _m(ParserManager.ID) as ParserManager
@@ -165,7 +170,29 @@ func _hear_the_module(mm: ModuleManager) -> void:
 		if mgr != mm:
 			mm.module_changed.connect(mgr.on_module_changed)
 	mm.module_changed.connect(func(module_id: String, _content_roots: Array[String], _module_roots: Array[String]) -> void:
-		active_module_changed.emit(module_id))
+		_heard(module_id))
+
+# The managers heard the module: a mod of the player that a Thing the DefManager
+# could not place came from is left out, and the module is activated again
+# without it, before the rest of the game hears of it (D29, pf:R25); with none,
+# the rest of the game hears. The content of the game and of the libraries is
+# no mod: what is wrong in it stays, and stops the boot.
+func _heard(module_id: String) -> void:
+	var mm: ModuleManager = _m(ModuleManager.ID) as ModuleManager
+	var dm: DefManager = _m(DefManager.ID) as DefManager
+	var broke: Dictionary = {}    # the mod -> its lines
+	var lines: Array[String] = dm.errors() if dm != null else [] as Array[String]
+	var paths: Array[String] = dm.error_paths() if dm != null else [] as Array[String]
+	for i: int in range(mini(lines.size(), paths.size())):
+		var mod: String = mm.player_mod_of(paths[i])
+		if mod == "":
+			continue
+		if not broke.has(mod):
+			broke[mod] = []
+		(broke[mod] as Array).append(lines[i])
+	if leave_out(broke):
+		return    # heard again, without them
+	active_module_changed.emit(module_id)
 
 # --- Settings ---
 
@@ -188,7 +215,53 @@ func set_module(id: String) -> bool:
 	if mm == null:
 		Log.log(self, "error", "Drive: ModuleManager not initialized.")
 		return false
+	mm.take_back()
 	return mm.activate(id)
+
+# --- The player's broken mods (D29, pf:R25) ---
+#
+# A mod of the player that breaks takes out only itself: the game opens without
+# it, and says which and why. A mod is the first entry below a kind of the
+# content in the player's layer, `user://modules/<module>/content/things/<mod>`,
+# a folder or a file. What is wrong in the content of the game or of a library
+# still stops the boot.
+
+## The player's mods the active module left out, in the order they were: each
+## { "path": the folder or file of the mod, "reasons": the lines that broke it },
+## for the game to show the player. Empty when every mod loaded.
+func skipped_mods() -> Array[Dictionary]:
+	var mm: ModuleManager = _m(ModuleManager.ID) as ModuleManager
+	return mm.left_out() if mm != null else [] as Array[Dictionary]
+
+# The player's mod a path of the content is in; "" when the path is the game's
+# or a library's.
+func player_mod_of(path: String) -> String:
+	var mm: ModuleManager = _m(ModuleManager.ID) as ModuleManager
+	return mm.player_mod_of(path) if mm != null else ""
+
+# Leaves out the player's mods, path -> the lines that broke it, says each in the
+# log, and activates the active module again without them; false, doing
+# nothing, when every one was out already. Each call leaves out one mod more at
+# least, so a mod that breaks only without another goes in the next round, and
+# the rounds end.
+func leave_out(mods: Dictionary) -> bool:
+	var mm: ModuleManager = _m(ModuleManager.ID) as ModuleManager
+	if mm == null:
+		return false
+	var fresh: Dictionary = {}
+	for path: String in mods:
+		if not mm.is_left_out(path):
+			fresh[path] = mods[path]
+	if not mm.leave_out(fresh):
+		return false
+	for path: String in fresh:
+		Log.log(self, "error", "A mod of the player is left out, %s: %s" % [path, " | ".join(PackedStringArray(fresh[path] as Array))])
+	mm.activate(mm.active())
+	return true
+
+func _left_out(path: String) -> bool:
+	var mm: ModuleManager = _m(ModuleManager.ID) as ModuleManager
+	return mm != null and mm.is_left_out(path)
 
 func active_module() -> String:
 	var mm: ModuleManager = _m(ModuleManager.ID) as ModuleManager
@@ -301,6 +374,12 @@ func def_errors() -> Array[String]:
 	if dm == null:
 		return []
 	return dm.errors()
+
+# The files that wrote a Thing, by its name or its id, every layer: where a
+# line about it may come from (D29).
+func paths_of(thing_id: String) -> Array[String]:
+	var dm: DefManager = _m(DefManager.ID) as DefManager
+	return dm.paths_of(thing_id) if dm != null else [] as Array[String]
 
 # A Thing of the active modules as it was written, every key with it, from a
 # list or from a file of its own: the last read of its id, which is the

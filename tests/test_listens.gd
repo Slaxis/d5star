@@ -299,7 +299,11 @@ func test_on_and_weights_of_events_stop_the_boot(h: TestHelper) -> void:
 		{ "id": "Thing.secoes", "order": ["intro", "refrao"] },
 	]):
 		return
-	var broken: Array[String] = God.things.broken()
+	# What stops the boot, in a mod of the player, leaves the mod out and says why (D29): the reasons are the lines.
+	var broken: Array[String] = []
+	for mod: Dictionary in Drive.skipped_mods():
+		broken.assign(broken + (mod["reasons"] as Array))
+	h.assert_eq([Drive.skipped_mods().size(), God.things.broken()], [1, []], "the player's file that wrote them is left out")
 	h.assert_true(broken.any(func(line: String) -> bool: return line.contains("'mechanic.ouvido.radio': `on` is gone")), "`on` stops the boot")
 	h.assert_true(broken.any(func(line: String) -> bool: return line.contains("'mechanic.ouvido.pesado': `weights` of events is the place in `listens` now")),
 		"and so do weights of events")
