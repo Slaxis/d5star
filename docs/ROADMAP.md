@@ -24,7 +24,7 @@ pra frente".
 |---|---|---|---|
 | P1 | Soltos depois da 0.17.0 | D1, D2 | 0.17.1 |
 | P2 | O nível do motor | T2 | 0.17.1 |
-| P3 | A rede | T3, T16, T17, T18, T19 | O major das Things |
+| P3 | A rede | T3, T16, T17, T18 | O major das Things |
 | P4 | O pf liberado | T4, T5 | A reorganização |
 | P5 | O sw1 liberado | T6, T7, T8, T9 | A reorganização |
 | P6 | O workspace arrumado | T10, T11, T12 | A reorganização |
@@ -42,6 +42,7 @@ pra frente".
 | P18 | As threads | D28 | |
 | P19 | O mod quebrado | D29 | O major das Things |
 | P20 | O que a coisa é e o que ela tem | D30, D31, D32 | O major das Things |
+| P21 | Depois da 0.18 | T19 | |
 
 ## Backlog
 
