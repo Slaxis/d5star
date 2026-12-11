@@ -23,6 +23,7 @@
 | T14 | FlagFootballManager e SugarLoaf no workspace | | todo | |
 | T15 | Os jogos da LXZ no workspace | | todo | |
 | D28 | Mandar eventos fora da thread principal, sem corrida nos caches da lib (do pf:R22) | | todo | |
+| D29 | O mod quebrado do jogador não derruba o jogo: sai só ele, com o aviso (do pf:R25) | | todo | |
 | T16 | O corredor de testes e as suítes de módulos, defs e mescla | T3 | dev | 0.17.3, `ccbebe7`: `tests/run.tscn` com 28 testes verdes (rally 3, módulos 9, mescla 6, defs 8, mod 2); com o `+` da lib subtraindo, 12 ficam vermelhos; com o turbo em `+2`, 2 |
 | T17 | O teste das camadas: nenhuma camada chama a de cima | T16 | dev | 0.17.4: `tests/test_layers.gd`, 4 testes verdes, 37 chamadas para cima em 21 arquivos listadas em `tests/layers.json`; um `God` no `log.gd` fica vermelho, e uma chamada listada que sumiu também |
 | T18 | A medida de tempo na 0.17.1, no `rally` | T3 | dev | 0.17.3, `e21350f`: 20.000 turnos, 74.230 eventos, mediana 1.961 ms guardada; a lib intacta dá 0,99 a 1,12 vez; um laço de 3.000 voltas no despacho dá 1,71, vermelho |

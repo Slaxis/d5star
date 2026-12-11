@@ -16,7 +16,7 @@ pra frente".
 | 0.17.1 O clone próprio | P1, P2 | o que estava em `main` sem tag ganha versão, e a lib passa a ser mudada só no clone próprio, com plano |
 | 0.17.2 A reorganização | P4, P5, P6 | o pf e o sw1 montam a D5Star e as libs como submódulos, numa tag, e cada sessão escreve só no seu projeto |
 | O SW4RM | P7 | a lib de IA e enxame (antes F00LZ) existe, escrita em cima das Things da 0.18.0, e o sw1 a pede como pede as outras |
-| O major das Things | P3, P8, P10, P11, P12, P13, P14, P15, P16, P17 | a 0.18.0, pela spec do autor (`docs/SPEC-0.18.md`): o `Channel`, o `host`, o gancho único, o `Universe`, a `Species` e as Things comuns, sem guardar nenhum jeito antigo; o pf e o sw1 se refatoram para ela |
+| O major das Things | P3, P8, P10, P11, P12, P13, P14, P15, P16, P17, P19 | a 0.18.0, pela spec do autor (`docs/SPEC-0.18.md`): o `Channel`, o `host`, o gancho único, o `Universe`, a `Species` e as Things comuns, sem guardar nenhum jeito antigo; o pf e o sw1 se refatoram para ela |
 
 ## Packs
 
@@ -40,6 +40,7 @@ pra frente".
 | P16 | As camadas | D14a, D14b, D14c, D14d, D14e | O major das Things |
 | P17 | A migração | D19, T20a, T20b, D20, D21, D22, D23, D24, D25, D26, D27 | O major das Things |
 | P18 | As threads | D28 | |
+| P19 | O mod quebrado | D29 | O major das Things |
 
 ## Backlog
 
@@ -106,6 +107,7 @@ pra frente".
 | T14 | o FlagFootballManager (parado, na D5Star 0.4.x) e a SugarLoaf entram no workspace; conferir se `sugar-loaf/engine/` é uma cópia antiga da D5Star | |
 | T15 | os jogos da LXZ entram no workspace quando o autor disser quais | |
 | D28 | [P] 2026-12-06 (do pf:R22, na w4v3s; [D] "segue no q tu achar melhor") mandar eventos fora da thread principal: o compositor da w4v3s manda eventos (`send`) numa thread à parte, e um jogo pode mandar os dele na principal ao mesmo tempo. Hoje a lib enche caches compartilhados na primeira vez: `Event._looked` (limpo quando muda o `Species.epoch`), `Thing._name_keys`, `Channel._named`, e conta `Effect._arrivals`; duas threads que os escrevam juntas correm. O pedido é que um `send` numa thread à parte dê o mesmo resultado que na principal, sem corrida, com um teste que o prove. O pf não corre hoje: o código dele não manda eventos, e só uma thread compõe. Depois da 0.18.0 |  |
+| D29 | [P] 2026-12-11 (do pf:R25; [D] "vamo nos dois recomendados", na 0.18.0, antes do T1) o mod quebrado não derruba o jogo: "O jogo convida a moddar: uma vírgula fora do lugar não pode fechar o jogo de quem tentou" (pf). Hoje `game/game.gd` junta os erros de `God.boot_errors()` e para o boot inteiro com "The content is broken", venham do jogo ou de `user://modules/` (a camada do jogador, `user_root` no `module.gd`). O pedido: um erro na pasta de um mod do jogador tira só aquele mod, diz qual e por quê, e o jogo abre sem ele; o conteúdo do próprio jogo continua parando o boot. Achado na build 0.46.0 do pf: o ye-lo-stone gravado pela 0.45.4 com `Style.*`, depois da w4v3s `rc.3` | O major das Things |
 
 ## Pedidos
 
