@@ -13,7 +13,7 @@ func start(match_seed: int, on: Match = null) -> void:
 		court = God.things.create("quadra") as Match
 		court.start(match_seed)
 	rackets.clear()
-	for one: Thing in court.inside:
+	for one: Thing in court.has_():
 		if one.is_a("bola"):
 			ball = one
 		elif one.is_a("raquete"):

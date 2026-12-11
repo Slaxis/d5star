@@ -60,7 +60,7 @@ func test_a_fact_goes_down_from_the_root_host_by_host(h: TestHelper) -> void:
 	var court: Match = _court()
 	var house: Thing = _named("casa", "casa")
 	court.put(house)
-	var deep: Thing = house.inside[house.inside.size() - 1]
+	var deep: Thing = house.has_().back()
 	deep.data["nome"] = "funda"
 	var point: Event = deep.send("event.ponto", { "lado": "esquerda" })
 	h.assert_true(point.root() == court, "a Thing deep in the match sends: the root of its tree is the match")
@@ -94,7 +94,7 @@ func test_a_host_gives_a_priority_where_it_declares_a_thing(h: TestHelper) -> vo
 		return
 	var guarded: Thing = God.things.create("guardado") as Thing
 	var names: Array[String] = []
-	for one: Thing in guarded.inside:
+	for one: Thing in guarded.has_():
 		names.append("%s %d" % [one.thing_id, one.priority()])
 	h.assert_eq(names, ["ouvido 10", "porteiro 0"] as Array[String], "each Thing inside it takes the priority its host wrote")
 	_off(h)
@@ -107,7 +107,7 @@ func test_a_thing_and_what_is_inside_it_hear_before_its_next_sibling(h: TestHelp
 	var next: Thing = _named("alvo", "vizinho")
 	court.put(house)
 	court.put(next)
-	(house.inside[house.inside.size() - 1] as Thing).data["nome"] = "morador"
+	(house.has_().back() as Thing).data["nome"] = "morador"
 	var point: Event = court.send("event.ponto", { "lado": "esquerda" })
 	h.assert_eq(point.data.get("ordem"), ["casa", "morador", "vizinho"], "the house, the one who lives in it, then the neighbour")
 	_off(h)
@@ -129,8 +129,8 @@ func test_now_goes_in_front_and_later_goes_last(h: TestHelper) -> void:
 	var later: Event = court.send("event.recado", { "depois": away })
 	h.assert_eq(later.data.get("ordem"), ["desvio", "um", "dois", "longe"], "later: after every Thing still ahead")
 	var deaf: Thing = God.things.create("caixa") as Thing
-	(deaf.inside[0] as Thing).data["nome"] = "dentro"
-	deaf.remove(deaf.inside[0])
+	(deaf.has_()[0] as Thing).data["nome"] = "dentro"
+	deaf.remove(deaf.has_()[0])
 	var skipped: Event = court.send("event.recado", { "agora": deaf })
 	h.assert_eq(skipped.data.get("ordem"), ["desvio", "um", "dois"], "a Thing where nothing listens is no address")
 	_off(h)
@@ -173,7 +173,7 @@ func test_a_branch_where_nothing_listens_is_skipped(h: TestHelper) -> void:
 	var box: Thing = God.things.create("caixa") as Thing
 	var point: Event = Event.make("event.ponto")
 	h.assert_true(box.hears_below(point) and not box.listens_to(point), "the box listens to nothing, the ear inside it does")
-	var ear: Thing = box.inside[0]
+	var ear: Thing = box.has_()[0]
 	box.remove(ear)
 	h.assert_true(not box.hears_below(point), "with the ear out, nothing in it listens: an event skips it")
 	box.add(ear)
@@ -206,7 +206,7 @@ func test_route_about_goes_down_inside_the_target_only(h: TestHelper) -> void:
 	var next: Thing = _named("alvo", "vizinho")
 	court.put(house)
 	court.put(next)
-	(house.inside[house.inside.size() - 1] as Thing).data["nome"] = "morador"
+	(house.has_().back() as Thing).data["nome"] = "morador"
 	var seen: Array[StringName] = []
 	var tap: Callable = func(_e: Event, channel: StringName) -> void: seen.append(channel)
 	Channel.tap(tap)
@@ -240,7 +240,7 @@ func test_a_new_start_is_a_mechanic(h: TestHelper) -> void:
 	var next: Thing = _named("alvo", "vizinho")
 	court.put(house)
 	court.put(next)
-	var dweller: Thing = house.inside[house.inside.size() - 1]
+	var dweller: Thing = house.has_().back()
 	dweller.data["nome"] = "morador"
 	var warning: Event = dweller.send("event.aviso", {})
 	h.assert_eq(warning.data.get("ordem"), ["casa", "morador"], "the warning goes down the house of who sent it, not the match")
@@ -370,14 +370,14 @@ func _on(h: TestHelper, extra: Array = []) -> bool:
 		{ "id": "Mechanic.ouvido.tudo", "listens": { "*": 9, "event.chegada": 2 } },
 		{ "id": "Mechanic.ouvido.atrasado", "listens": { "event.ponto": 5, "event.recado": 0, "event.golpe": 0, "event.aviso": 0 } },
 		{ "id": "Mechanic.route.lar" },
-		{ "id": "Thing.vigia", "inside": ["tudo"] },
-		{ "id": "Thing.tardio", "inside": ["atrasado"] },
-		{ "id": "Thing.dupla", "inside": ["tudo", "atrasado"] },
-		{ "id": "Thing.alvo", "inside": ["ouvido"] },
-		{ "id": "Thing.casa", "inside": ["ouvido", "alvo"] },
-		{ "id": "Thing.caixa", "inside": ["alvo"] },
-		{ "id": "Thing.desviador", "inside": ["desvio"] },
-		{ "id": "Thing.guardado", "inside": { "ouvido": { "priority": 10 }, "porteiro": { "priority": 0 } } },
+		{ "id": "Thing.vigia", "has": ["tudo"] },
+		{ "id": "Thing.tardio", "has": ["atrasado"] },
+		{ "id": "Thing.dupla", "has": ["tudo", "atrasado"] },
+		{ "id": "Thing.alvo", "has": ["ouvido"] },
+		{ "id": "Thing.casa", "has": ["ouvido", "alvo"] },
+		{ "id": "Thing.caixa", "has": ["alvo"] },
+		{ "id": "Thing.desviador", "has": ["desvio"] },
+		{ "id": "Thing.guardado", "has": { "ouvido": { "priority": 10 }, "porteiro": { "priority": 0 } } },
 		{ "id": "Event.recado" },
 		{ "id": "Event.recado.direto", "route": ["Mechanic.route.other"] },
 		{ "id": "Event.golpe", "route": ["Mechanic.route.other", "Mechanic.route"] },
@@ -449,7 +449,7 @@ func _court() -> Match:
 
 func _heard(thing: Thing) -> Array:
 	var all: Array = []
-	for one: Thing in [thing] + thing.inside:
+	for one: Thing in [thing] + thing.has_():
 		all.append_array(one.data.get("ouvidos", []))
 	return all
 

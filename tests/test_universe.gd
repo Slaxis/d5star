@@ -106,7 +106,7 @@ func test_the_module_names_its_universe_and_the_game_starts_it(h: TestHelper) ->
 	h.assert_true(court is Match, "the Game makes it")
 	h.assert_eq(_heard[0], "started", "and starts it: the first fact is `started`")
 	var names: Array[String] = []
-	for one: Thing in court.inside:
+	for one: Thing in court.has_():
 		if not one is Mechanic and not one is Dice:
 			names.append(one.thing_id)
 	h.assert_eq(names, ["bola", "esquerda", "direita"] as Array[String], "the opening put the ball and the rackets on it")

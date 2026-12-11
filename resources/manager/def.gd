@@ -17,10 +17,11 @@
 # It keeps each Thing as it was written too, for the catalog, which builds a
 # Thing of a list as it builds one of a file of its own: `thing()`.
 #
-# What goes inside a Thing is one list, `"inside": [...]` (D9c): the Things
+# What a Thing has is one list, `"has": [...]` (D9c, D30): the Things
 # the catalog makes and puts inside each instance, a mechanic or any other.
 # `mechanics`, `parts` and `kind` are no fields any more: an error, with the
-# path. What is inside stays in the Thing's data, and joins as lists join.
+# path, and so is `inside`, the name of before. What it has stays in the
+# Thing's data, and joins as lists join.
 #
 # The chain is the only format (D9b, sw1:R4): a Thing writes no `def` and no
 # `ancestor`, and its chain must be the whole one, its parent's chain and its
@@ -54,13 +55,14 @@ const KEY_ID := "id"
 const KEY_DEF := "def"
 const KEY_ANCESTOR := "ancestor"
 const KEY_ABSTRACT := "abstract"
-# The keys of before (D9b, D9c): the id writes the chain, and what goes
-# inside a Thing is its `inside`.
+# The keys of before (D9b, D9c, D30): the id writes the chain, and what a
+# Thing has is its `has`.
 const GONE: Dictionary = {
 	"def": "the id writes the whole chain, <def>.<...>.<name> (D9b)",
 	"ancestor": "the id writes the whole chain, <def>.<...>.<name> (D9b)",
-	"mechanics": "what goes inside a Thing is its 'inside' (D9c)",
-	"parts": "what goes inside a Thing is its 'inside' (D9c)",
+	"mechanics": "what a Thing has is its 'has' (D9c)",
+	"parts": "what a Thing has is its 'has' (D9c)",
+	"inside": "what a Thing has is its 'has' (D30): write 'has'",
 	"kind": "a Thing is what its chain says, and a mechanic is a heir of 'mechanic' (D9c)",
 }
 

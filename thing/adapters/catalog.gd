@@ -4,8 +4,8 @@
 #
 # A Thing whose id says its parent, `<parent>.<name>` (J188), comes from
 # DefManager with its id split in its name and its ancestor, and is found
-# by either; what goes inside it, a mechanic or any Thing, is its `inside`
-# (D9c). A Thing a mod changes comes in layers, the lowest priority first,
+# by either; what it has, a mechanic or any Thing, is its `has`
+# (D9c, D30). A Thing a mod changes comes in layers, the lowest priority first,
 # and each merges over the one before, over what the Thing inherits
 # (Mesclar, J188). What is inside merges by id (J204): each goes in once, a
 # writing changes the fields the Thing gives one, and `{"-": [...]}` takes
@@ -19,7 +19,7 @@ class_name ThingCatalog
 const KEY_ID := "id"
 const KEY_DEF := "def"
 const KEY_ANCESTOR := "ancestor"
-const KEY_INSIDE := "inside"
+const KEY_HAS := "has"
 const KEY_ABSTRACT := "abstract"
 
 var _assembler: ThingAssembler = null
@@ -112,7 +112,7 @@ func _parse_type(raw: Dictionary) -> ThingType:
 		KEY_ID: true,
 		KEY_DEF: true,
 		KEY_ANCESTOR: true,
-		KEY_INSIDE: true,
+		KEY_HAS: true,
 		KEY_ABSTRACT: true,
 	}
 	for key in raw.keys():
@@ -139,12 +139,12 @@ func _get_type(type_id: String) -> ThingType:
 	_types[key] = parsed
 	return parsed
 
-# What one layer writes in `inside`, plugged over what is inside before it
+# What one layer writes in `has`, plugged over what it has before it
 # and kept, for the catalog to plug again over what the Thing inherits (J204).
 func _plug(type: ThingType, raw: Dictionary) -> void:
-	if raw.has(KEY_INSIDE):
-		type.plugs.append(raw[KEY_INSIDE])
-		type.plug(raw[KEY_INSIDE])
+	if raw.has(KEY_HAS):
+		type.plugs.append(raw[KEY_HAS])
+		type.plug(raw[KEY_HAS])
 
 # A later layer of a Thing over its type (Mesclar, J188): its data merges
 # over the data before it when the type is resolved, what it puts inside plugs
@@ -182,7 +182,7 @@ func _resolve_type(type_id: String) -> ThingType:
 # A type with its ancestor's data under its own, then each of its later
 # layers, and the script it is born from. The ancestor is a type when one
 # has its id, and gives its data, what it puts inside and its script; or only
-# a script, a native among them (J188). Its own writings of `inside` plug over
+# a script, a native among them (J188). Its own writings of `has` plug over
 # the ancestor's, so it changes a field of one it inherits, or takes one out
 # (J204). Null, after saying so, when it is neither.
 func _resolve(base: ThingType) -> ThingType:
@@ -387,7 +387,7 @@ func create(type_id: String) -> RefCounted:
 	(_assembler as ThingAssembler).assemble(prototype, type, self)
 	return prototype
 
-func build_instance(thing_id: String, script_id: String, data: Dictionary, inside: Array[String]) -> RefCounted:
+func build_instance(thing_id: String, script_id: String, data: Dictionary, has: Array[String]) -> RefCounted:
 	var instance: RefCounted = _instantiate(script_id)
 	if instance == null:
 		return null
@@ -396,7 +396,7 @@ func build_instance(thing_id: String, script_id: String, data: Dictionary, insid
 	var type: ThingType = ThingType.new()
 	type.type_id = thing_id
 	type.data = data
-	type.inside = inside
+	type.has = has
 	_name(instance)
 	(_assembler as ThingAssembler).assemble(instance, type, self)
 	return instance

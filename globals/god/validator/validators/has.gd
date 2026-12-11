@@ -1,26 +1,27 @@
-# InsideValidator — verifies that every entry of a Thing's `inside` (D9c),
+# HasValidator — verifies that every entry of what a Thing has, its `has`
+# (D9c; `inside` before D30, sw1:R16),
 # by name or by whole id, names a Thing of the content or a native, as the
 # catalog would build it. Catches typos (the id doesn't exist).
 #
-# `inside` may be a map, each Thing with the fields the Thing gives it,
+# `has` may be a map, each Thing with the fields the Thing gives it,
 # `{"work": {"dc": 12}}` (J204), and a list of ids under the symbol of an
 # operation of lists, `{"-": ["work"]}`: every id of it is checked the same
 # way, and each field given must be one that Thing has, or one the library
 # reads of every mechanic.
 #
-# What makes no sense inside a Thing is a warning too (D17): a heir of
+# What makes no sense in what a Thing has is a warning too (D17): a heir of
 # `event`, which happens and is gone, or of `universe`, which holds a game
 # and sits inside nothing, a Match too (D11a, D13a); an effect lands through an
 # event, and a Thing goes in a universe with `Universe.put`.
 extends Validator
-class_name InsideValidator
+class_name HasValidator
 
-const KEY := "inside"
+const KEY := "has"
 # The fields of every mechanic, read when it plugs in, which it need not write.
 const EARS: Array[String] = ["listens", "priority"]
-# What never goes inside another Thing, with why (D17): a Thing whose native's
+# What no Thing has, with why (D17): a Thing whose native's
 # script is one of these, or a heir of one, as a Match is a Universe (D11a, D13a).
-const NEVER_INSIDE: Dictionary = {
+const NEVER_HAD: Dictionary = {
 	&"event": "an event happens and is gone",
 	&"universe": "a universe holds a game and sits inside nothing",
 }
@@ -43,12 +44,12 @@ func issues_of(raw: Dictionary, by_name: Dictionary, hub: ThingHub) -> Array[Str
 	for named: String in _listed(raw, KEY):
 		var name: String = Thing.name_of(named)
 		if not by_name.has(name) and not Drive.is_native(name):
-			issues.append("Thing '%s': '%s', inside it, is no Thing" % [id, named])
+			issues.append("Thing '%s': '%s', in its has, is no Thing" % [id, named])
 			continue
 		var root: Array[StringName] = hub.lineage(named) if hub != null else [] as Array[StringName]
-		var never: StringName = _never_inside(root.back()) if not root.is_empty() else &""
+		var never: StringName = _never_had(root.back()) if not root.is_empty() else &""
 		if never != &"":
-			issues.append("Thing '%s': '%s', inside it, is a heir of '%s': %s" % [id, named, never, NEVER_INSIDE[never]])
+			issues.append("Thing '%s': '%s', in its has, is a heir of '%s': %s" % [id, named, never, NEVER_HAD[never]])
 		else:
 			issues.append_array(_fields(hub, id, named, raw.get(KEY)))
 	return issues
@@ -75,13 +76,13 @@ func _listed(raw: Dictionary, field: String) -> Array[String]:
 			out.append(id)
 	return out
 
-# Whether a key of a map of `inside` is the symbol of an operation of lists
+# Whether a key of a map of `has` is the symbol of an operation of lists
 # over a list, `"-"` over `["work"]`, and not a Thing.
 func _operates(key: String, value: Variant) -> bool:
 	var op: ThingOperator = Content.operator(key)
 	return op != null and op.handles_lists() and value is Array
 
-# The fields a Thing gives one inside it, in a map of `inside`, each one that
+# The fields a Thing gives one it has, in a map of `has`, each one that
 # Thing has, or one the library reads of every mechanic (J204).
 func _fields(hub: ThingHub, id: String, named: String, written: Variant) -> Array[String]:
 	var out: Array[String] = []
@@ -94,7 +95,7 @@ func _fields(hub: ThingHub, id: String, named: String, written: Variant) -> Arra
 	if given == null:
 		return out
 	if not given is Dictionary:
-		out.append("Thing '%s': '%s', inside it, takes a map of its fields" % [id, named])
+		out.append("Thing '%s': '%s', in its has, takes a map of its fields" % [id, named])
 		return out
 	var type: ThingType = hub.resolve_type(named) if hub != null else null
 	if type == null:
@@ -102,14 +103,14 @@ func _fields(hub: ThingHub, id: String, named: String, written: Variant) -> Arra
 	for field: Variant in (given as Dictionary):
 		var name: String = String(field)
 		if not type.data.has(name) and not EARS.has(name):
-			out.append("Thing '%s': '%s', inside it, takes %s, a field it does not have" % [id, named, name])
+			out.append("Thing '%s': '%s', in its has, takes %s, a field it does not have" % [id, named, name])
 	return out
 
-# Which of NEVER_INSIDE the native `root` is, by its script and the scripts it
+# Which of NEVER_HAD the native `root` is, by its script and the scripts it
 # extends; &"" when none.
-func _never_inside(root: StringName) -> StringName:
+func _never_had(root: StringName) -> StringName:
 	var born: Script = Drive.script_by_id(String(root))
-	for never: StringName in NEVER_INSIDE:
+	for never: StringName in NEVER_HAD:
 		var base: Script = Drive.script_by_id(String(never))
 		if born != null and base != null and extends_script(born, base):
 			return never

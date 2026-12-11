@@ -114,8 +114,8 @@ func test_a_list_loses_the_items_a_minus_names(h: TestHelper) -> void:
 		"{\"-\": [...]} takes out each item it names, every time it comes")
 	_gives(h, Content.merge(["a", "b"], {"-": ["z"]}), ["a", "b"], "an item the list does not have changes nothing")
 	_gives(h, Content.merge(null, {"-": ["a"]}), [], "with nothing inherited, the list is empty")
-	_gives(h, Content.merge({ "inside": ["shelter", "founder"], "cost": 3.0 }, { "inside": {"-": ["shelter"]} }),
-		{ "inside": ["founder"], "cost": 3.0 }, "inside a Thing's data, one Thing inside goes and the rest stays")
+	_gives(h, Content.merge({ "has": ["shelter", "founder"], "cost": 3.0 }, { "has": {"-": ["shelter"]} }),
+		{ "has": ["founder"], "cost": 3.0 }, "in a Thing's data, one Thing it has goes and the rest stays")
 
 # The operations are the scripts of the folder Drive reads at boot, each a
 # ThingOperator registered by its symbol, the four and no other. The merge
