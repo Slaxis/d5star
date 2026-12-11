@@ -23,6 +23,7 @@ func tests() -> Array:
 		"test_has_of_nothing_is_empty_not_null",
 		"test_has_answers_only_the_first_level",
 		"test_is_reads_the_chain_the_tags_and_the_effects",
+		"test_is_with_no_name_lists_the_tags_and_effects_it_carries",
 		"test_a_tag_brings_its_mechanics_to_its_host",
 		"test_taking_a_tag_off_takes_off_what_it_brought",
 		"test_a_tag_mods_count_in_the_union",
@@ -102,6 +103,27 @@ func test_is_reads_the_chain_the_tags_and_the_effects(h: TestHelper) -> void:
 	h.assert_true(ball.is_(&"embalo") and not ball.is_(&"effect"), "an Effect on it counts too, and it is no Effect")
 	ball.remove(rush)
 	h.assert_true(not ball.is_(&"embalo"), "and once off, it no longer does")
+	_forget()
+
+# `is_()` with no name is what a Thing carries in its `is` (D32): a copy of its Tags and its Effects, in the order they
+# came, as `has_()` with no name is all it has; empty and never null when it carries none.
+func test_is_with_no_name_lists_the_tags_and_effects_it_carries(h: TestHelper) -> void:
+	_register([{ "id": "Tag.veloz" }, { "id": "Tag.veloz.raio" }])
+	var ball: Thing = God.things.create("bola") as Thing
+	h.assert_eq(_ids(ball.is_()), ["rapida"], "the ball carries the Tag of its is")
+	ball.add(God.things.create("raio") as Thing)
+	var rush: Effect = God.things.create("embalo") as Effect
+	ball.add(rush)
+	h.assert_eq(_ids(ball.is_()), ["rapida", "raio", "embalo"], "then the Tag and the Effect it took, in their order")
+	var carried: Array = ball.is_()
+	carried.clear()
+	h.assert_eq(ball.is_().size(), 3, "a copy: emptying it takes nothing off the ball")
+	ball.remove(rush)
+	h.assert_eq(_ids(ball.is_()), ["rapida", "raio"], "the Effect taken off is no longer carried")
+	var racket: Thing = God.things.create("esquerda") as Thing
+	var none: Variant = racket.is_()
+	h.assert_true(none is Array and (none as Array).is_empty(), "a Thing that carries nothing gives an empty list, not null")
+	h.assert_true(ball.is_(&"raio") == true, "with a name, it still answers yes or no")
 	_forget()
 
 # A Tag's `has` plugs into the Thing that carries it, in the order written, after what the Thing has: added with
@@ -231,7 +253,7 @@ func test_is_a_is_gone(h: TestHelper) -> void:
 	var e := Event.new()
 	h.assert_true(not e.has_method("is_a"), "nor does an event")
 
-func _ids(things: Array[Thing]) -> Array:
+func _ids(things: Array) -> Array:
 	var out: Array = []
 	for one: Thing in things:
 		out.append(one.thing_id)

@@ -326,7 +326,13 @@ func has_(name: StringName = &"") -> Array[Thing]:
 ## it lasts, the Tag's name or one the Tag inherits, short of the native at the
 ## root of the Tag's chain: a Thing that carries a Tag is no Tag.
 ## `coisa.is_(&"wild")`. `is` is a word of GDScript, hence the `_`.
-func is_(name: StringName) -> bool:
+## With no name (D32), what it carries in its `is`: a copy of its Tags and its
+## Effects, in the order they came, as `has_()` with no name is all it has;
+## empty, never null, when it carries none.
+func is_(name: StringName = &"") -> Variant:
+	if name == &"":
+		var carried: Array[Tag] = _is.duplicate()
+		return carried
 	var key: Variant = _name_keys.get(name)
 	if key == null:
 		key = Thing.key_of(String(name))
