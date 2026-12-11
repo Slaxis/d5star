@@ -89,6 +89,6 @@ func _count_down() -> void:
 
 static func _gather(at: Thing, out: Array[Thing]) -> void:
 	out.append(at)
-	for one: Thing in at.inside:
+	for one: Thing in at._has:
 		if not one is Mechanic:
 			_gather(one, out)

@@ -1,12 +1,12 @@
 # ThingAssembler — given an instance and its resolved ThingType, makes
-# each Thing the type puts inside it (D9c) and puts it in, `owner.add`: a
+# each Thing the type says it has (D9c, D30) and puts it in, `owner.add`: a
 # mechanic among them plugs in. No scene
 # tree involvement.
 #
 # What goes inside is a Thing too, so it may hold Things of its own, and
 # they go inside it the same way.
 #
-# The fields the Thing gives one inside it (J204), `"inside": {"work":
+# The fields the Thing gives one it has (J204), `"has": {"work":
 # {"dc": 12}}`, merge over that Thing's own data before it goes in, each
 # writing over the one before, as a layer of the Mesclar does: so a
 # mechanic's `listens`, `order` and `priority` may come from the Thing too.
@@ -16,10 +16,10 @@ class_name ThingAssembler
 func _put_inside(owner: Thing, type: ThingType, catalog: ThingCatalog) -> void:
 	if owner == null:
 		return
-	for id: String in type.inside:
+	for id: String in type.has:
 		var made: RefCounted = catalog.create(id)
 		if not made is Thing:
-			Log.log(self, "warning", "ThingAssembler: '%s', inside '%s', is no Thing." % [id, type.type_id])
+			Log.log(self, "warning", "ThingAssembler: '%s', in the has of '%s', is no Thing." % [id, type.type_id])
 			continue
 		var thing: Thing = made as Thing
 		for fields: Variant in type.parameters.get(Thing.name_of(id), []):

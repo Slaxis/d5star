@@ -118,11 +118,12 @@ e o `Game` não sobe: uma coisa `rules.x`, por exemplo, já que o
 A lib não fornece Def nenhum. Os fluxos de telas são coisas do Def `flow`,
 `Flow.rally_flow`, e o `Game` pega deles o fluxo que as regras nomeiam.
 
-O que vai dentro de uma coisa é uma lista só, `"inside": [...]` (D9c): o
+O que uma coisa tem é uma lista só, `"has": [...]` (D9c; `inside` até a
+0.18.0-rc.5, D30): o
 catálogo faz cada coisa que ela nomeia e a põe dentro de cada instância, uma
 mecânica, que se pluga, ou qualquer outra coisa, `{ "id": "Thing.caixa",
-"inside": ["bola", "Effect.embalo"] }`. `mechanics`, `parts` e `kind` não são
-mais campos: são erro, com o caminho. Uma coisa é o que a cadeia dela diz, e
+"has": ["bola", "Effect.embalo"] }`. `mechanics`, `parts`, `kind` e `inside`
+não são mais campos: são erro, com o caminho e a chave a escrever. Uma coisa é o que a cadeia dela diz, e
 uma mecânica é herdeira de `mechanic`.
 
 ---
@@ -246,7 +247,7 @@ dentro do `send`.
 - **Como ele desce.** De cada coisa a que chega, ela ouve, quando escuta, e
   as coisas de dentro dela onde algo escuta entram na frente da rota, na
   ordem que o host deu: a `priority` (de 0, a próxima, a 100, a mais longe;
-  o host a dá onde declara a coisa, `"inside": { "Mechanic.mate":
+  o host a dá onde declara a coisa, `"has": { "Mechanic.mate":
   { "priority": 30 } }`), depois o lugar dela para o evento, também de 0 a
   100, depois a ordem em que foram declaradas. O lugar se escreve no
   `listens`, um mapa no lugar da lista: `"listens": { "Event.ponto": 5,
@@ -269,7 +270,8 @@ dentro do `send`.
 O que se envia é um `Event`, uma coisa. Uma mecânica envia como a coisa dela.
 
 **O host** (D9a). Qualquer coisa entra em qualquer coisa: `host.add(coisa)`
-a põe dentro, e daí `coisa.host` é quem a hospeda e `host.inside` a guarda.
+a põe dentro, e daí `coisa.host` é quem a hospeda e o host a tem: `host.has_()`
+a lista.
 É uma relação só, no lugar do `big_thing` da mecânica e do `above` da coisa.
 Uma mecânica dentro de uma coisa se pluga nela; um efeito no host alcança tudo
 o que está dentro dele, em qualquer profundidade; o host é dono do que está
@@ -278,6 +280,14 @@ do host em que ela estava e devolve `false` quando ela não entra (nela mesma,
 ou numa coisa que está dentro dela); `remove` a tira. O `Universe` põe cada
 coisa dentro dele, ou dentro de outra (`put(coisa, dentro_de)`). Uma mecânica lê os efeitos do host pelo nome dela, nunca como campos
 seus: o efeito não sobe da mecânica para o host.
+
+**Os *thing methods*** (D30, sw1:R16). Um *thing method* termina em `_` e só
+pergunta o que a Thing é ou tem, pelas chaves `is` e `has`: responde e não muda
+nada. A família é fechada (`is_`, `has_`) e cresce só com o sim do autor.
+`coisa.has_()` é o que ela tem no primeiro nível, e `coisa.has_(&"x")` só o que
+é `x`: uma cópia, nunca nula, vazia quando não há. Cada coisa responde só por
+si ("se a pergunta é algo que eu tenho, é sempre o 1"): para descer, pergunte
+ao `has_` de cada uma. A lista é privada, `_has`, e só `add` e `remove` a mudam.
 
 **O universo** (D11a, "o Universe é o agregado e o World é uma cena daquele
 Universe"). O `Universe` é a coisa que guarda um jogo: o que está numa partida
@@ -295,7 +305,7 @@ Uma mecânica acha o universo da coisa dela com `universe()`, e a partida com
 
 **As tags** (D9d). Uma tag é uma coisa dentro de outra, da nativa `tag`, sem
 gancho e sem dado: `{ "id": "Tag.rapida" }` e a bola com
-`"inside": ["Mechanic.voo", "Tag.rapida"]`. `coisa.is_a(&"rapida")` pergunta
+`"has": ["Mechanic.voo", "Tag.rapida"]`. `coisa.is_a(&"rapida")` pergunta
 o que a coisa é, pela cadeia dela ou por uma tag dentro dela, ou herdeira de
 uma. Um efeito com `"reaches": ["rapida"]` alcança só as coisas que são uma
 delas; sem `reaches`, alcança todas. A tag entra e sai como qualquer coisa,
@@ -339,9 +349,9 @@ abaixo já tem, muda só o que escreve: um número com operador age sobre o de
 baixo, uma lista se junta, `{"-": [...]}` tira itens dela (J204), e o resto
 fica como estava. Uma linha só com o nome muda a coisa daquele id,
 `{ "id": "barracks", "cost": "+1" }`, põe uma coisa dentro dela,
-`{ "id": "cria", "inside": ["birth"] }`, muda um campo da que está dentro,
-`{ "id": "cria", "inside": { "birth": { "max": "+1" } } }`, ou a tira,
-`{ "id": "cria", "inside": { "-": ["birth"] } }`.
+`{ "id": "cria", "has": ["birth"] }`, muda um campo da que está dentro,
+`{ "id": "cria", "has": { "birth": { "max": "+1" } } }`, ou a tira,
+`{ "id": "cria", "has": { "-": ["birth"] } }`.
 
 **A espécie** (D12a, "Specie é o nosso Variant, é um campo que iterage com
 outras instancias da 'especie' dele [...] e pode escrever comportamentos
@@ -360,7 +370,7 @@ e põem a deles por cima:
   `list`, `map`, `thing` ou `ref`. O campo que ninguém declara é da espécie nativa,
   que mescla como sempre.
 - A espécie combina dois valores dela, `combine(base, escrito)`: o do herdeiro
-  sobre o do ancestral (e os campos que uma coisa dá a outra no `inside`), e o
+  sobre o do ancestral (e os campos que uma coisa dá a outra no `has`), e o
   de um efeito sobre o cru. E assenta o que o campo lê, `settle(valor)`: o
   número do JSON vira `int` num `int`, e fica entre `min` e `max`. Um script
   ao lado do JSON reescreve os dois, os ganchos da espécie. Com um `combine`
@@ -405,11 +415,11 @@ e põem a deles por cima:
 
 **Dentro, por id (J204).** Uma coisa põe dentro dela cada coisa uma vez, pelo
 nome: um herdeiro ou um patch que a nomeia de novo não põe outra, e `birth` e
-`Mechanic.birth` são a mesma. O `inside` pode ser um mapa, cada coisa com os
+`Mechanic.birth` são a mesma. O `has` pode ser um mapa, cada coisa com os
 campos que a de fora dá a ela, mesclados por cima dos dados dela quando entra:
 a fazenda põe `{ "work": { "dc": 12 } }`, a mina `{ "work": { "dc": "+4" } }`
 sobre o 10 do `work`, e o `Mechanic.work` fica como estava. Um campo que a de
-dentro não tem é aviso no boot (`InsideValidator`), menos `listens`,
+dentro não tem é aviso no boot (`HasValidator`), menos `listens`,
 e `priority`, que a lib lê de toda coisa. O boot para numa lista `on`
 de mecânica e no `weights` de eventos, chaves da 0.18 de antes que não dizem mais o que diziam
 (`EarsValidator`), e avisa de uma `priority` ou de um lugar no `listens` fora de 0 a 100 e de
@@ -570,7 +580,7 @@ Codex             Content                 D5                D5Hub
 D5Manager         Def                     DefManager        Dice
 Directories       DirectoriesParser       DivideOperator    DrawValidator
 EarsValidator     Effect                  EffectValidator   Event
-Flow              Game                    HookValidator     InsideValidator
+Flow              Game                    HasValidator      HookValidator
 JsonLoader        KindDef                 Lang              Loader
 Match             Mechanic                MediaHub          Menu
 ModuleInfo        ModuleManager           MultiplyOperator  Overlay

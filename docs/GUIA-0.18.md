@@ -44,7 +44,7 @@ lê esta mesma tabela. Entre aspas está uma chave do JSON; sem aspas, um nome d
 | `Table` | a mesa de turnos, uma classe nativa | `Match`, uma Thing do módulo `d5star`, herdeira do `Universe` |
 | `ThingVariant` | a mescla das camadas e os operadores | `Content.merge(a, b)`; o campo é a `Species` |
 | `ValidatorManager` | quem rodava os validadores | o `ThingHub`: `God.things.validate()` e `God.boot_errors()` |
-| `PartsValidator` | o aviso das partes | `InsideValidator` |
+| `PartsValidator`, `InsideValidator` | o aviso das partes; o do `inside` (até a `rc.5`) | `HasValidator` |
 | `big_thing` | a Thing de uma mecânica | `host` |
 | `.above` | a Thing em que uma parte estava | `host` |
 | `.mind` | o canal próprio da Thing, um objeto | sai: uma Thing não tem canal, ouve o que desce a árvore (D27) |
@@ -54,7 +54,8 @@ lê esta mesma tabela. Entre aspas está uma chave do JSON; sem aspas, um nome d
 | `_on_event`, `_on_thought` | os dois ganchos da mecânica | `_on_received(e)`, um só |
 | `add_mechanic`, `remove_mechanic` | plugar e tirar uma mecânica | `add(coisa)` e `remove(coisa)`: qualquer Thing entra em qualquer Thing |
 | `"def"`, `"ancestor"` | de quem uma Thing herda | o id com a cadeia inteira: `"Thing.raquete.esquerda"` |
-| `"mechanics"`, `"parts"` | o que vai dentro de uma Thing | `"inside": [...]`, uma lista só |
+| `"mechanics"`, `"parts"` | o que vai dentro de uma Thing | `"has": [...]`, uma lista só |
+| `"inside"`, `.inside` | o que uma Thing tem: a chave e a lista (até a `rc.5`) | `"has"` (D30, sw1:R16); no código, `coisa.has_()`, uma cópia: a lista é privada, e só `add` e `remove` a mudam. O boot para num `inside` e diz "write 'has'" |
 | `"kind"` | `part`, ou o tipo de uma Thing | sai: a Thing é o que a cadeia dela diz. A chave fica reservada, e um campo do jogo com esse nome muda de nome |
 | `"hears"`, `"watches"` | o que a mecânica ouvia: o pensado para ela e o que acontecia no espaço | `"listens": [...]`, uma lista só |
 | `send_to` | o envio direto, ao canal de outra Thing (até a `rc.3`) | `send(id, marcas, about)` de um evento com `"route": ["Mechanic.route.other"]` (D27) |
@@ -108,27 +109,29 @@ E na 0.18:
 
 ```json
 { "id": "Universe.match.quadra", "phases": ["Event.tick"], "dice": "Thing.dice.rally",
-  "species": { "dice": "dado" }, "inside": ["Mechanic.placar", "Mechanic.abertura"] },
+  "species": { "dice": "dado" }, "has": ["Mechanic.placar", "Mechanic.abertura"] },
 { "id": "Thing.dice.rally", "count": 2 },
 { "id": "Species.dado", "type": "ref", "of": "dice" },
-{ "id": "Thing.raquete", "abstract": true, "inside": ["Mechanic.maquina"] },
+{ "id": "Thing.raquete", "abstract": true, "has": ["Mechanic.maquina"] },
 { "id": "Thing.raquete.esquerda", "side": "esquerda", "x": 2 },
 { "id": "Mechanic.voo", "listens": ["Event.inicio", "Event.rebatida", "Event.ponto", "Event.tick"] },
 { "id": "Event.saque.reto", "vy": 0, "weight": 2 }
 ```
 
-### O que vai dentro: `inside`
+### O que ela tem: `has`
 
-Uma lista só substitui `mechanics` e `parts`, e o `kind` sai. Qualquer Thing entra em qualquer Thing:
+Uma lista só substitui `mechanics` e `parts`, e o `kind` sai. Até a `rc.5` ela se chamava `inside`; agora é `has`
+(D30, sw1:R16: "acho ate que \"has\" é melhor que inside pra clareza"), e um `inside` para o boot e diz "write 'has'".
+Qualquer Thing entra em qualquer Thing:
 - uma mecânica dentro de uma Thing se pluga nela;
 - uma tag a marca;
 - qualquer outra Thing é uma parte.
 
-O `InsideValidator` avisa do que não faz sentido dentro, como um `universe` ou um `event`.
+O `HasValidator` avisa do que não faz sentido no `has`, como um `universe` ou um `event`.
 
 ### As tags
 
-Escreva `{ "id": "Tag.rapida" }` e `"inside": ["Tag.rapida"]`. Para perguntar se uma Thing tem a tag, use
+Escreva `{ "id": "Tag.rapida" }` e `"has": ["Tag.rapida"]`. Para perguntar se uma Thing tem a tag, use
 `coisa.is_a(&"rapida")`. Um efeito mira quem tem a tag com `"reaches": ["rapida"]`.
 
 ### Escutar e mandar adiante: `listens`, `priority` e `route` (D27, sw1:R9)
@@ -144,7 +147,7 @@ caminho dele ([D] "E que resolve pra onde ele vai"). Não há mais canal da Thin
 - **A ordem entre irmãs** é a `priority`, depois o lugar para o evento, depois a ordem em que foram declaradas. Os
   dois vão de 0 (a próxima) a 100 (a mais longe), ao contrário do peso de antes ([D] "order é bom, 0 é o proximo,
   100 é la longe").
-  - **`"priority"`** é dada pelo host, onde ele declara a Thing: `"inside": { "Mechanic.fase.pre": { "priority": 0 },
+  - **`"priority"`** é dada pelo host, onde ele declara a Thing: `"has": { "Mechanic.fase.pre": { "priority": 0 },
     "Mechanic.fase.acao": { "priority": 10 } }`. É como o host põe as fases em sequência.
   - **O lugar** se escreve no `listens`, um mapa no lugar da lista: `"listens": { "Event.x": 5, "*": 50 }`. Vale o
     nome mais perto da linhagem do evento, senão o `*`; a lista continua valendo, com tudo no lugar 0. Uma Thing fica
@@ -219,8 +222,13 @@ func _on_received(e: Event) -> void:
 
 ### O host
 
-- `host` substitui `big_thing` (a Thing de uma mecânica) e `above` (a Thing de uma parte). `inside` é o que está
-  dentro.
+- `host` substitui `big_thing` (a Thing de uma mecânica) e `above` (a Thing de uma parte). `has` é o que ela
+  tem.
+- **Os *thing methods*** (D30, sw1:R16). Um *thing method* termina em `_` e só pergunta o que a Thing é ou tem, pelas
+  chaves `is` e `has`: responde e não muda nada. `coisa.has_()` é o que ela tem, no primeiro nível; `coisa.has_(&"x")`,
+  só o que é `x`. É uma cópia, nunca nula (vazia quando não há), e cada Thing responde só por si: para descer, pergunte
+  ao `has_` de cada uma. A lista é privada (`_has`): só `add` e `remove` a mudam. A família é fechada e cresce só com o
+  sim do autor.
 - `coisa.add(outra)` e `coisa.remove(outra)` substituem `add_mechanic` e `remove_mechanic`.
 - Um efeito no host alcança quem está dentro, em qualquer profundidade.
 - Cada Thing viva tem um nome próprio, `proper_name` (`scrapper#12`), que o `God` dá ao montá-la.
@@ -277,7 +285,7 @@ resultado. O que um autoload do jogo listado antes do `God` enviar ao sair da á
 ## 4. Os nomes reservados
 
 A lib declara 74 `class_name` (a lista está no `README.md`, em "Nomes reservados"). Os onze novos são `Box`,
-`Channel`, `Content`, `EarsValidator`, `InsideValidator`, `Lang`, `Match`, `Species`, `SpeciesValidator`, `Tag` e
+`Channel`, `Content`, `EarsValidator`, `HasValidator`, `Lang`, `Match`, `Species`, `SpeciesValidator`, `Tag` e
 `Universe`. A lib também tem as Things `route`, `about`, `source` e `swap`, e o nome é único: o jogo não usa esses
 nomes nas suas. Um
 projeto que declare um deles não abre. Hoje isso acontece só com o sw1, que declara `class_name Box`.

@@ -34,7 +34,7 @@
 #     "id": "Event.heatwave",
 #     "text": { "pt": "Calorão em {region}.", "en": "Heatwave in {region}." },
 #     "effect": { "on": "region", "turns": 4, "mods": { "housing": "*0.75" } },
-#     "inside": ["mechanic.panic"]
+#     "has": ["mechanic.panic"]
 #   }
 #
 # Its marks are declared as the fields of any Thing are (D12b, "evento é
@@ -251,7 +251,7 @@ func _walk(defined: Thing) -> void:
 		if at == defined:
 			_land(defined)
 			continue
-		var below: Array[Thing] = at._ordered_inside(self)
+		var below: Array[Thing] = at._ordered_has(self)
 		for n: int in range(below.size() - 1, -1, -1):
 			if not _reached.has(below[n]):
 				_ahead.append(below[n])
@@ -296,7 +296,7 @@ func _land(defined: Thing) -> void:
 		var made: Effect = _effect(written, defined)
 		if lands_on != null and made != null:
 			lands_on.add(made)
-	for one: Thing in defined._ordered_inside(self, true):
+	for one: Thing in defined._ordered_has(self, true):
 		if not one is Mechanic or (one as Mechanic).is_blocked():
 			continue
 		one._on_received(self)

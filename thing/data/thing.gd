@@ -5,7 +5,8 @@
 #
 # Any Thing goes inside any Thing (D9a, sw1:R2, "sem me preocupar se é thing
 # ou thingpart"): `host.add(thing)` puts it in, and from then on `thing.host`
-# is the Thing it is inside and `host.inside` holds it. One relation, in the
+# is the Thing it is inside and the host has it (D30, sw1:R16, "has" é
+# melhor que inside pra clareza): `host.has_()` lists it. One relation, in the
 # place of a mechanic's `big_thing` and a Thing's `above`: a mechanic inside a
 # Thing plugs into it, and an effect on a host reaches every Thing inside it,
 # at any depth. The host owns what is inside it; a Thing points to its host
@@ -23,7 +24,7 @@
 # facts of a universe on the universe's channel (Event).
 #
 #   { "id": "Thing.tribe", "listens": ["Event.phase.pre"],
-#     "inside": { "Mechanic.orders": { "priority": 0 }, "Mechanic.mate": { "priority": 30 } } }
+#     "has": { "Mechanic.orders": { "priority": 0 }, "Mechanic.mate": { "priority": 30 } } }
 #
 # A mechanic acts directly only on its own Thing; to reach another Thing it
 # sends, and the other's mechanics hear it. Reading another Thing is free.
@@ -65,8 +66,6 @@ var thing_id: String = ""
 var ancestor: String = ""
 ## The canonical payload: the data of the JSON, merged over the ancestors'.
 var data: Dictionary = {}
-## The Things inside it, in the order they came: it owns them.
-var inside: Array[Thing] = []
 ## The mechanics among them, in the same order: read it, never change it.
 var mechanics: Array[Mechanic] = []
 ## Its proper name (D6): `scrapper#12`, given by God when it makes the Thing,
@@ -91,6 +90,10 @@ var host: Thing:
 
 var _proper_name: StringName = &""
 var _host: WeakRef = null
+# What it has, the Things inside it, in the order they came: it owns them
+# (D30). Only `add` and `remove` change it; the library reads it, a game asks
+# `has_()`, which gives a copy.
+var _has: Array[Thing] = []
 # The union of the effects that reach it, and the epoch it was worked out at.
 var _union: Effect = null
 var _union_epoch: int = -1
@@ -232,7 +235,7 @@ func _on_received(_e: Event) -> void:
 
 ## The first of the two numbers its host orders the Things inside it by (D27):
 ## from 0, the next, to 100, the farthest; 0 when unsaid. The host gives it
-## where it declares the Thing, `"inside": { "Mechanic.mate": { "priority": 30 } }`,
+## where it declares the Thing, `"has": { "Mechanic.mate": { "priority": 30 } }`,
 ## or the Thing writes its own.
 func priority() -> int:
 	var written: Variant = data.get(PRIORITY, 0)
@@ -295,13 +298,26 @@ func hears_below(e: Event) -> bool:
 			return true
 	return false
 
+## A thing method (D30, sw1:R16): what it has, at the first level, that is
+## `name` (`is_a`), or all it has when `name` is empty; a copy, so changing the
+## list changes nothing, and empty, never null, when it has none. Each Thing
+## answers only for itself: to go down, ask the `has_` of each.
+func has_(name: StringName = &"") -> Array[Thing]:
+	if name == &"":
+		return _has.duplicate()
+	var out: Array[Thing] = []
+	for one: Thing in _has:
+		if one.is_a(name):
+			out.append(one)
+	return out
+
 ## Whether it is `id`: `id` is in its chain, or a tag inside it is `id`, or
 ## one of its heirs (D9d). `coisa.is_a(&"metal")`.
 func is_a(id: String) -> bool:
 	var name: StringName = Thing.key_of(id)
 	if lineage().has(name):
 		return true
-	for one: Thing in inside:
+	for one: Thing in _has:
 		if one is Tag and one.lineage().has(name):
 			return true
 	return false
@@ -329,7 +345,7 @@ func text(key: String, default_value: String = "") -> String:
 ## `stack`. A Thing never goes inside itself, nor inside a Thing inside it.
 ## Whether it went in.
 func add(thing: Thing) -> bool:
-	if thing == null or thing == self or inside.has(thing):
+	if thing == null or thing == self or _has.has(thing):
 		return false
 	var at: Thing = self
 	while at != null:
@@ -341,7 +357,7 @@ func add(thing: Thing) -> bool:
 	var was: Thing = thing.host
 	if was != null:
 		was.remove(thing)
-	inside.append(thing)
+	_has.append(thing)
 	thing._host = weakref(self)
 	Effect.epoch += 1
 	if thing is Mechanic:
@@ -353,12 +369,12 @@ func add(thing: Thing) -> bool:
 ## Takes `thing` out of this one: a mechanic's `_on_detach` runs, with its host
 ## still set; then it is inside nothing, and hears this Thing no more.
 func remove(thing: Thing) -> void:
-	if thing == null or not inside.has(thing):
+	if thing == null or not _has.has(thing):
 		return
 	if thing is Mechanic:
 		(thing as Mechanic).detach()
 		mechanics.erase(thing)
-	inside.erase(thing)
+	_has.erase(thing)
 	thing._host = null
 	Effect.epoch += 1
 	_below_changed()
@@ -463,7 +479,7 @@ func _read_below() -> void:
 	_below_placed = _places.values().any(func(place: int) -> bool: return place > 0)
 	_kids = {}
 	_kids_all = []
-	for one: Thing in inside:
+	for one: Thing in _has:
 		if not one._below_ok:
 			one._read_below()
 		_below_all = _below_all or one._below_all
@@ -492,11 +508,11 @@ func _below_changed() -> void:
 # The Things inside it that `e` goes down to (D27): those where something
 # listens to it, or `every` one, by `priority`, then by `order` for `e`, then
 # as declared.
-func _ordered_inside(e: Event, every: bool = false) -> Array[Thing]:
+func _ordered_has(e: Event, every: bool = false) -> Array[Thing]:
 	var out: Array[Thing] = []
 	var keys: Array[int] = []
 	var plain: bool = true
-	for one: Thing in (inside if every else _listening(e)):
+	for one: Thing in (_has if every else _listening(e)):
 		var key: int = one.priority() * (ORDER_MAX + 1) + one.order(e)
 		plain = plain and key == 0
 		out.append(one)
@@ -527,7 +543,7 @@ func _listening(e: Event) -> Array[Thing]:
 	if lists < 2:
 		return found
 	var out: Array[Thing] = []
-	for one: Thing in inside:
+	for one: Thing in _has:
 		if found.has(one):
 			out.append(one)
 	return out

@@ -3,11 +3,11 @@
 # applied via Species.merge_fields before storage. What it is born from is
 # its script, its own or one up its chain, a native at the root.
 #
-# What goes inside it goes by id (D9c, J204): `"inside": [...]` names each
+# What it has goes by id (D9c, J204, D30): `"has": [...]` names each
 # Thing the catalog makes and puts inside an instance, a mechanic or any
 # other, once, by its name; it may give one fields of its own,
-# `"inside": {"work": {"dc": 12}}`, which merge over that Thing's data when it
-# goes in. `plug()` reads one writing of `inside` over the ones before it.
+# `"has": {"work": {"dc": 12}}`, which merge over that Thing's data when it
+# goes in. `plug()` reads one writing of `has` over the ones before it.
 extends Resource
 class_name ThingType
 
@@ -16,19 +16,19 @@ var ancestor: String = ""
 var script_id: String = ""
 var is_abstract: bool = false        # true = template, cannot be instantiated (see ThingCatalog.create)
 var data: Dictionary = {}
-var inside: Array[String] = []    # the ids of the Things the catalog puts inside an instance, each once
+var has: Array[String] = []       # the ids of the Things the catalog puts inside an instance, each once
 # The fields the Thing gives each Thing inside it, by that Thing's name (J204):
 # the writings in order, the ancestors' first, each merged over its own data
 # when it goes in, so "+2" works on its number.
 var parameters: Dictionary = {}      # name -> Array[Dictionary]
-# What the Thing's own layers write in `inside`, in order: the catalog plugs
+# What the Thing's own layers write in `has`, in order: the catalog plugs
 # them over what the Thing inherits (J204).
 var plugs: Array = []
 # The data of the Thing's later layers, which a mod writes over it, each
 # merged over the data before it when the type is resolved (Mesclar, J188).
 var layers: Array[Dictionary] = []
 
-## Plugs over what is inside it what one writing of `inside` says (J204). A
+## Plugs over what it has what one writing of `has` says (J204). A
 ## list names Things, each once, where it first came. A map names each with
 ## the fields the Thing gives it, `{"work": {"dc": 12}}`: a writing over one
 ## already there changes those fields and no other.
@@ -50,7 +50,7 @@ func plug(written: Variant) -> void:
 ## Starts from what is inside `other`, and the fields it gives them: where an
 ## heir stands before it plugs its own writings.
 func plug_from(other: ThingType) -> void:
-	inside = other.inside.duplicate()
+	has = other.has.duplicate()
 	parameters = other.parameters.duplicate(true)
 
 # One Thing, by its id, put in unless one of its name is there, and the
@@ -61,7 +61,7 @@ func _plug_one(one: Variant, fields: Variant) -> void:
 		return
 	var name: String = Thing.name_of(id)
 	if _at(name) < 0:
-		inside.append(id)
+		has.append(id)
 	if fields is Dictionary and not (fields as Dictionary).is_empty():
 		var written: Array = parameters.get(name, [])
 		written.append((fields as Dictionary).duplicate(true))
@@ -72,7 +72,7 @@ func _plug_one(one: Variant, fields: Variant) -> void:
 # fields with it.
 func _operate(op: ThingOperator, items: Array) -> void:
 	var names: Array = []
-	for id: String in inside:
+	for id: String in has:
 		names.append(Thing.name_of(id))
 	var given: Array = []
 	var spelled: Dictionary = {}    # name -> the id as the operation wrote it
@@ -90,16 +90,16 @@ func _operate(op: ThingOperator, items: Array) -> void:
 			continue
 		seen[name] = true
 		var at: int = _at(name)
-		kept.append(inside[at] if at >= 0 else String(spelled.get(name, name)))
+		kept.append(has[at] if at >= 0 else String(spelled.get(name, name)))
 	for name: Variant in parameters.keys():
 		if not seen.has(name):
 			parameters.erase(name)
-	inside = kept
+	has = kept
 
-# Where the Thing of a name is inside, or -1.
+# Where the Thing of a name is in what it has, or -1.
 func _at(name: String) -> int:
-	for i: int in range(inside.size()):
-		if Thing.name_of(inside[i]) == name:
+	for i: int in range(has.size()):
+		if Thing.name_of(has[i]) == name:
 			return i
 	return -1
 

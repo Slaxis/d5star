@@ -3,7 +3,7 @@
 # it marks.
 #
 #   { "id": "Tag.metal" },
-#   { "id": "Thing.espada", "inside": ["tag.metal"] }
+#   { "id": "Thing.espada", "has": ["tag.metal"] }
 #
 # `coisa.is_a(&"metal")` asks, and an effect with `"reaches": ["metal"]`
 # reaches only the Things that are metal. A tag goes in and out as any Thing,
