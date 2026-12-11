@@ -49,7 +49,7 @@ func test_a_user_mod_changes_a_number_takes_a_mechanic_and_adds_a_thing(h: TestH
 		"\thost.data[\"placar\"] = { \"esquerda\": 0, \"direita\": 0 }",
 		"\thost.data[\"embalos\"] = 0",
 		"func _on_received(e: Event) -> void:",
-		"\tif e.is_a(\"event.ponto\"):",
+		"\tif e.is_(\"event.ponto\"):",
 		"\t\tvar scorer: String = \"direita\" if String(e.data.get(\"lado\", \"\")) == \"esquerda\" else \"esquerda\"",
 		"\t\thost.data[\"placar\"][scorer] = int(host.data[\"placar\"][scorer]) + 2",
 		"",

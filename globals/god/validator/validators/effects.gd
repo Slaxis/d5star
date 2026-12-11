@@ -1,5 +1,6 @@
 # EffectValidator — an effect changes fields that exist (J189). For every
-# Effect of the content, a Thing whose chain goes up to the native `effect`,
+# Tag and Effect of the content (D31), a Thing whose chain goes up to the
+# native `tag` or `effect`,
 # and every event of the content with an effect written inline, it warns of a
 # field in `mods` that no Thing of the content has, and of a mechanic named in
 # `mods` that is no Thing, or has no such field. A typo in `mods` would
@@ -7,7 +8,7 @@
 extends Validator
 class_name EffectValidator
 
-const RESERVED: Array[String] = ["id", "has", "abstract"]
+const RESERVED: Array[String] = ["id", "has", "is", "abstract"]
 
 func validate(hub: ThingHub) -> Array[String]:
 	var issues: Array[String] = []
@@ -25,7 +26,7 @@ func validate(hub: ThingHub) -> Array[String]:
 		if root.is_empty():
 			continue
 		var mods: Variant = null
-		if root.back() == &"effect":
+		if root.back() == &"effect" or root.back() == StringName(Tag.NATIVE):
 			mods = raw.get("mods")
 		elif root.back() == StringName(Event.NATIVE) and raw.get("effect") is Dictionary:
 			mods = (raw["effect"] as Dictionary).get("mods")

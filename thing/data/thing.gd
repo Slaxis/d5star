@@ -1,6 +1,13 @@
 # Thing — everything the library holds is a Thing: its data, as its JSON
 # wrote it over its ancestors', and the Things inside it, which hear what reaches
-# it. A Mechanic is a Thing too, one that gives its host a behavior, and so is
+# it. A Thing reads three ways (D31, sw1:R15, "a distinção do que a coisa é e do
+# que a coisa tem"): its id, what it is by nature; `is`, the Tags it carries,
+# what it is by role; and `has`, what it has:
+#
+#   { "id": "Thing.jaguar", "is": ["Tag.wild"], "has": { "Thing.health_box": {} } }
+#
+# Its thing methods (D30, D31) end in `_` and only ask what it is or has:
+# `is_(name)` and `has_(name)`. They answer and change nothing. A Mechanic is a Thing too, one that gives its host a behavior, and so is
 # an Event, a fact that happens (J188, J189).
 #
 # Any Thing goes inside any Thing (D9a, sw1:R2, "sem me preocupar se é thing
@@ -8,8 +15,8 @@
 # is the Thing it is inside and the host has it (D30, sw1:R16, "has" é
 # melhor que inside pra clareza): `host.has_()` lists it. One relation, in the
 # place of a mechanic's `big_thing` and a Thing's `above`: a mechanic inside a
-# Thing plugs into it, and an effect on a host reaches every Thing inside it,
-# at any depth. The host owns what is inside it; a Thing points to its host
+# Thing plugs into it, and a Tag on it, in its `is`, brings it what the Tag
+# does (Tag). The host owns what is inside it; a Thing points to its host
 # weakly.
 #
 # Every living Thing has a proper name, `scrapper#12` (D6): God gives it when
@@ -81,8 +88,8 @@ var proper_name: StringName:
 			push_warning("Thing.proper_name: %s keeps its name while it lives." % _proper_name)
 			return
 		_proper_name = value
-## The Thing it is inside, whose effects reach it too: a scrapper's tribe, a
-## hexel's owner, the match; null when it is inside none, or its host is gone.
+## The Thing it is inside, or that carries it, when it is a Tag: a scrapper's
+## tribe, a hexel's owner, the match; null when it is inside none, or its host is gone.
 ## Set by `add` and `remove`.
 var host: Thing:
 	get:
@@ -94,8 +101,11 @@ var _host: WeakRef = null
 # (D30). Only `add` and `remove` change it; the library reads it, a game asks
 # `has_()`, which gives a copy.
 var _has: Array[Thing] = []
-# The union of the effects that reach it, and the epoch it was worked out at.
-var _union: Effect = null
+# What it is by role, the Tags it carries, an Effect among them, in the order
+# they came (D31): it owns them. Only `add` and `remove` change it.
+var _is: Array[Tag] = []
+# The union of the Tags that reach it, and the epoch it was worked out at.
+var _union: Tag = null
 var _union_epoch: int = -1
 # What it listens to, read from `listens` once (D10b): the names, whether `*`
 # is one of them, and the place of each name a map gives (D27).
@@ -128,7 +138,7 @@ var _lineage_id: String = "
 "
 var _lineage_ancestor: String = "
 "
-# The name of each id asked, as `is_a` reads it (D16): a few ids, asked often.
+# The name of each id asked, as `is_` reads it (D16): a few ids, asked often.
 static var _name_keys: Dictionary = {}
 
 # --- Tools ---
@@ -139,7 +149,7 @@ static func name_of(id: String) -> String:
 	return Content.name_of(id)
 
 ## The name in an id as a StringName, `&"esquerda"`, kept once worked out:
-## what `is_a` and a lineage compare.
+## what `is_` and a lineage compare.
 static func key_of(id: String) -> StringName:
 	var known: Variant = _name_keys.get(id)
 	if known != null:
@@ -179,7 +189,7 @@ func attribute(key: String, default_value: Variant = null) -> Variant:
 	if _declared_epoch != Species.epoch:
 		_read_declared()
 	var kind: Species = _declared.get(key)
-	var union: Effect = effect()
+	var union: Tag = effect()
 	if union != null:
 		value = union.over(key, value, kind)
 	if kind != null:
@@ -197,34 +207,34 @@ func species_of(key: String) -> Species:
 func attr(key: String, default_value: Variant = null) -> Variant:
 	return attribute(key, default_value)
 
-## The union of the effects that reach it (`Effect.union`): those inside it
-## and inside each of its hosts, up the chain, each that reaches what it is
-## (`Effect.reaches`); null when none does. Worked out again only
-## when an effect comes or goes, or a Thing moves under another.
-func effect() -> Effect:
+## The union of the Tags that reach it (`Effect.union`): the Tags it carries,
+## an Effect among them, and the effects `around` of each of its hosts, up the
+## chain, each that reaches it (D31); null when none does. Worked out again
+## only when a Thing or a Tag comes or goes.
+func effect() -> Tag:
 	if _union_epoch == Effect.epoch:
 		return _union
-	var reaching: Array[Effect] = []
-	var at: Thing = self
-	var seen: Array[Thing] = []
+	var reaching: Array[Tag] = _is.duplicate()
+	# A mechanic reads its host's Tags by name (`Mechanic.attribute`), not as its
+	# own fields, and a Tag has no fields of its host: the chain stops at them.
+	var at: Thing = null if self is Mechanic or self is Tag else host
+	var seen: Array[Thing] = [self]
 	while at != null and not seen.has(at):
 		seen.append(at)
-		for mechanic: Mechanic in at.mechanics:
-			if mechanic is Effect and (mechanic as Effect).reaches(self):
-				reaching.append(mechanic as Effect)
-		# A mechanic reads its host's effects by name (`Mechanic.attribute`), not
-		# as its own fields: the chain stops at it.
+		for tag: Tag in at._is:
+			if tag is Effect and (tag as Effect).around() and tag.reaches(self):
+				reaching.append(tag)
 		at = null if at is Mechanic else at.host
-	reaching.sort_custom(func(a: Effect, b: Effect) -> bool:
-		return Effect._sooner([a._rank(), a._arrival], [b._rank(), b._arrival]))
+	reaching.sort_custom(func(a: Tag, b: Tag) -> bool:
+		return Tag._sooner([a._rank(), a._arrival], [b._rank(), b._arrival]))
 	_union = Effect.union_of(reaching)
 	_union_epoch = Effect.epoch
 	return _union
 
-## Whether an effect that reaches it blocks the mechanic `id`, or one it
+## Whether a Tag that reaches it blocks the mechanic `id`, or one it
 ## inherits from: blocking `job` blocks every job.
 func blocked(id: String) -> bool:
-	var union: Effect = effect()
+	var union: Tag = effect()
 	return union != null and union.blocks_one_of(catalog.lineage(id))
 
 ## The one hook of every Thing (D10a, sw1:R5): an event that reached it, one
@@ -299,7 +309,7 @@ func hears_below(e: Event) -> bool:
 	return false
 
 ## A thing method (D30, sw1:R16): what it has, at the first level, that is
-## `name` (`is_a`), or all it has when `name` is empty; a copy, so changing the
+## `name` (`is_`), the parts its Tags brought among them, or all it has when `name` is empty; a copy, so changing the
 ## list changes nothing, and empty, never null, when it has none. Each Thing
 ## answers only for itself: to go down, ask the `has_` of each.
 func has_(name: StringName = &"") -> Array[Thing]:
@@ -307,18 +317,27 @@ func has_(name: StringName = &"") -> Array[Thing]:
 		return _has.duplicate()
 	var out: Array[Thing] = []
 	for one: Thing in _has:
-		if one.is_a(name):
+		if one.is_(name):
 			out.append(one)
 	return out
 
-## Whether it is `id`: `id` is in its chain, or a tag inside it is `id`, or
-## one of its heirs (D9d). `coisa.is_a(&"metal")`.
-func is_a(id: String) -> bool:
-	var name: StringName = Thing.key_of(id)
-	if lineage().has(name):
+## A thing method (D31, sw1:R15): whether it is `name`, by its chain, the
+## name of its id or one it inherits; or by a Tag it carries, an Effect while
+## it lasts, the Tag's name or one the Tag inherits, short of the native at the
+## root of the Tag's chain: a Thing that carries a Tag is no Tag.
+## `coisa.is_(&"wild")`. `is` is a word of GDScript, hence the `_`.
+func is_(name: StringName) -> bool:
+	var key: Variant = _name_keys.get(name)
+	if key == null:
+		key = Thing.key_of(String(name))
+		if _name_keys.size() < 4096:
+			_name_keys[name] = key
+	if lineage().has(key):
 		return true
-	for one: Thing in _has:
-		if one is Tag and one.lineage().has(name):
+	for tag: Tag in _is:
+		var chain: Array[StringName] = tag.lineage()
+		var at: int = chain.find(key)
+		if at >= 0 and (at < chain.size() - 1 or chain.size() == 1):
 			return true
 	return false
 
@@ -339,13 +358,14 @@ func text(key: String, default_value: String = "") -> String:
 	var value: Variant = data.get(key, default_value)
 	return Lang.text(value, default_value)
 
-## Puts `thing` inside this one, out of the host it was in: from then on it
-## is its host, and it hears what reaches this Thing and goes down to it (D27).
-## A mechanic plugs in: its `_on_attach` runs; an effect may refuse, by its
-## `stack`. A Thing never goes inside itself, nor inside a Thing inside it.
-## Whether it went in.
+## Puts `thing` in this one, out of the host it was in: from then on it is its
+## host. A Tag, an Effect among them, goes in its `is` (D31): it may refuse, by
+## its `reaches`, and an Effect by its `stack`; then it brings what it does.
+## Any other Thing goes in its `has`, and hears what reaches this Thing and goes
+## down to it (D27); a mechanic plugs in: its `_on_attach` runs. A Thing never
+## goes inside itself, nor inside a Thing inside it. Whether it went in.
 func add(thing: Thing) -> bool:
-	if thing == null or thing == self or _has.has(thing):
+	if thing == null or thing == self or _has.has(thing) or (thing is Tag and _is.has(thing as Tag)):
 		return false
 	var at: Thing = self
 	while at != null:
@@ -354,9 +374,17 @@ func add(thing: Thing) -> bool:
 		at = at.host
 	if thing is Mechanic and not (thing as Mechanic)._joins(self):
 		return false
+	if thing is Tag and not (thing as Tag)._joins(self):
+		return false
 	var was: Thing = thing.host
 	if was != null:
 		was.remove(thing)
+	if thing is Tag:
+		_is.append(thing as Tag)
+		thing._host = weakref(self)
+		Effect.epoch += 1
+		(thing as Tag)._attached()
+		return true
 	_has.append(thing)
 	thing._host = weakref(self)
 	Effect.epoch += 1
@@ -366,10 +394,19 @@ func add(thing: Thing) -> bool:
 	_below_changed()
 	return true
 
-## Takes `thing` out of this one: a mechanic's `_on_detach` runs, with its host
-## still set; then it is inside nothing, and hears this Thing no more.
+## Takes `thing` out of this one: a Tag off its `is`, with what it brought; a
+## mechanic's `_on_detach` runs, with its host still set; then it is inside
+## nothing, and hears this Thing no more.
 func remove(thing: Thing) -> void:
-	if thing == null or not _has.has(thing):
+	if thing == null:
+		return
+	if thing is Tag and _is.has(thing as Tag):
+		(thing as Tag)._detaching()
+		_is.erase(thing)
+		thing._host = null
+		Effect.epoch += 1
+		return
+	if not _has.has(thing):
 		return
 	if thing is Mechanic:
 		(thing as Mechanic).detach()

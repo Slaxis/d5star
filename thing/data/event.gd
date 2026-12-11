@@ -329,4 +329,6 @@ static func _effect(written: Variant, defined: Thing) -> Effect:
 	made.thing_id = defined.thing_id
 	made.data = (written as Dictionary).duplicate(true)
 	made.data.erase("on")
+	made._bring(made.data.get(ThingCatalog.KEY_HAS, []))
+	made.data.erase(ThingCatalog.KEY_HAS)
 	return made

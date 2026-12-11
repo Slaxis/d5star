@@ -74,22 +74,22 @@ func _on_sent(_e: Event) -> void:
 
 # --- Tools ---
 
-## What a field of it reads: its own value and effects, with the effects that
-## reach its Thing over them, where they name it or a mechanic it inherits
+## What a field of it reads: its own value, with the Tags that reach its
+## Thing over it, where they name it or a mechanic it inherits
 ## from: `"mods": { "mechanic.birth": { "max": "-1" } }`.
 func attribute(key: String, default_value: Variant = null) -> Variant:
 	var value: Variant = super(key, default_value)
 	var t: Thing = host
 	if t == null:
 		return value
-	var union: Effect = t.effect()
+	var union: Tag = t.effect()
 	if union == null:
 		return value
 	var kind: Species = species_of(key)
 	var over: Variant = union.over_mechanic(lineage(), key, value)
 	return format_attr(over if kind == null else kind.settle(over))
 
-## Whether an effect that reaches its Thing blocks it: a mechanic blocked hears
+## Whether a Tag that reaches its Thing blocks it: a mechanic blocked hears
 ## nothing.
 func is_blocked() -> bool:
 	var t: Thing = host
@@ -137,12 +137,12 @@ func detach() -> void:
 
 # --- Library ---
 
-# Whether it joins `t` when plugged in; an Effect may refuse, by its `stack`.
+# Whether it joins `t` when plugged in.
 func _joins(_t: Thing) -> bool:
 	return true
 
 # What the library does when it plugs in, before `_on_attach`, and when it
-# leaves, after `_on_detach`; an Effect lends and counts here.
+# leaves, after `_on_detach`.
 func _attached() -> void:
 	pass
 

@@ -91,7 +91,7 @@ func test_a_thing_reads_the_catalog_god_hands_it(h: TestHelper) -> void:
 	var idol: Thing = own.create("idol") as Thing
 	h.assert_eq(idol.lineage(), [&"idol", &"relic", &"thing"] as Array[StringName],
 		"the idol's chain is the one of the catalog it was handed, up to the native")
-	h.assert_true(idol.is_a("relic") and not God.things.lineage("idol").has(&"thing"), "God's catalog knows no idol")
+	h.assert_true(idol.is_("relic") and not God.things.lineage("idol").has(&"thing"), "God's catalog knows no idol")
 	Thing.catalog = kept
 
 # A validator reads God's ThingHub, so it is of God's layer, and God runs them (D14c): the nine of the library, from

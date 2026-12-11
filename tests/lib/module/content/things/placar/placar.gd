@@ -8,7 +8,7 @@ func _on_attach() -> void:
 
 func _on_received(e: Event) -> void:
 	var court: Thing = host
-	if e.is_a("event.ponto"):
+	if e.is_("event.ponto"):
 		var score: Dictionary = court.data["placar"]
 		var scorer: String = "direita" if String(e.data.get("lado", "")) == "esquerda" else "esquerda"
 		score[scorer] = int(score[scorer]) + 1

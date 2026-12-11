@@ -9,17 +9,17 @@ var _ball_y: int = -1
 
 func _on_received(e: Event) -> void:
 	var racket: Thing = host
-	if e.is_a("event.posicao"):
+	if e.is_("event.posicao"):
 		var left: bool = String(racket.attr("side")) == "esquerda"
 		var half: int = int(universe().attr("width")) / 2
 		var mine: bool = int(e.data["x"]) < half if left else int(e.data["x"]) >= half
 		var coming: bool = (int(e.data["vx"]) < 0) == left
 		_ball_y = int(e.data["y"]) if coming and mine else -1
-	elif e.is_a("event.tick"):
+	elif e.is_("event.tick"):
 		_follow(racket)
-	elif e.is_a("event.chegada") and String(e.data.get("lado", "")) == String(racket.attr("side")):
+	elif e.is_("event.chegada") and String(e.data.get("lado", "")) == String(racket.attr("side")):
 		_meet(racket, e.data["bola"] as Thing, int(e.data["y"]))
-	elif e.is_a("event.ponto") and String(e.data.get("lado", "")) != String(racket.attr("side")):
+	elif e.is_("event.ponto") and String(e.data.get("lado", "")) != String(racket.attr("side")):
 		Box.fill(racket, "pontos", 1)
 
 func _follow(racket: Thing) -> void:
