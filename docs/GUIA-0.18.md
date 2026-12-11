@@ -146,6 +146,9 @@ cadeia como o `has`) e pelo `has` (o que ela tem). Na `rc.5` uma Tag ia no `insi
   (`coisa.effect()`, que agora devolve uma `Tag`). Tirar a Tag tira o que ela trouxe. `coisa.has_()` conta o que as
   Tags trouxeram.
 - **Perguntar.** `coisa.is_(&"wild")` substitui `coisa.is_a(&"wild")`, sem apelido; o `Event` também: `e.is_("Event.x")`.
+- **Listar.** `coisa.is_()`, sem nome, devolve o que ela carrega no `is`: uma cópia das Tags e dos Effects, na ordem
+  em que vieram, vazia e nunca nula (D32). É o jeito público de um inspetor ou de um decreto ler os efeitos de uma
+  Thing, no lugar do `_is` privado. A lista é `Array[Tag]`: um helper que pede `Array[Thing]` não a aceita.
   `has_(&"x")` filtra pelo `is_`.
 - **Quem pode carregar.** `reaches` vale para a Tag e para o Effect: um `add` numa Thing que ela não alcança é recusado
   (devolve `false`), e um `is` no JSON numa Thing que ela não alcança para o boot ("does not reach it").

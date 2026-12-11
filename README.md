@@ -286,11 +286,17 @@ seus: o efeito não sobe da mecânica para o host.
 **Os *thing methods*** (D30, sw1:R16). Um *thing method* termina em `_` e só
 pergunta o que a Thing é ou tem, pelas chaves `is` e `has`: responde e não muda
 nada. A família é fechada (`is_`, `has_`) e cresce só com o sim do autor.
-`coisa.is_(&"x")` diz se ela é `x` (D31, veja "As tags"). `coisa.has_()` é o
+`coisa.is_(&"x")` diz se ela é `x` (D31, veja "As tags"), e `coisa.is_()`, sem
+nome, devolve o que ela carrega no `is`: uma cópia das Tags e dos Effects dela,
+na ordem em que vieram, nunca nula (D32). `coisa.has_()` é o
 que ela tem no primeiro nível, contando o que as Tags dela trouxeram, e
 `coisa.has_(&"x")` só o que `is_(&"x")`: uma cópia, nunca nula, vazia quando não há. Cada coisa responde só por
 si ("se a pergunta é algo que eu tenho, é sempre o 1"): para descer, pergunte
 ao `has_` de cada uma. A lista é privada, `_has`, e só `add` e `remove` a mudam.
+Uma subclasse da Thing, do jogo ou de uma lib, não pode ter membro com o nome de
+um privado da Thing (`_has`, `_is`, `_union`, `_host`): o GDScript não deixa
+sombrear, e o script não carrega (D32; o sw1 trocou o `Gesture._is` e o
+`migrate._has` das cartas).
 
 **O universo** (D11a, "o Universe é o agregado e o World é uma cena daquele
 Universe"). O `Universe` é a coisa que guarda um jogo: o que está numa partida
