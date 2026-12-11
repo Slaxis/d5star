@@ -41,7 +41,7 @@ pra frente".
 | P17 | A migração | D19, T20a, T20b, D20, D21, D22, D23, D24, D25, D26, D27 | O major das Things |
 | P18 | As threads | D28 | |
 | P19 | O mod quebrado | D29 | O major das Things |
-| P20 | O que a coisa é e o que ela tem | D30, D31 | O major das Things |
+| P20 | O que a coisa é e o que ela tem | D30, D31, D32 | O major das Things |
 
 ## Backlog
 
@@ -111,6 +111,7 @@ pra frente".
 | D29 | [P] 2026-12-11 (do pf:R25; [D] "vamo nos dois recomendados", na 0.18.0, antes do T1) o mod quebrado não derruba o jogo: "O jogo convida a moddar: uma vírgula fora do lugar não pode fechar o jogo de quem tentou" (pf). Hoje `game/game.gd` junta os erros de `God.boot_errors()` e para o boot inteiro com "The content is broken", venham do jogo ou de `user://modules/` (a camada do jogador, `user_root` no `module.gd`). O pedido: um erro na pasta de um mod do jogador tira só aquele mod, diz qual e por quê, e o jogo abre sem ele; o conteúdo do próprio jogo continua parando o boot. Achado na build 0.46.0 do pf: o ye-lo-stone gravado pela 0.45.4 com `Style.*`, depois da w4v3s `rc.3` | O major das Things |
 | D30 | [D] 2026-12-11 (do sw1:R16; SPEC seção 17) `inside` se chama `has`: "acho ate que \"has\" é melhor que inside pra clareza". Sem apelido: `inside` para o boot e diz "write 'has'". A lista vira `_has`, privada, mudada só por `add` e `remove`; o thing method `has_(&"x" = tudo) -> Array[Thing]` devolve uma cópia do que a Thing tem e que `is_(x)`, só o primeiro nível ("se a pergunta é algo que eu tenho, é sempre o 1"), nunca nulo. Hoje: 97 usos de `inside` no código da lib, 1 JSON | O major das Things |
 | D31 | [D] 2026-12-11 (do sw1:R15; SPEC seção 17) o que a coisa é: "a distinção do que a coisa é e do que a coisa tem", "jaguar is: [\"wild\"], has ({\"health_box\" ...})"; "um Effect é um Tag mais algo de temporalidade no contrato". A chave `is` (Tags, herdada pela cadeia); a Tag traz o `has`, os `mods` e os `blocks` dela para o host, e tirá-la tira o que trouxe; uma Tag no `has` para o boot; o `Effect` herda de `Tag`, com `turns` e `stack`, e o `lends` vira `has`; `reaches`, a aura (`around`) e o `stack` decididos aqui; o thing method `is_(&"x") -> bool` substitui `is_a`, sem apelido | O major das Things |
+| D32 | [D] 2026-12-11 (do D31; "1 concordo em ler com o is_") ler as Tags e os Effects de uma Thing: o thing method `is_()` sem nome devolve uma cópia do que ela carrega no `is` (as Tags e os Effects, na ordem), como o `has_()` sem nome devolve o que ela tem; com nome, continua `bool`. O sw1 lia o `_is` privado no inspetor e nos decretos. Junto, o S1 do D31: o README diz que uma subclasse não pode reusar os nomes privados da Thing (`_has`, `_is`, `_union`, `_host`) | O major das Things |
 
 ## Pedidos
 
