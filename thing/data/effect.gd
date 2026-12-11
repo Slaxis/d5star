@@ -58,11 +58,12 @@ static func union(a: Tag, b: Tag) -> Tag:
 	out._blocks = a._blocks.merged(b._blocks)
 	return out
 
-## The union of many Tags; null for none.
-static func union_of(tags: Array[Tag]) -> Tag:
+## The union of many Tags, a list of Tags or of Effects; null for none.
+static func union_of(tags: Array) -> Tag:
 	var out: Tag = null
-	for one: Tag in tags:
-		out = union(out, one)
+	for one: Variant in tags:
+		if one is Tag:
+			out = union(out, one as Tag)
 	return out
 
 ## Whether it counts for the Things inside its host too, `around` (D31).
