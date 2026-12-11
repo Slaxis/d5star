@@ -382,6 +382,16 @@ São 3761 no total.
     `Channel.of(mesa.proper_name)`, e `views.mount(tela, bus)` perde o segundo argumento.
 - **A prova** muda: a ordem de quem ouve é outra, então as sementes do T19 não dão mais as mesmas partidas. A prova é
   a mesma semente dar a mesma partida, duas vezes, e os testes do R9 passarem.
+- **O D30 e o D31** (o R16 e o R15). Medido em 2026-12-11 numa cópia, sobre a `rc.5` em que a suíte dá 771/0:
+  - à máquina, em 159 arquivos: 54 `"inside"` do conteúdo e 9 do JSON escrito nos testes viram `"has"`; 131 `is_a(`
+    viram `is_(`; 56 Effects ganham `"around": true`, para valerem como antes para quem está dentro da tribo ou do
+    prédio; `InsideValidator` vira `HasValidator`, e `type_of(x).inside` vira `.has`. O sw1 não escreve Tag nenhuma,
+    e os 15 `lends` dele são da `vacancy`, que ficam;
+  - à mão, porque o GDScript não deixa uma herdeira repetir um nome da `Thing`: o `_is(e, papel)` da `Gesture` e o
+    `_has(...)` da carta `migrate` mudam de nome, e a `mesa.gd` lê `_has` no lugar do `inside`;
+  - o que lia um Effect entre as `mechanics` (as leis do `decree`, o inspetor, os tiers, as cartas que um efeito
+    empresta) passa a lê-lo no `is` da Thing, com `is_(&"lei")`; os testes que escrevem um Effect com `lends` passam a
+    `has`. Depois do que a máquina e a mão fazem, a suíte dá 740/31, e esses 31 são esse trabalho.
 
 ### c4rd5
 
