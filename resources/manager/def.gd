@@ -92,7 +92,12 @@ var _defs: Dictionary = {}
 var _base_json: Dictionary = {}
 var _inferred: Array[String] = []    # the KindDefs inferred for the active modules
 var _errors: Array[String] = []      # the Things the last activation could not place
+var _error_paths: Array[String] = [] # the file of each of those lines, in the same order (D29)
 var _things: Dictionary = {}         # name -> the layers of the Thing of its last read, as written
+var _paths: Dictionary = {}          # name -> the files that wrote it, every layer (D29)
+## Whether a path of the content is left out, a mod of the player that broke
+## (D29, pf:R25): the Drive hands the ModuleManager's; unset, nothing is.
+var left_out: Callable = Callable()
 
 func _read_json(path: String) -> Dictionary:
 	if path == "":
@@ -109,7 +114,9 @@ func scan() -> void:
 	_base_json.clear()
 	_inferred.clear()
 	_errors.clear()
+	_error_paths.clear()
 	_things.clear()
+	_paths.clear()
 	_scan_defs(defs_root)
 
 # The provided Defs: each script of the folder whose instance is a Def. An
@@ -207,7 +214,9 @@ func apply_module_overrides(content_roots: Array[String]) -> void:
 		_defs.erase(def_id)
 	_inferred.clear()
 	_errors.clear()
+	_error_paths.clear()
 	_things.clear()
+	_paths.clear()
 	for def_id: String in _scripts.keys():
 		_reset_def(def_id)
 	for def_id: String in _scripts.keys():
@@ -217,6 +226,18 @@ func apply_module_overrides(content_roots: Array[String]) -> void:
 # What the last activation could not place, one line each, with its path.
 func errors() -> Array[String]:
 	return _errors.duplicate()
+
+# The file of each line of `errors()`, in the same order: where the Drive
+# looks for the mod of the player that broke (D29).
+func error_paths() -> Array[String]:
+	return _error_paths.duplicate()
+
+# The files that wrote a Thing, by its name or its id, every layer, in the
+# order read: a declaration of `Ref` too. Empty when none did.
+func paths_of(thing_id: String) -> Array[String]:
+	var out: Array[String] = []
+	out.assign(_paths.get(Content.name_of(_key(thing_id)), []))
+	return out
 
 # A Thing of the active modules as its layers write it, with the keys that
 # place it: the Thing of the last read of its id, which is the module's of
@@ -291,9 +312,14 @@ func _read_dir(dir_path: String, found: Array[Dictionary]) -> void:
 	files.sort()
 	subdirs.sort()
 	for file_name: String in files:
-		_read_file(dir_path + "/" + file_name, found)
+		if not _is_left_out(dir_path + "/" + file_name):
+			_read_file(dir_path + "/" + file_name, found)
 	for sub_dir: String in subdirs:
-		_read_dir(dir_path + "/" + sub_dir, found)
+		if not _is_left_out(dir_path + "/" + sub_dir):
+			_read_dir(dir_path + "/" + sub_dir, found)
+
+func _is_left_out(path: String) -> bool:
+	return left_out.is_valid() and bool(left_out.call(path))
 
 func _read_file(path: String, found: Array[Dictionary]) -> void:
 	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
@@ -408,6 +434,11 @@ func _a_type(entry: Dictionary, by_id: Dictionary) -> bool:
 # The declarations of `Ref` are placed apart, their names never a Thing's, and
 # only the Things go to the catalog (D22).
 func _place(read: Array[Dictionary]) -> void:
+	for entry: Dictionary in read:
+		var paths: Array = _paths.get(_name(entry), [])
+		if not paths.has(entry["path"]):
+			paths.append(entry["path"])
+		_paths[_name(entry)] = paths
 	var things: Array[Dictionary] = []
 	var declarations: Array[Dictionary] = []
 	for entry: Dictionary in read:
@@ -676,6 +707,7 @@ func _data_of(thing_of: Dictionary, index: Dictionary, chain: Array) -> Variant:
 func _error(path: String, message: String) -> void:
 	var line: String = "%s: %s" % [path, message]
 	_errors.append(line)
+	_error_paths.append(path)
 	push_error("[DefManager] " + line)
 
 func get_def(def_id: String) -> Def:

@@ -20,6 +20,7 @@ const SUITES: Array[String] = [
 	"res://addons/d5star/tests/test_merge.gd",
 	"res://addons/d5star/tests/test_defs.gd",
 	"res://addons/d5star/tests/test_mod.gd",
+	"res://addons/d5star/tests/test_broken_mod.gd",
 	"res://addons/d5star/tests/test_layers.gd",
 	"res://addons/d5star/tests/test_save.gd",
 	"res://addons/d5star/tests/test_guide.gd",

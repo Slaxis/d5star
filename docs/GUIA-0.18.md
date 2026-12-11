@@ -266,6 +266,9 @@ resultado. O que um autoload do jogo listado antes do `God` enviar ao sair da á
   `Content.register_operator(op)`.
 - `Drive.boot_errors()` vira `God.boot_errors()`. Os validadores passam a ser do `God` (`globals/god/validator/`),
   e o `ThingHub` os roda: `God.things.validate()`.
+- O mod quebrado do jogador não para mais o boot (D29, pf:R25): sai só ele, e `Drive.skipped_mods()` diz qual e por
+  quê, para o jogo mostrar. Um erro no conteúdo do próprio jogo ainda para. Uma linha de `stops(hub)` sobre uma coisa
+  começa com `Thing '<id>'`: é por ela que o `God` acha o mod.
 - `Lang.text(valor)` lê um texto na língua de agora, abaixo do `I18n`. Para o jogo, o `I18n` continua igual.
 - O save passa à versão 3, e a língua vira uma parte dele (`lang`).
 - O módulo de uma lib é achado sozinho em `addons/<lib>/module`. Não copie mais o módulo de uma lib para

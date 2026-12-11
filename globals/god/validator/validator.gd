@@ -25,9 +25,20 @@ extends RefCounted
 @abstract func validate(hub: ThingHub) -> Array[String]
 
 # What it finds so wrong that the game must not boot: an id that points to
-# nothing. Empty by default.
+# nothing. Empty by default. A line about a Thing starts `Thing '<id>'`: God
+# finds by it the files that wrote the Thing, and a mod of the player among
+# them is left out, not the game (D29, pf:R25).
 func stops(_hub: ThingHub) -> Array[String]:
 	return []
+
+## The Thing a line of `stops` is about, by the form `Thing '<id>'...` it
+## starts with; "" when it names none.
+static func thing_of(line: String) -> String:
+	var head: String = "Thing '"
+	var end: int = line.find("'", head.length())
+	if not line.begins_with(head) or end < 0:
+		return ""
+	return line.substr(head.length(), end - head.length())
 
 # The Things of the content as raw JSON (`Drive.list_all_content`), without the
 # declarations of `Ref`, which are no Things and never take a Thing's name

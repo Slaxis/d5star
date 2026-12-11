@@ -443,6 +443,21 @@ Um mod de usuário mora em `user://modules/<id>/`, com `module.json` e
 `content/`. O script de um mod é código, e roda na máquina de quem instala o
 mod, como no Qud.
 
+**O mod quebrado não derruba o jogo** (D29, pf:R25). Um erro do conteúdo que vem
+da camada do jogador (`user_modules`, o `user://modules/`) tira só o mod de onde
+veio, e o jogo abre sem ele: um mod é a primeira entrada abaixo de um tipo do
+conteúdo nessa camada, uma pasta ou um arquivo,
+`user://modules/<módulo>/content/things/<mod>/`, a mesma regra para um módulo só
+do jogador e para a camada dele por cima de um módulo do jogo. O erro que tem
+arquivo (uma coisa que nenhuma Def guarda, uma cadeia errada) leva o mod do
+arquivo; o que um validador acha (`Thing '<id>': ...`) leva os mods que
+escreveram alguma camada da coisa. Um mod que só quebra sem outro sai na rodada
+seguinte, até não sobrar erro de mod. O log diz cada um,
+`A mod of the player is left out, <pasta>: <motivo>`, e o jogo lê a lista para
+mostrar ao jogador: `Drive.skipped_mods()`, cada um `{ "path", "reasons" }`. Um
+erro no conteúdo do jogo ou de uma lib (`res://`) **ainda para o boot**, como
+antes.
+
 O `<id>.png` de um mod de usuário fica numa pasta que o Godot não importa, e o
 Godot 4 não carrega imagem que não importou: o `TextureLoader` lê essa imagem
 como arquivo, e `God.media.texture(id)` a devolve como devolve a do jogo.

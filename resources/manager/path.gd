@@ -50,6 +50,9 @@ var _resolvers: Dictionary = {}
 # it. Made again when the module changes, so a file written into the content
 # after that is found from the next change on.
 var _files: Array[Dictionary] = []
+## Whether a path of the content is left out, a mod of the player that broke
+## (D29, pf:R25): its files are no one's; the Drive hands the ModuleManager's.
+var left_out: Callable = Callable()
 
 func set_module_roots(roots: Array[String], module_roots: Array[String]) -> void:
 	_content_roots = roots.duplicate()
@@ -101,6 +104,8 @@ func _index(root: String, found: Dictionary) -> void:
 		if entry == "." or entry == ".." or entry.begins_with("."):
 			continue
 		var entry_path: String = root + "/" + entry
+		if left_out.is_valid() and bool(left_out.call(entry_path)):
+			continue
 		if dir.current_is_dir():
 			_index(entry_path, found)
 			continue
