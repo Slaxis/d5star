@@ -331,3 +331,20 @@ A lib guarda o tipo em snake case, como as nativas e os Defs sempre se chamaram:
 sempre o tipo, mesmo que uma Thing tenha aquele nome (`Ref.interval`, `Musician.musician`); `Birth.twins`, quando
 `birth` é `Mechanic.birth`, é uma cadeia cortada, e o boot diz a inteira.
 
+## 17. O que a coisa é e o que ela tem (sw1:R15, sw1:R16, 2026-12-11)
+
+O sw1 pediu "a distinção do que a coisa é e do que a coisa tem" ("jaguar is: [\"wild\"], has ({\"health_box\" ...})") e
+que `inside` se chame `has` ("acho ate que \"has\" é melhor que inside pra clareza"). Na conversa com a cabeça o autor
+foi além: "Effect entao é um Tag temporario? is \"burning\" [...] um Effect é um Tag mais algo de temporalidade no
+contrato"; "eu gosto do is_ e do has_ como \"things methods\" analogo a \"magic methods\" eles assinam os metodos
+principais das things"; e, sobre descer a árvore, "se a pergunta é algo que eu tenho, é sempre o 1 [...] senao eu acho
+que a thing com um has > 1 ta expondo conteudo privado das suas subthings por fora do contrato". Ele respondeu "go":
+
+| # | Decisão |
+|---|---|
+| 1 | Uma Thing se lê pelo id (o que ela é por natureza), `is` (o que ela é por papel: uma lista de Tags, herdada pela cadeia) e `has` (o que ela tem; antes `inside`). Sem apelido: `inside` para o boot e diz "write 'has'" (a regra da 0.18, seção 7). |
+| 2 | Uma Tag traz o que ela faz: o `has` dela (mecânicas, cartas) se pluga na Thing que a lista, o `host`, na ordem escrita, e os `mods` e `blocks` dela valem lá. Tirar a Tag tira o que ela trouxe. Uma Tag fica no `is`: uma Tag no `has` para o boot e diz "write it in 'is'". |
+| 3 | Um Effect é uma Tag com tempo: herda de `Tag`, e só ele tem `turns` e `stack`. O `lends` dele vira `has` (nenhum jogo usava o `lends` do Effect; os 8 `lends` do sw1 são da mecânica `vacancy`, dele). `reaches` (em quem pega), a aura (`around`, o que vale para quem está dentro do host) e o `stack` são perguntas do contrato da Tag e do Effect, decididas no D31. |
+| 4 | Os *thing methods* terminam em `_` e só perguntam o que a Thing é ou tem; respondem e não mudam nada. A família é fechada e cresce só com o sim do autor: `is_(&"x") -> bool` (a cadeia do id, as Tags e um Effect enquanto dura; substitui `is_a`, sem apelido) e `has_(&"x" = tudo) -> Array[Thing]` (o que eu tenho e que `is_(x)`, contando o que as minhas Tags trouxeram; nunca nulo, vazia quando não há; uma cópia). `is` é palavra reservada do GDScript, daí o `_`. |
+| 5 | `has_` fala só do primeiro nível: cada Thing responde por si, e quem quer descer pergunta ao `has_` de cada uma. A lista é `_has`, privada: só `add` e `remove` a mudam. |
+| 6 | Entra na 0.18.0, antes do T1, para os jogos migrarem uma vez só: D30 (o `has`), depois D31 (o `is`, a Tag e o Effect). A w4v3s segue com o A29. |

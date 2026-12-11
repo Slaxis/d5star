@@ -24,6 +24,8 @@
 | T15 | Os jogos da LXZ no workspace | | todo | |
 | D28 | Mandar eventos fora da thread principal, sem corrida nos caches da lib (do pf:R22) | | todo | |
 | D29 | O mod quebrado do jogador não derruba o jogo: sai só ele, com o aviso (do pf:R25) | | dev | 0.18.0-rc.5, `70a4311`: `tests/test_broken_mod.gd` 5 testes, a suíte 137/0 sem SCRIPT ERROR; cada regra quebrada uma vez deixa o seu teste vermelho. Numa cópia do pf com o ye-lo-stone de volta a `Style.*` e sem o `AntesDoBoot`: na rc.4 o boot para ("The content is broken"), na branch o mod sai com o motivo em `Drive.skipped_mods()` e o jogo abre; a suíte do pf igual à da rc.4 (711: 2 falhas do próprio pf nas duas) |
+| D30 | `inside` vira `has`: a lista privada `_has` e o thing method `has_` (sw1:R16) | | todo | |
+| D31 | A chave `is`: a Tag traz o que faz, o Effect é uma Tag com tempo, e o `is_` (sw1:R15) | D30 | todo | |
 | T16 | O corredor de testes e as suítes de módulos, defs e mescla | T3 | dev | 0.17.3, `ccbebe7`: `tests/run.tscn` com 28 testes verdes (rally 3, módulos 9, mescla 6, defs 8, mod 2); com o `+` da lib subtraindo, 12 ficam vermelhos; com o turbo em `+2`, 2 |
 | T17 | O teste das camadas: nenhuma camada chama a de cima | T16 | dev | 0.17.4: `tests/test_layers.gd`, 4 testes verdes, 37 chamadas para cima em 21 arquivos listadas em `tests/layers.json`; um `God` no `log.gd` fica vermelho, e uma chamada listada que sumiu também |
 | T18 | A medida de tempo na 0.17.1, no `rally` | T3 | dev | 0.17.3, `e21350f`: 20.000 turnos, 74.230 eventos, mediana 1.961 ms guardada; a lib intacta dá 0,99 a 1,12 vez; um laço de 3.000 voltas no despacho dá 1,71, vermelho |
