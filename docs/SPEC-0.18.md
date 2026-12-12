@@ -395,3 +395,4 @@ caras entram na hierarquia de things basicas? [...] como a prateleira de nós da
 | 6 | [D] Só 2D por ora; o 3D entra quando um jogo pedir ("de acordo"). |
 | 7 | [D] A release se chama StarThings (P24 Os nós: D37, D38; P25 A pele: D39) e vem antes do D35. |
 | 8 | [D] 2026-12-12: a pele cobre também a arte de caracteres em várias linhas, com a chave da chroma de cada letra, antes de a StarThings fechar (D40, "de acordo"): o boneco do pf se veste por ela. |
+| 9 | [D] 2026-12-12: a pele composta é parte da StarThings (sw1:R17, D41: "considera isso como parte da starthings q ficou faltando"): a pele que aglomera as peles do que o host tem é da lib, e o host nunca sabe como é desenhado. |

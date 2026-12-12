@@ -48,7 +48,7 @@ pra frente".
 | P22 | O contrato dos campos | D35 | |
 | P23 | O determinismo | D36 | |
 | P24 | Os nós | D37, D38 | StarThings |
-| P25 | A pele | D39, D40 | StarThings |
+| P25 | A pele | D39, D40, D41 | StarThings |
 
 ## Backlog
 
@@ -127,6 +127,7 @@ pra frente".
 | D38 | [D] 2026-12-12 (do tcs:R4) "eu tinha um Adapter da Thing pra todos os nós Godot. KinematicBody. SolidBody. Shapes. etc. Eu precisava dos adapters pra poder acoplar things a coisas"; "é papel da lib disponibilizar as nossas classes correspondentes aos nós godot que os jogos construidos em d5star precisem"; às partes no `has`: "perfeito, exatamente isso". A luz: a Thing base `light` (`color`, `energy`, `radius`) e o `LightThing2D` (PointLight2D), montado pelo `mount` como filho. Hoje o `Stage` do tcs cria as `PointLight2D` à mão | |
 | D39 | [D] 2026-12-12 (do tcs:R4) "eu acho que o pf tem q passar a desenhar com algo analogo ao \"ThingSkin\" (e todos os outros) pq é a logica dos chromas da lib recolorindo qualquer textura. então nesse release da D5star todos eles já tem q voltar a \"vestir\" os personagens da maneira certa"; a pele cobre textura e caractere, com o pf desenhando a própria grade: "isso". A pele: a Thing base `skin`, uma textura com chroma (`asset`, `colors` pelas chaves) ou um caractere (`glyph`, `colors`); o `SpriteThing2D` (Sprite2D) pintado por `God.media.paint`, que passa a aceitar a pele. Hoje o tcs pinta à mão no `MocoBody`, o sw1 chama `paint` 12 vezes nas camadas 3D e o pf escreve caracteres e cores no código do palco (a `Grade`, ASCII). Cada jogo recebe no plano de ação vestir os personagens pela pele | |
 | D40 | [D] 2026-12-12 (do D39; o autor, à pergunta se a pele ganha a arte de caracteres antes de fechar a StarThings: "de acordo") A pele em arte de caracteres: o `glyph` de uma `skin` pode ser várias linhas, e uma `legend` diz, letra a letra, a chave da chroma de cada célula (como as camadas do boneco do pf: o rosto, o cabelo, o corpo, o instrumento), e `glyph()` devolve as linhas, as chaves e as cores. Hoje o músico do pf é um boneco de várias células e três camadas (`ui/figura.gd`, `Corpo`, `Cabeca`, `Desenho` em JSON), e a pele de caractere da `rc.1` é um caractere só | |
+| D41 | [D] 2026-12-12 sw1:R17 (o autor: "acho que a thing que desenha (se chamava ThingSkin antigamente) tem q desenhar todas as things do host conjuntamente [...] é ela que 'aglomera' skins [...] Como que um ente multi-skin se organiza? algum nivel da hieraquia tem q mediar", "essa lógica é D5Star nao ST"; e, à adoção: "considera isso como parte da starthings q ficou faltando") A pele composta: uma pele que desenha o host a partir das peles do que ele tem no `has`, empilhadas pela `layer` de cada uma, cada uma pintada com cores por papel que ela resolve no host (a da tribo, uma paleta da origem), com o que o host não tem recortado por um mapa de partes, numa imagem só; uma parte pode ter a sua pele composta. O host continua dado e nunca sabe como é desenhado. Hoje o sw1 monta as pessoas no código (`scene/play/figures.gd`: o corpo, os olhos, o cabelo e o que veste por camada, os slots, o recorte por `<corpo>_parts.png`, a imagem guardada até o módulo mudar) | |
 
 ## Pedidos
 
