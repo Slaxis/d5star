@@ -104,9 +104,11 @@ var _has: Array[Thing] = []
 # What it is by role, the Tags it carries, an Effect among them, in the order
 # they came (D31): it owns them. Only `add` and `remove` change it.
 var _is: Array[Tag] = []
-# The union of the Tags that reach it, and the epoch it was worked out at.
+# The union of the Tags that reach it, and whether it stands: a Thing or a Tag
+# that comes or goes says it of the Things it changes, those of its tree, and
+# of no other (D33).
 var _union: Tag = null
-var _union_epoch: int = -1
+var _union_ok: bool = false
 # What it listens to, read from `listens` once (D10b): the names, whether `*`
 # is one of them, and the place of each name a map gives (D27).
 var _listens: Array[StringName] = []
@@ -210,9 +212,9 @@ func attr(key: String, default_value: Variant = null) -> Variant:
 ## The union of the Tags that reach it (`Effect.union`): the Tags it carries,
 ## an Effect among them, and the effects `around` of each of its hosts, up the
 ## chain, each that reaches it (D31); null when none does. Worked out again
-## only when a Thing or a Tag comes or goes.
+## only when a Thing or a Tag comes or goes in its tree, above it or on it (D33).
 func effect() -> Tag:
-	if _union_epoch == Effect.epoch:
+	if _union_ok:
 		return _union
 	var reaching: Array[Tag] = _is.duplicate()
 	# A mechanic reads its host's Tags by name (`Mechanic.attribute`), not as its
@@ -228,7 +230,7 @@ func effect() -> Tag:
 	reaching.sort_custom(func(a: Tag, b: Tag) -> bool:
 		return Tag._sooner([a._rank(), a._arrival], [b._rank(), b._arrival]))
 	_union = Effect.union_of(reaching)
-	_union_epoch = Effect.epoch
+	_union_ok = true
 	return _union
 
 ## Whether a Tag that reaches it blocks the mechanic `id`, or one it
@@ -388,12 +390,12 @@ func add(thing: Thing) -> bool:
 	if thing is Tag:
 		_is.append(thing as Tag)
 		thing._host = weakref(self)
-		Effect.epoch += 1
+		_tree_changed()
 		(thing as Tag)._attached()
 		return true
 	_has.append(thing)
 	thing._host = weakref(self)
-	Effect.epoch += 1
+	thing._tree_changed()
 	if thing is Mechanic:
 		mechanics.append(thing as Mechanic)
 		(thing as Mechanic).attach(self)
@@ -410,7 +412,7 @@ func remove(thing: Thing) -> void:
 		(thing as Tag)._detaching()
 		_is.erase(thing)
 		thing._host = null
-		Effect.epoch += 1
+		_tree_changed()
 		return
 	if not _has.has(thing):
 		return
@@ -419,7 +421,7 @@ func remove(thing: Thing) -> void:
 		mechanics.erase(thing)
 	_has.erase(thing)
 	thing._host = null
-	Effect.epoch += 1
+	thing._tree_changed()
 	_below_changed()
 
 ## Sends `id` (D27): an event `about` a Thing, or about nobody, that finds its
@@ -535,6 +537,22 @@ func _read_below() -> void:
 				_kids[name] = [] as Array[Thing]
 			(_kids[name] as Array[Thing]).append(one)
 	_below_ok = true
+
+# What reaches it changed (D33): a Tag came to it or left it, or it went in or
+# out of a host. It and every Thing below it, in a `has` or an `is`, work out
+# their union again the next time it is read, and a mechanic among them the
+# universe it is in. No Thing of another tree hears of it.
+func _tree_changed() -> void:
+	var todo: Array = [self]
+	while not todo.is_empty():
+		var at: Thing = todo.pop_back()
+		at._union_ok = false
+		if at is Mechanic:
+			(at as Mechanic)._universe_ok = false
+		for one: Thing in at._has:
+			todo.append(one)
+		for tag: Tag in at._is:
+			todo.append(tag)
 
 # What listens below it changed: it, and each Thing up its chain, works it out
 # again the next time an event asks.

@@ -46,9 +46,10 @@ class_name Mechanic
 
 # --- Data ---
 
-# The universe it is in, kept for one epoch (D16): `universe()`.
+# The universe it is in, kept until it or a Thing above it goes in or out of
+# another (D16, D33): `universe()`.
 var _universe: WeakRef = null
-var _universe_epoch: int = -1
+var _universe_ok: bool = false
 
 # --- Hooks: override these, and only these ---
 
@@ -96,10 +97,10 @@ func is_blocked() -> bool:
 	return t != null and t.blocked(thing_id if ancestor == "" else ancestor + ID_DOT + thing_id)
 
 ## The universe its Thing is in: the first Universe up its hosts, its Thing
-## included; null when it is in none (D11a). Kept until a Thing goes in or out
-## of another (`Effect.epoch`, D16), and pointed to weakly, as a host is.
+## included; null when it is in none (D11a). Kept until it, or a Thing above
+## it, goes in or out of another (D16, D33), and pointed to weakly, as a host is.
 func universe() -> Universe:
-	if _universe_epoch == Effect.epoch:
+	if _universe_ok:
 		return null if _universe == null else _universe.get_ref() as Universe
 	var at: Thing = host
 	var seen: int = 0
@@ -108,7 +109,7 @@ func universe() -> Universe:
 		seen += 1
 	var found: Universe = at as Universe if at is Universe else null
 	_universe = null if found == null else weakref(found)
-	_universe_epoch = Effect.epoch
+	_universe_ok = true
 	return found
 
 ## Its Thing sends it (`Thing.send`). With no Thing, it sends as a Thing of its

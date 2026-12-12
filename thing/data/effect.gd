@@ -29,10 +29,6 @@ const STACK_KEEP := "keep"
 ## The field of its aura.
 const AROUND := "around"
 
-## Moves each time a Thing or a Tag comes or goes: a Thing whose union, or a
-## mechanic whose universe, was worked out before works it out again.
-static var epoch: int = 0
-
 # --- Data ---
 
 ## The turns it has left; -1 forever. Set when it lands, from `turns`.
