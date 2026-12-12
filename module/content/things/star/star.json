@@ -8,6 +8,7 @@
   { "id": "StarThing.collision_shape.rectangle_shape", "width": null, "height": null },
   { "id": "StarThing.collision_shape.circle_shape", "radius": null },
   { "id": "StarThing.collision_shape.capsule_shape", "radius": null, "height": null },
+  { "id": "StarThing.point_light", "color": null, "energy": null, "radius": null, "offset": null },
   { "id": "Event.body_entered", "route": ["Mechanic.route.source"] },
   { "id": "Event.body_exited", "route": ["Mechanic.route.source"] }
 ]

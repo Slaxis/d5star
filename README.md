@@ -547,6 +547,7 @@ um corpo, dá o nó que a Thing vira (sem corpo, um `Thing2D`); depois cada
 | `StaticThing2D` | StaticBody2D | `static_body` |
 | `AreaThing2D` | Area2D | `area` |
 | `CharacterThing2D` | CharacterBody2D | `character_body` |
+| `LightThing2D` | PointLight2D | `point_light`, um filho do nó |
 
 As partes do módulo da lib:
 
@@ -556,6 +557,7 @@ As partes do módulo da lib:
 | `StarThing.collision_shape.rectangle_shape` | `width`, `height`, `offset` |
 | `StarThing.collision_shape.circle_shape` | `radius`, `offset` |
 | `StarThing.collision_shape.capsule_shape` | `radius`, `height` (a altura inteira), `offset` |
+| `StarThing.point_light` | `color` (`"#rrggbb"`), `energy`, `radius` (redonda, do centro à borda), `offset`; uma Thing tem quantas luzes quiser |
 
 - **O número de um corpo** é o dele, escrito na parte ou no lugar que a Thing
   dá a ela no `has`; sem ele, o campo de mesmo nome da Thing, então um efeito
@@ -748,7 +750,7 @@ compilação, o estresse morria com um objeto já liberado.
 ## ⚠️ Nomes reservados
 
 GDScript **não tem namespace**. Todo `class_name` da lib ocupa o registro
-global do projeto inteiro. Um jogo que declarar qualquer um destes 82 nomes
+global do projeto inteiro. Um jogo que declarar qualquer um destes 83 nomes
 colide com a engine:
 
 ```
@@ -760,19 +762,19 @@ DefManager              Dice                    Directories             Director
 DivideOperator          DrawValidator           EarsValidator           Effect
 EffectValidator         Event                   Flow                    Game
 HasValidator            HookValidator           JsonLoader              Kept
-KindDef                 Lang                    Loader                  Match
-Mechanic                MediaHub                Menu                    ModuleInfo
-ModuleManager           MultiplyOperator        Overlay                 Palette
-Parser                  ParserManager           PathManager             Record
-Refs                    RefsValidator           ResourceManager         RigidThing2D
-RuleHub                 RulesParser             SaveHub                 SceneFlow
-SceneLoader             ScriptBindingValidator  ScriptLoader            SeedRng
-ShaderLoader            SoundLoader             Species                 SpeciesValidator
-StarThing               StarValidator           StaticThing2D           SubtractOperator
-Tag                     TextureLoader           Thing                   Thing2D
-ThingAssembler          ThingCatalog            ThingHub                ThingOperator
-ThingType               Universe                Validator               View
-ViewHost                World
+KindDef                 Lang                    LightThing2D            Loader
+Match                   Mechanic                MediaHub                Menu
+ModuleInfo              ModuleManager           MultiplyOperator        Overlay
+Palette                 Parser                  ParserManager           PathManager
+Record                  Refs                    RefsValidator           ResourceManager
+RigidThing2D            RuleHub                 RulesParser             SaveHub
+SceneFlow               SceneLoader             ScriptBindingValidator  ScriptLoader
+SeedRng                 ShaderLoader            SoundLoader             Species
+SpeciesValidator        StarThing               StarValidator           StaticThing2D
+SubtractOperator        Tag                     TextureLoader           Thing
+Thing2D                 ThingAssembler          ThingCatalog            ThingHub
+ThingOperator           ThingType               Universe                Validator
+View                    ViewHost                World
 ```
 
 Três nomes já foram cedidos aos jogos de propósito, porque eram genéricos
