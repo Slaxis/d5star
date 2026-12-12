@@ -82,6 +82,18 @@ static func color_of(written: Variant, fallback: Color = Color.WHITE) -> Color:
 		return Color.from_string(text, fallback)
 	return fallback
 
+## Colours as `God.media.paint` takes them: a map of names, each written `"#rrggbb"` or a Color, with each a Color;
+## the id of a palette as it is; an empty map for anything else.
+static func colors_of(written: Variant) -> Variant:
+	if written is Dictionary:
+		var out: Dictionary = {}
+		for key: Variant in written:
+			out[String(key)] = color_of(written[key])
+		return out
+	if written is String or written is StringName:
+		return String(written)
+	return {}
+
 ## A point written as `[x, y]`; `fallback` for anything else.
 static func point_of(written: Variant, fallback: Vector2 = Vector2.ZERO) -> Vector2:
 	if written is Array and (written as Array).size() >= 2:

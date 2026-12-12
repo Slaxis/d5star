@@ -548,6 +548,7 @@ um corpo, dá o nó que a Thing vira (sem corpo, um `Thing2D`); depois cada
 | `AreaThing2D` | Area2D | `area` |
 | `CharacterThing2D` | CharacterBody2D | `character_body` |
 | `LightThing2D` | PointLight2D | `point_light`, um filho do nó |
+| `SpriteThing2D` | Sprite2D | `skin` de imagem, um filho do nó |
 
 As partes do módulo da lib:
 
@@ -557,6 +558,7 @@ As partes do módulo da lib:
 | `StarThing.collision_shape.rectangle_shape` | `width`, `height`, `offset` |
 | `StarThing.collision_shape.circle_shape` | `radius`, `offset` |
 | `StarThing.collision_shape.capsule_shape` | `radius`, `height` (a altura inteira), `offset` |
+| `StarThing.skin` | uma imagem, `asset` pintado pela chroma com `colors` (um mapa das chaves, cada uma `"#rrggbb"` ou Color, ou o id de uma paleta), `sheet` (`[colunas, linhas]`), `offset`; ou um caractere, `glyph` com `colors`, que não põe nó |
 | `StarThing.point_light` | `color` (`"#rrggbb"`), `energy`, `radius` (redonda, do centro à borda), `offset`; uma Thing tem quantas luzes quiser |
 
 - **O número de um corpo** é o dele, escrito na parte ou no lugar que a Thing
@@ -576,6 +578,15 @@ As partes do módulo da lib:
 - **Um nó se monta na thread principal.** Fora dela o `mount` recusa e diz
   por quê; a Thing pode ser jogada noutra thread, e o que ela diz chega à tela
   pelo canal (D34).
+- **A pele veste o personagem pela chroma** (D39: "é a logica dos chromas da
+  lib recolorindo qualquer textura"). Uma pele de imagem põe um
+  `SpriteThing2D`, que o jogo repinta quando as cores mudam,
+  `sprite.repaint({ "main": cor })`; uma pele de caractere não põe nó, e um
+  jogo que desenha em caracteres, como a grade do Pocket Festival, lê
+  `pele.glyph()`: `{ "glyph": "@", "colors": { "main": Color(...) } }`. A
+  imagem de uma pele é a de um sprite, e a chroma é a dele (veja "As cores dos
+  sprites"). O rally se veste assim: a bola e as raquetes são um pixel branco,
+  a chave da chroma `giz`, e a bola fica laranja enquanto acelera.
 - **Um módulo traz a sua parte** do jeito que a lib traz as dela, o JSON e o
   `<id>.gd`, que estende `StarThing` ou uma das partes, sem mudar a lib: o
   rally traz `segment_shape`, uma `SegmentShape2D` (`extends
@@ -750,7 +761,7 @@ compilação, o estresse morria com um objeto já liberado.
 ## ⚠️ Nomes reservados
 
 GDScript **não tem namespace**. Todo `class_name` da lib ocupa o registro
-global do projeto inteiro. Um jogo que declarar qualquer um destes 83 nomes
+global do projeto inteiro. Um jogo que declarar qualquer um destes 84 nomes
 colide com a engine:
 
 ```
@@ -770,11 +781,11 @@ Record                  Refs                    RefsValidator           Resource
 RigidThing2D            RuleHub                 RulesParser             SaveHub
 SceneFlow               SceneLoader             ScriptBindingValidator  ScriptLoader
 SeedRng                 ShaderLoader            SoundLoader             Species
-SpeciesValidator        StarThing               StarValidator           StaticThing2D
-SubtractOperator        Tag                     TextureLoader           Thing
-Thing2D                 ThingAssembler          ThingCatalog            ThingHub
-ThingOperator           ThingType               Universe                Validator
-View                    ViewHost                World
+SpeciesValidator        SpriteThing2D           StarThing               StarValidator
+StaticThing2D           SubtractOperator        Tag                     TextureLoader
+Thing                   Thing2D                 ThingAssembler          ThingCatalog
+ThingHub                ThingOperator           ThingType               Universe
+Validator               View                    ViewHost                World
 ```
 
 Três nomes já foram cedidos aos jogos de propósito, porque eram genéricos
