@@ -33,7 +33,8 @@ func _init() -> void:
 # from one module don't leak into the next. Then validate the content,
 # so broken references (typos, missing base types, unknown class_names)
 # surface at once: as warnings, and as errors what stops the boot. Then
-# compile it (D28): from here on the content is only read, on any thread.
+# compile it (D28), when nothing stops the boot: from here on the content is
+# only read, on any thread.
 func on_module_changed(_module_id: String) -> void:
 	if _catalog != null:
 		_catalog.reset()
@@ -42,7 +43,9 @@ func on_module_changed(_module_id: String) -> void:
 	Species.forget()
 	_forget_families()
 	_run_validation()
-	if _catalog != null:
+	# A content that stops the boot is not compiled: the game does not open, and
+	# what a mod of the player broke is read again without it (D29).
+	if _catalog != null and _broken.is_empty():
 		var names: Array[String] = Drive.thing_names()
 		for name: String in _names():
 			if not names.has(name):
