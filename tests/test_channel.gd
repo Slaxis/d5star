@@ -26,6 +26,11 @@ func tests() -> Array:
 		"test_there_is_no_bus_and_no_air",
 		"test_closing_every_channel_drops_the_ears_and_the_telemetry",
 		"test_a_thing_an_ear_holds_ends_with_the_game",
+		"test_an_event_sent_in_a_thread_is_heard_on_the_main_thread",
+		"test_events_of_a_thread_are_heard_in_the_order_sent",
+		"test_an_event_sent_on_the_main_thread_is_heard_at_once",
+		"test_a_channel_closed_on_a_thread_closes_at_the_flush",
+		"test_a_thread_posts_nothing_when_nobody_hears",
 	]
 
 func test_a_channel_is_asked_by_its_name_and_born_once(h: TestHelper) -> void:
@@ -217,3 +222,91 @@ func test_a_thing_an_ear_holds_ends_with_the_game(h: TestHelper) -> void:
 		alive += 1 if one.get_ref() != null else 0
 	h.assert_eq(alive, 40, "each ear keeps its Thing alive, until the game ends")
 	h.assert_true(God.has_method("_exit_tree"), "and God closes every channel as it leaves the tree")
+
+# --- The threads (D34) ---
+
+# Who hears a channel is a screen, a log, a test: it is called on the main thread. An event a Thing sends on a
+# thread apart is posted, and heard when the main thread flushes, by the ears, `on_event` and the telemetry.
+func test_an_event_sent_in_a_thread_is_heard_on_the_main_thread(h: TestHelper) -> void:
+	var court: Match = God.things.create("universe.match.quadra") as Match
+	court.start(1)
+	var main: int = OS.get_main_thread_id()
+	var on: Array[int] = []
+	var seen: Array[int] = []
+	var tap := func(e: Event, _channel: StringName) -> void:
+		if e.thing_id == "tick":
+			seen.append(OS.get_thread_caller_id())
+	Channel.of(court.proper_name).subscribe(&"event.tick", func(_e: Event) -> void: on.append(OS.get_thread_caller_id()))
+	Channel.tap(tap)
+	var sender: Array[int] = [main]
+	var task: int = WorkerThreadPool.add_task(_tick_in.bind(court, 1, sender))
+	WorkerThreadPool.wait_for_task_completion(task)
+	h.assert_true(sender[0] != main, "the tick was sent on a thread apart")
+	h.assert_eq(on, [] as Array[int], "sent, it is not heard yet")
+	h.assert_true(Channel.pending() > 0, "it is posted")
+	Channel.flush()
+	h.assert_eq(on, [main] as Array[int], "flushed, the ear hears it, on the main thread")
+	h.assert_eq(seen, [main] as Array[int], "and the telemetry sees it there too")
+	h.assert_eq(Channel.pending(), 0, "with nothing left posted")
+	Channel.untap(tap)
+	Channel.close(court.proper_name)
+
+# What a thread sent is heard in the order it sent it; and `God` flushes each frame.
+func test_events_of_a_thread_are_heard_in_the_order_sent(h: TestHelper) -> void:
+	var court: Match = God.things.create("universe.match.quadra") as Match
+	court.start(1)
+	var turns: Array[int] = []
+	Channel.of(court.proper_name).subscribe(&"event.tick", func(e: Event) -> void: turns.append(int(e.data["turn"])))
+	var task: int = WorkerThreadPool.add_task(_tick_in.bind(court, 40, [0] as Array[int]))
+	WorkerThreadPool.wait_for_task_completion(task)
+	God._process(0.0)
+	var sent: Array[int] = []
+	for n: int in 40:
+		sent.append(n)
+	h.assert_eq(turns, sent, "forty ticks of a thread, heard in the frame of God, in the order sent")
+	Channel.close(court.proper_name)
+
+# On the main thread nothing changed: an event is heard before `send` returns.
+func test_an_event_sent_on_the_main_thread_is_heard_at_once(h: TestHelper) -> void:
+	var court: Match = God.things.create("universe.match.quadra") as Match
+	court.start(1)
+	var turns: Array[int] = []
+	Channel.of(court.proper_name).subscribe(&"event.tick", func(e: Event) -> void: turns.append(int(e.data["turn"])))
+	court.send("tick", { "turn": 7 })
+	h.assert_eq(turns, [7] as Array[int], "heard at once")
+	h.assert_eq(Channel.pending(), 0, "and nothing is posted")
+	Channel.close(court.proper_name)
+
+# A channel closed on a thread apart, as the one of a universe that dies there, closes at the flush, after what the
+# thread sent before it: the ears are the main thread's.
+func test_a_channel_closed_on_a_thread_closes_at_the_flush(h: TestHelper) -> void:
+	var court: Match = God.things.create("universe.match.quadra") as Match
+	court.start(1)
+	var named: StringName = court.proper_name
+	var turns: Array[int] = []
+	Channel.of(named).subscribe(&"event.tick", func(e: Event) -> void: turns.append(int(e.data["turn"])))
+	var task: int = WorkerThreadPool.add_task(_tick_and_close_in.bind(court))
+	WorkerThreadPool.wait_for_task_completion(task)
+	h.assert_true(Channel.has(named), "closed on the thread, it is open still")
+	Channel.flush()
+	h.assert_eq(turns, [0] as Array[int], "the tick sent before it closed is heard")
+	h.assert_true(not Channel.has(named), "and then it closes")
+
+# A thread that sends with nobody there to hear, no ear on that channel and no tap, posts nothing: a match played on
+# a thread apart costs the main thread nothing.
+func test_a_thread_posts_nothing_when_nobody_hears(h: TestHelper) -> void:
+	var court: Match = God.things.create("universe.match.quadra") as Match
+	court.start(1)
+	var task: int = WorkerThreadPool.add_task(_tick_in.bind(court, 5, [0] as Array[int]))
+	WorkerThreadPool.wait_for_task_completion(task)
+	h.assert_eq(Channel.pending(), 0, "nobody opened its channel, nobody taps: nothing is posted")
+
+static func _tick_in(court: Match, times: int, sender: Array[int]) -> void:
+	sender[0] = OS.get_thread_caller_id()
+	for n: int in times:
+		court.send("tick", { "turn": n })
+
+static func _tick_and_close_in(court: Match) -> void:
+	court.send("tick", { "turn": 0 })
+	Channel.close(court.proper_name)
+

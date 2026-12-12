@@ -29,16 +29,20 @@ func _ready() -> void:
 	saves = SaveHub.new()
 	# A species is a Thing of the content: God's hub makes it when a declaration
 	# names it, so the Thing never calls up for it (D12a); a module change
-	# forgets the ones made.
+	# forgets the ones made, the hub's (`ThingHub.on_module_changed`).
 	Species.maker = things.create
 	# The catalog, the same way: a Thing finds what it inherits, and makes what it
 	# lends, without calling God (D14a).
 	Thing.catalog = things.catalog()
-	Drive.active_module_changed.connect(func(_module_id: String) -> void: Species.forget())
 	for hub: D5Hub in hubs():
 		Drive.active_module_changed.connect(hub.on_module_changed)
 	Drive.active_module_changed.connect(_leave_out_broken_mods)
 	saves.apply_settings(saves.load_settings())
+
+# What the threads apart sent to who hears a channel, a screen, a log, is delivered here, on the main thread, each
+# frame (D34).
+func _process(_delta: float) -> void:
+	Channel.flush()
 
 # The game ends (D24, sw1:R13): every channel closes here, after the scene and the autoloads of the game left the
 # tree, and before Godot takes the classes down. What an ear held dies now, with `Channel` still there to close its

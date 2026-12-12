@@ -59,6 +59,8 @@ const ID_DOT := Content.ID_DOT
 const LISTENS := "listens"
 const PRIORITY := "priority"
 const ORDER_MAX := 100
+## What a frozen Thing says when something would change it (D28).
+const FROZEN := "Thing '%s' is the definition of an event, shared by every time it happens: it %s no Thing (D28)"
 
 ## The catalog of the module, which God hands at boot (D14a): what a Thing
 ## inherits, and what makes a Thing of a name. The Thing reads it, and never
@@ -104,9 +106,17 @@ var _has: Array[Thing] = []
 # What it is by role, the Tags it carries, an Effect among them, in the order
 # they came (D31): it owns them. Only `add` and `remove` change it.
 var _is: Array[Tag] = []
-# The union of the Tags that reach it, and the epoch it was worked out at.
+# The union of the Tags that reach it, and whether it stands: a Thing or a Tag
+# that comes or goes says it of the Things it changes, those of its tree, and
+# of no other (D33).
 var _union: Tag = null
-var _union_epoch: int = -1
+var _union_ok: bool = false
+
+## How many times a Thing or a Tag came into it or left it, or into or out of
+## anything inside it (D33): what a game keeps of a tree, a price, a reach,
+## holds while this stays the same, `[proper_name, changes]`. It counts who
+## came and went, not what a field holds; and each tree counts its own.
+var changes: int = 0
 # What it listens to, read from `listens` once (D10b): the names, whether `*`
 # is one of them, and the place of each name a map gives (D27).
 var _listens: Array[StringName] = []
@@ -138,8 +148,13 @@ var _lineage_id: String = "
 "
 var _lineage_ancestor: String = "
 "
-# The name of each id asked, as `is_` reads it (D16): a few ids, asked often.
-static var _name_keys: Dictionary = {}
+# Whether it is frozen (D28): the definition of an event, which every time the
+# event happens shares, on any thread. All it reads of itself was read when it
+# froze, and it takes no Thing and loses none.
+var _frozen: bool = false
+# The name of each id asked, as `is_` reads it (D16): the ids and the names of
+# the content, learned at the boot, and a few others, kept apart (D28).
+static var _name_keys: Kept = Kept.new()
 
 # --- Tools ---
 
@@ -151,12 +166,11 @@ static func name_of(id: String) -> String:
 ## The name in an id as a StringName, `&"esquerda"`, kept once worked out:
 ## what `is_` and a lineage compare.
 static func key_of(id: String) -> StringName:
-	var known: Variant = _name_keys.get(id)
+	var known: Variant = _name_keys.find(id)
 	if known != null:
 		return known
 	var key := StringName(name_of(id))
-	if _name_keys.size() < 4096:
-		_name_keys[id] = key
+	_name_keys.keep(id, key)
 	return key
 
 ## The name of the parent an id says: `raquete` in `thing.raquete.esquerda`,
@@ -210,9 +224,9 @@ func attr(key: String, default_value: Variant = null) -> Variant:
 ## The union of the Tags that reach it (`Effect.union`): the Tags it carries,
 ## an Effect among them, and the effects `around` of each of its hosts, up the
 ## chain, each that reaches it (D31); null when none does. Worked out again
-## only when a Thing or a Tag comes or goes.
+## only when a Thing or a Tag comes or goes in its tree, above it or on it (D33).
 func effect() -> Tag:
-	if _union_epoch == Effect.epoch:
+	if _union_ok:
 		return _union
 	var reaching: Array[Tag] = _is.duplicate()
 	# A mechanic reads its host's Tags by name (`Mechanic.attribute`), not as its
@@ -228,7 +242,7 @@ func effect() -> Tag:
 	reaching.sort_custom(func(a: Tag, b: Tag) -> bool:
 		return Tag._sooner([a._rank(), a._arrival], [b._rank(), b._arrival]))
 	_union = Effect.union_of(reaching)
-	_union_epoch = Effect.epoch
+	_union_ok = true
 	return _union
 
 ## Whether a Tag that reaches it blocks the mechanic `id`, or one it
@@ -333,11 +347,10 @@ func is_(name: StringName = &"") -> Variant:
 	if name == &"":
 		var carried: Array[Tag] = _is.duplicate()
 		return carried
-	var key: Variant = _name_keys.get(name)
+	var key: Variant = _name_keys.find(name)
 	if key == null:
 		key = Thing.key_of(String(name))
-		if _name_keys.size() < 4096:
-			_name_keys[name] = key
+		_name_keys.keep(name, key)
 	if lineage().has(key):
 		return true
 	for tag: Tag in _is:
@@ -373,6 +386,9 @@ func text(key: String, default_value: String = "") -> String:
 func add(thing: Thing) -> bool:
 	if thing == null or thing == self or _has.has(thing) or (thing is Tag and _is.has(thing as Tag)):
 		return false
+	if _frozen or thing._frozen:
+		push_error(FROZEN % [(self if _frozen else thing).thing_id, "takes" if _frozen else "goes in"])
+		return false
 	var at: Thing = self
 	while at != null:
 		if at == thing:
@@ -388,12 +404,14 @@ func add(thing: Thing) -> bool:
 	if thing is Tag:
 		_is.append(thing as Tag)
 		thing._host = weakref(self)
-		Effect.epoch += 1
+		_tree_changed()
+		_changed_inside()
 		(thing as Tag)._attached()
 		return true
 	_has.append(thing)
 	thing._host = weakref(self)
-	Effect.epoch += 1
+	thing._tree_changed()
+	_changed_inside()
 	if thing is Mechanic:
 		mechanics.append(thing as Mechanic)
 		(thing as Mechanic).attach(self)
@@ -406,11 +424,15 @@ func add(thing: Thing) -> bool:
 func remove(thing: Thing) -> void:
 	if thing == null:
 		return
+	if _frozen and (_has.has(thing) or (thing is Tag and _is.has(thing as Tag))):
+		push_error(FROZEN % [thing_id, "loses"])
+		return
 	if thing is Tag and _is.has(thing as Tag):
 		(thing as Tag)._detaching()
 		_is.erase(thing)
 		thing._host = null
-		Effect.epoch += 1
+		_tree_changed()
+		_changed_inside()
 		return
 	if not _has.has(thing):
 		return
@@ -419,7 +441,8 @@ func remove(thing: Thing) -> void:
 		mechanics.erase(thing)
 	_has.erase(thing)
 	thing._host = null
-	Effect.epoch += 1
+	thing._tree_changed()
+	_changed_inside()
 	_below_changed()
 
 ## Sends `id` (D27): an event `about` a Thing, or about nobody, that finds its
@@ -535,6 +558,80 @@ func _read_below() -> void:
 				_kids[name] = [] as Array[Thing]
 			(_kids[name] as Array[Thing]).append(one)
 	_below_ok = true
+
+# Freezes it (D28): it and every Thing in it read now all they read of
+# themselves once, what they listen to, the species of their fields, their
+# lineage, the union of their Tags, so that no thread writes them after; and
+# from here on `add` and `remove` refuse. The catalog freezes the definition
+# of an event, and the mechanics of its `route`.
+func _freeze() -> void:
+	var all: Array = [self]
+	var at: int = 0
+	while at < all.size():
+		var one: Thing = all[at]
+		at += 1
+		for inside: Thing in one._has:
+			all.append(inside)
+		for tag: Tag in one._is:
+			all.append(tag)
+	for one: Thing in all:
+		one._read_ears()
+		one._read_declared()
+		if catalog != null:
+			one.lineage()
+		one.effect()
+		if one is Tag:
+			(one as Tag)._work()
+		if one is Mechanic:
+			(one as Mechanic).universe()
+		var _named: StringName = one.proper_name
+	_read_below()
+	for one: Thing in all:
+		one._frozen = true
+
+# The names the content writes, learned at the boot (D28): each id and each
+# name, by its text and by its StringName, as `is_` and `key_of` ask them.
+static func _learn(ids: Array[String]) -> void:
+	for id: String in ids:
+		var key := StringName(name_of(id))
+		_name_keys.keep(id, key)
+		_name_keys.keep(StringName(id), key)
+
+static func _names_open() -> void:
+	_name_keys.open()
+
+static func _names_close() -> void:
+	_name_keys.close()
+
+## The names asked that the content does not write, kept apart (D28).
+static func late_names() -> Array:
+	return _name_keys.late_keys()
+
+# What reaches it changed (D33): a Tag came to it or left it, or it went in or
+# out of a host. It and every Thing below it, in a `has` or an `is`, work out
+# their union again the next time it is read, and a mechanic among them the
+# universe it is in. No Thing of another tree hears of it.
+func _tree_changed() -> void:
+	var todo: Array = [self]
+	while not todo.is_empty():
+		var at: Thing = todo.pop_back()
+		at._union_ok = false
+		if at is Mechanic:
+			(at as Mechanic)._universe_ok = false
+		for one: Thing in at._has:
+			todo.append(one)
+		for tag: Tag in at._is:
+			todo.append(tag)
+
+# Something came into it or left it (D33): it, and each Thing up its chain,
+# counts one more change.
+func _changed_inside() -> void:
+	var at: Thing = self
+	var seen: int = 0
+	while at != null and seen < 256:
+		at.changes += 1
+		at = at.host
+		seen += 1
 
 # What listens below it changed: it, and each Thing up its chain, works it out
 # again the next time an event asks.

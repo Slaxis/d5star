@@ -38,7 +38,11 @@ const REACHES := "reaches"
 const MODS := "mods"
 const BLOCKS := "blocks"
 
+# The count of the Tags that went on a Thing, which orders those of one
+# priority; one thread at a time takes the next (D28), so in one tree a Tag
+# that came later counts later, whatever the other threads do.
 static var _arrivals: int = 0
+static var _arrivals_lock: Mutex = Mutex.new()
 
 # What it brings to its host, from its `has` (the assembler hands it), and
 # the fields it gives each, by name; and what it brought, while it is on.
@@ -146,8 +150,10 @@ func _joins(t: Thing) -> bool:
 # On: what it brings plugs into its host, in the order written, each with the
 # fields given to it, as if its host listed it.
 func _attached() -> void:
+	_arrivals_lock.lock()
 	_arrivals += 1
 	_arrival = _arrivals
+	_arrivals_lock.unlock()
 	_worked = false
 	var t: Thing = host
 	if t == null or catalog == null:

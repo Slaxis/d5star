@@ -13,6 +13,16 @@
 #
 # Instances are pure RefCounted Things, a Mechanic among them, never Nodes —
 # materialising in the scene tree is an upstream concern.
+#
+# The content is compiled, then only read (D28, pf:R22). At the boot, after the
+# validation, `compile` works out all that comes from the content: each type
+# resolved, the prototype of each Thing, the lineages, the definitions of the
+# events, the species and the names. Each table is a Kept: closed after the
+# boot, nobody writes it again, so a Thing is made and an event is sent on any
+# thread with no lock; an id no module wrote goes in a table apart, under one.
+# The definition of an event is shared by every time it happens, so it is
+# frozen: it takes no Thing and loses none. A type registered at runtime
+# compiles again, on the main thread, with no other thread among the Things.
 extends Resource
 class_name ThingCatalog
 
@@ -27,16 +37,24 @@ var _assembler: ThingAssembler = null
 ## Who names each Thing the catalog makes, before its mechanics plug in, so
 ## its channel opens by its proper name (D6): God's, `namer.call(thing)`.
 var namer: Callable = Callable()
-var _types: Dictionary = {}
-var _resolved: Dictionary = {}
-var _prototypes: Dictionary = {}
+var _types: Kept = Kept.new()
+var _resolved: Kept = Kept.new()
+var _prototypes: Kept = Kept.new()
 var _runtime_specs: Dictionary = {}
-# The lineages worked out, by the native they must reach ("" for any), then by
-# the id asked (J189).
-var _lineages: Dictionary = {}
+# The lineages worked out, by the id asked (J189): of any Thing, and of the
+# events, which must reach the native `event`. A lineage that must reach
+# another native is worked out each time.
+var _lineages: Kept = Kept.new()
+var _event_lineages: Kept = Kept.new()
 # The definitions of the events of the content, by name, built once (J189);
-# null for a name that defines none.
-var _definitions: Dictionary = {}
+# `false` for a name that defines none.
+var _definitions: Kept = Kept.new()
+# The names of the Things of the content, as the last `compile` took them, and
+# whether it compiled: a type registered after it compiles again.
+var _names: Array[String] = []
+var _written: Array[String] = []
+var _compiled: bool = false
+var _holding: bool = false
 
 func _init() -> void:
 	_assembler = ThingAssembler.new()
@@ -48,16 +66,108 @@ func set_assembler(assembler: ThingAssembler) -> void:
 # R4 — clears every cached type and prototype. Called on a module switch
 # so entities from one module never leak into the next.
 func reset() -> void:
-	_types.clear()
-	_resolved.clear()
-	_prototypes.clear()
+	_types.wipe()
+	_resolved.wipe()
+	_prototypes.wipe()
 	_runtime_specs.clear()
+	_names = []
+	_written = []
+	_compiled = false
 	_forget_chains()
 
 # What was worked out from the types, which a type registered at runtime may change.
 func _forget_chains() -> void:
-	_lineages.clear()
-	_definitions.clear()
+	_lineages.wipe()
+	_event_lineages.wipe()
+	_definitions.wipe()
+
+# --- The compilation (D28) ---
+
+## Compiles the content: `names`, the name of each Thing of the active modules,
+## and `written`, the id of each as its module writes it, `Mechanic.voo`, which
+## is how a `has` asks for it. Each type is resolved and its prototype made, a
+## template's never; each lineage is worked out, by its name and by its whole
+## id; each species is read; each event of the content gets its definition,
+## frozen; and the names are learned. Then every table closes: from here on
+## they are only read. The hub calls it at the boot, after the validation, on
+## the main thread.
+func compile(names: Array[String], written: Array[String] = []) -> void:
+	_names = names.duplicate()
+	_written = written.duplicate()
+	_compiled = true
+	_compile()
+
+# Compiles again what the last `compile` took, and the types registered since.
+func _compile() -> void:
+	for table: Kept in _tables():
+		table.open()
+	_forget_chains()
+	Thing._names_open()
+	Species._open()
+	var all: Array[String] = _names.duplicate()
+	for key: Variant in _runtime_specs:
+		if not all.has(String(key)):
+			all.append(String(key))
+	var events: Array[String] = []
+	var species: Array[String] = Species.TYPES.duplicate()
+	var learned: Array[String] = []
+	for name: String in all:
+		var type: ThingType = _resolve_type(name)
+		if type == null or type.type_id != name:
+			continue
+		var whole: String = name if type.ancestor == "" else type.ancestor + Thing.ID_DOT + name
+		learned.append(name)
+		learned.append(whole)
+		lineage(name)
+		var chain: Array[StringName] = lineage(whole)
+		lineage(name, Event.NATIVE)
+		lineage(whole, Event.NATIVE)
+		if type.is_abstract:
+			continue
+		if _prototypes.find(name) == null:
+			var prototype: RefCounted = _build_prototype(type)
+			if prototype != null:
+				_prototypes.keep(name, prototype)
+		if chain.size() > 1 and chain.back() == StringName(Event.NATIVE):
+			events.append(name)
+		elif chain.has(StringName(Species.NATIVE)):
+			species.append(name)
+	for id: String in _written:
+		if _resolve_type(id) != null:
+			learned.append(id)
+			lineage(id)
+	Thing._learn(learned)
+	Species._learn(species)
+	for name: String in events:
+		definition(lineage(name, Event.NATIVE))
+	for table: Kept in _tables():
+		table.close()
+	Thing._names_close()
+	Species._close()
+
+# What a change of what is known asks (a type registered, a species handed):
+# compile again, when the content was compiled; nothing before the boot.
+func recompile() -> void:
+	if _compiled and not _holding:
+		_compile()
+
+func _tables() -> Array[Kept]:
+	return [_types, _resolved, _prototypes, _lineages, _event_lineages, _definitions]
+
+## How many keys came to the tables after the boot: ids the content did not
+## write, which went in the tables apart, under their lock.
+func late() -> int:
+	var n: int = 0
+	for table: Kept in _tables():
+		n += table.late()
+	return n
+
+## Those keys, for who asks why.
+func late_keys() -> Array:
+	var keys: Array = []
+	for table: Kept in _tables():
+		keys.append_array(table.late_keys())
+	return keys
 
 func _is_thing_payload(raw: Dictionary) -> bool:
 	if not raw.has(KEY_ID):
@@ -128,8 +238,9 @@ func _get_type(type_id: String) -> ThingType:
 	var key: String = String(type_id).strip_edges().to_lower()
 	if key == "":
 		return null
-	if _types.has(key):
-		return _types[key]
+	var known: Variant = _types.find(key)
+	if known != null:
+		return known
 	var written: Array[Dictionary] = Drive.layers(key)
 	if written.is_empty() or (written.size() == 1 and not _is_thing_payload(written[0])):
 		return null
@@ -138,7 +249,7 @@ func _get_type(type_id: String) -> ThingType:
 		return null
 	for i: int in range(1, written.size()):
 		_layer(parsed, written[i])
-	_types[key] = parsed
+	_types.keep(key, parsed)
 	return parsed
 
 # What one layer writes in `has` and in `is` (D31), plugged over what it has
@@ -167,8 +278,9 @@ func _resolve_type(type_id: String) -> ThingType:
 	var key: String = String(type_id).strip_edges().to_lower()
 	if key == "":
 		return null
-	if _resolved.has(key):
-		return _resolved[key]
+	var known: Variant = _resolved.find(key)
+	if known != null:
+		return known
 	var base: ThingType = _get_type(key)
 	if base == null:
 		return null
@@ -176,11 +288,11 @@ func _resolve_type(type_id: String) -> ThingType:
 		# Asked by its whole id, `<parent>.<name>` (J188): the type of its name.
 		var named: ThingType = _resolve_type(base.type_id)
 		if named != null:
-			_resolved[key] = named
+			_resolved.keep(key, named)
 		return named
 	var resolved: ThingType = _resolve(base)
 	if resolved != null:
-		_resolved[key] = resolved
+		_resolved.keep(key, resolved)
 	return resolved
 
 # A type with its ancestor's data under its own, then each of its later
@@ -244,6 +356,8 @@ func register_runtime_type(spec: Dictionary, replace: bool = true) -> ThingType:
 	var type_id: String = String(raw.get(KEY_ID, "")).strip_edges().to_lower()
 	if type_id == "":
 		return null
+	for table: Kept in _tables():
+		table.open()
 	_forget_chains()
 	if type_id.contains(Thing.ID_DOT):
 		# An id that says its parent, `<parent>.<name>` (J188).
@@ -254,25 +368,28 @@ func register_runtime_type(spec: Dictionary, replace: bool = true) -> ThingType:
 		raw[KEY_ANCESTOR] = String(raw.get(KEY_ANCESTOR, "")).strip_edges().to_lower()
 	if _runtime_specs.has(type_id):
 		if not replace:
-			return _resolved.get(type_id, null) as ThingType
+			var kept: ThingType = _resolved.find(type_id) as ThingType
+			recompile()
+			return kept
 		_runtime_specs.erase(type_id)
-		_resolved.erase(type_id)
-		_types.erase(type_id)
-		_prototypes.erase(type_id)
+		_resolved.forget(type_id)
+		_types.forget(type_id)
+		_prototypes.forget(type_id)
 	_runtime_specs[type_id] = raw
 	var base: ThingType = _parse_type(raw)
-	if base.type_id == "":
-		return null
-	var resolved: ThingType = _resolve(base)
-	if resolved == null:
-		return null
-	_resolved[type_id] = resolved
+	var resolved: ThingType = _resolve(base) if base.type_id != "" else null
+	if resolved != null:
+		_resolved.keep(type_id, resolved)
+	recompile()
 	return resolved
 
 func load_runtime_types(specs: Array, replace: bool = true) -> void:
+	_holding = true
 	for entry in specs:
 		if entry is Dictionary:
 			register_runtime_type(entry as Dictionary, replace)
+	_holding = false
+	recompile()
 
 func runtime_specs() -> Array[Dictionary]:
 	var specs: Array[Dictionary] = []
@@ -285,13 +402,16 @@ func runtime_specs() -> Array[Dictionary]:
 	return specs
 
 func clear_runtime_types() -> void:
+	for table: Kept in _tables():
+		table.open()
 	for key in _runtime_specs.keys():
 		var type_id: String = String(key)
-		_resolved.erase(type_id)
-		_types.erase(type_id)
-		_prototypes.erase(type_id)
+		_resolved.forget(type_id)
+		_types.forget(type_id)
+		_prototypes.forget(type_id)
 	_runtime_specs.clear()
 	_forget_chains()
+	recompile()
 
 func has_runtime_type(type_id: String) -> bool:
 	var key: String = String(type_id).strip_edges().to_lower()
@@ -315,9 +435,11 @@ func get_runtime_spec(type_id: String) -> Dictionary:
 # an event of before, `pain`, is heard only as itself. Worked out once per id;
 # the array is shared, so read it and never change it.
 func lineage(id: String, root: String = "") -> Array[StringName]:
-	var of_root: Dictionary = _lineages.get(root, {})
-	if of_root.has(id):
-		return of_root[id]
+	var kept: Kept = _lineages if root == "" else (_event_lineages if root == Event.NATIVE else null)
+	if kept != null:
+		var known: Variant = kept.find(id)
+		if known != null:
+			return known
 	var chain: Array[StringName] = []
 	var name: String = Thing.name_of(id)
 	var parent: String = Thing.parent_of(id)
@@ -333,23 +455,31 @@ func lineage(id: String, root: String = "") -> Array[StringName]:
 		name = Thing.name_of(up)
 	if root != "" and (chain.is_empty() or chain.back() != StringName(root)):
 		chain = [StringName(Thing.name_of(id))] as Array[StringName]
-	of_root[id] = chain
-	_lineages[root] = of_root
+	if kept != null:
+		kept.keep(id, chain)
 	return chain
 
 # The Thing that defines an event of the content, by its lineage, built once
 # with its mechanics and shared by every time it happens; null when the
-# lineage does not reach `event` or no module wrote its name (J189).
+# lineage does not reach `event` or no module wrote its name (J189). Shared by
+# every thread too, so it is frozen (D28): all it reads of itself is read
+# here, and it takes no Thing and loses none after.
 func definition(lineage: Array[StringName]) -> Thing:
 	if lineage.size() < 2 or lineage.back() != StringName(Event.NATIVE):
 		return null
 	var name: StringName = lineage[0]
-	if not _definitions.has(name):
+	var known: Variant = _definitions.find(name)
+	if known == null:
 		var defined: Thing = null
 		if resolve_type(String(name)) != null:
 			defined = create(String(name)) as Thing
-		_definitions[name] = defined
-	return _definitions[name]
+		if defined != null:
+			for start: Variant in Event._starts(defined):
+				(start as Thing)._freeze()
+			defined._freeze()
+		known = defined if defined != null else false
+		_definitions.keep(name, known)
+	return known as Thing if known is Thing else null
 
 func get_type(type_id: String) -> ThingType:
 	return _get_type(type_id)
@@ -369,9 +499,9 @@ func create(type_id: String) -> RefCounted:
 		Log.log(self, "warning",
 			"ThingCatalog: cannot instantiate abstract type '%s' (template only)" % type.type_id)
 		return null
-	if _prototypes.has(type.type_id):
-		var proto: RefCounted = _prototypes[type.type_id]
-		if proto and proto.has_method("clone"):
+	var proto: RefCounted = _prototypes.find(type.type_id) as RefCounted
+	if proto != null:
+		if proto.has_method("clone"):
 			var copy: RefCounted = proto.call("clone") as RefCounted
 			if copy:
 				_name(copy)
@@ -380,7 +510,7 @@ func create(type_id: String) -> RefCounted:
 	var prototype: RefCounted = _build_prototype(type)
 	if prototype == null:
 		return null
-	_prototypes[type.type_id] = prototype
+	_prototypes.keep(type.type_id, prototype)
 	if prototype.has_method("clone"):
 		var cloned: RefCounted = prototype.call("clone") as RefCounted
 		if cloned:
