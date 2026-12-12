@@ -10,8 +10,8 @@ class_name D5Manager
 # modules it requires, highest priority first, and its own folder. The
 # ModuleManager tells every manager of the Drive; one that keeps something of
 # the module overrides this, and the others keep nothing.
-func on_module_changed(_module_id: String, _content_roots: Array[String], _module_root: String) -> void:
+func on_module_changed(_module_id: String, _content_roots: Array[String], _module_roots: Array[String]) -> void:
 	pass
 
 func _key(id: String) -> String:
-	return String(id).strip_edges().to_lower()
+	return Content.key(id)

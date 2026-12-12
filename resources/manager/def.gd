@@ -5,8 +5,10 @@
 # (`defs` in d5star.json), with an optional `.json` beside it that it loads
 # whole. The library provides none of its own.
 #
-# Every Thing under a module's `things/` names its Def, `"def": "<id>"`, in
-# itself or in its ancestor, and the folder it sits in does not count. The
+# Every Thing under a module's `things/` writes its whole chain in its id
+# (D9b): the first word is its Def, a native or a Def of the game, then the
+# Things it inherits from, then its name, `thing.raquete.esquerda`; the folder
+# it sits in does not count. The
 # provided Def of that id takes the Thing, and must be a KindDef, the only Def
 # that holds Things; with none, the Thing goes to a KindDef inferred for that
 # id, which lives while its module is active. A Thing with no way to its Def,
@@ -15,25 +17,29 @@
 # It keeps each Thing as it was written too, for the catalog, which builds a
 # Thing of a list as it builds one of a file of its own: `thing()`.
 #
-# A Thing carries parts as Caves of Qud's blueprints do: it names them in
-# `parts`, and each part, a Thing of kind part wherever its file sits, gives
-# its data under the Thing's own, so the Thing writes only what differs from
-# the part (v0.13.0). A heir joins its parts to its ancestor's, each part
-# once, and `{"-": [...]}` takes one out (J204). Of two parts that give a
-# field the Thing does not write, the one named last gives it, and the
-# activation says so: `warnings()`.
+# What a Thing has is one list, `"has": [...]` (D9c, D30): the Things
+# the catalog makes and puts inside each instance, a mechanic or any other.
+# `mechanics`, `parts` and `kind` are no fields any more: an error, with the
+# path, and so is `inside`, the name of before. What it has stays in the
+# Thing's data, and joins as lists join.
 #
-# The id of a Thing may say its parent, `<parent>.<name>` (J188): `card.loot`
-# is the Thing `loot`, a heir of `card`. Such a Thing writes no def, ancestor
-# nor kind: its def is the root of its chain, a native Thing that a lib
-# registers (`natives` in engine.json and d5star.json), and its name is unique,
-# as a class_name is. A Thing with no dot in its id is of the format of before,
-# which names its def and its ancestor apart, and keeps working.
+# The chain is the only format (D9b, sw1:R4): a Thing writes no `def` and no
+# `ancestor`, and its chain must be the whole one, its parent's chain and its
+# name: `Raquete.esquerda` is no id when `raquete` is `Thing.raquete`. The root
+# is the def, the type, written in CamelCase and kept in snake case (D19): a
+# native Thing that a lib registers (`natives` in engine.json and d5star.json),
+# the parent of the Things written right under it; or a Def of the game,
+# provided or inferred, which gives its Things no data (`Flow` in
+# `Flow.rally_flow`). The name of a Thing is unique, as a class_name is; a type
+# is no Thing, so `Ref.interval` and `Musician.musician` are Things. The
+# declarations of `Ref` are placed apart (D22, sw1:R11): their names are the
+# types they speak of, never a Thing's, so `Ref.hexel` and `Hexel.hexel` both
+# live, the catalog never reads a declaration, and a name finds the Thing.
 #
 # Mesclar (J188): the Things read with one name and one def are the layers of
 # one Thing, as Caves of Qud merges a blueprint: each changes only what it
 # writes, the operators work on what came before it, and the lists join. A
-# patch, a Thing that writes neither def, ancestor nor parent, only its name and
+# patch, a Thing whose id has no dot, only its name and
 # what it changes, is a layer of the Thing of its name, so a mod changes one
 # number without copying the line; a name that is a Thing of two defs makes it
 # say its def.
@@ -49,10 +55,16 @@ const KEY_ID := "id"
 const KEY_DEF := "def"
 const KEY_ANCESTOR := "ancestor"
 const KEY_ABSTRACT := "abstract"
-# The keys of the parts a Thing carries, which stay in its data.
-const KEY_PARTS := "parts"
-const KEY_KIND := "kind"
-const KIND_PART := "part"
+# The keys of before (D9b, D9c, D30): the id writes the chain, and what a
+# Thing has is its `has`.
+const GONE: Dictionary = {
+	"def": "the id writes the whole chain, <def>.<...>.<name> (D9b)",
+	"ancestor": "the id writes the whole chain, <def>.<...>.<name> (D9b)",
+	"mechanics": "what a Thing has is its 'has' (D9c)",
+	"parts": "what a Thing has is its 'has' (D9c)",
+	"inside": "what a Thing has is its 'has' (D30): write 'has'",
+	"kind": "a Thing is what its chain says, and a mechanic is a heir of 'mechanic' (D9c)",
+}
 
 func manager_id() -> String: return ID
 
@@ -82,8 +94,12 @@ var _defs: Dictionary = {}
 var _base_json: Dictionary = {}
 var _inferred: Array[String] = []    # the KindDefs inferred for the active modules
 var _errors: Array[String] = []      # the Things the last activation could not place
-var _warnings: Array[String] = []    # what the last activation placed but must say (J204)
+var _error_paths: Array[String] = [] # the file of each of those lines, in the same order (D29)
 var _things: Dictionary = {}         # name -> the layers of the Thing of its last read, as written
+var _paths: Dictionary = {}          # name -> the files that wrote it, every layer (D29)
+## Whether a path of the content is left out, a mod of the player that broke
+## (D29, pf:R25): the Drive hands the ModuleManager's; unset, nothing is.
+var left_out: Callable = Callable()
 
 func _read_json(path: String) -> Dictionary:
 	if path == "":
@@ -100,8 +116,9 @@ func scan() -> void:
 	_base_json.clear()
 	_inferred.clear()
 	_errors.clear()
-	_warnings.clear()
+	_error_paths.clear()
 	_things.clear()
+	_paths.clear()
 	_scan_defs(defs_root)
 
 # The provided Defs: each script of the folder whose instance is a Def. An
@@ -189,7 +206,7 @@ func _apply_override(def_id: String, content_roots: Array[String]) -> void:
 
 # The module changed: its Things, and its overrides of the provided Defs,
 # take the last module's place.
-func on_module_changed(_module_id: String, content_roots: Array[String], _module_root: String) -> void:
+func on_module_changed(_module_id: String, content_roots: Array[String], _module_roots: Array[String]) -> void:
 	apply_module_overrides(content_roots)
 
 # Content roots come highest priority first: the active module, then the
@@ -199,8 +216,9 @@ func apply_module_overrides(content_roots: Array[String]) -> void:
 		_defs.erase(def_id)
 	_inferred.clear()
 	_errors.clear()
-	_warnings.clear()
+	_error_paths.clear()
 	_things.clear()
+	_paths.clear()
 	for def_id: String in _scripts.keys():
 		_reset_def(def_id)
 	for def_id: String in _scripts.keys():
@@ -211,10 +229,17 @@ func apply_module_overrides(content_roots: Array[String]) -> void:
 func errors() -> Array[String]:
 	return _errors.duplicate()
 
-# What the last activation placed but must say, one line each (J204): a field
-# two parts of one Thing give, which the part named last gives.
-func warnings() -> Array[String]:
-	return _warnings.duplicate()
+# The file of each line of `errors()`, in the same order: where the Drive
+# looks for the mod of the player that broke (D29).
+func error_paths() -> Array[String]:
+	return _error_paths.duplicate()
+
+# The files that wrote a Thing, by its name or its id, every layer, in the
+# order read: a declaration of `Ref` too. Empty when none did.
+func paths_of(thing_id: String) -> Array[String]:
+	var out: Array[String] = []
+	out.assign(_paths.get(Content.name_of(_key(thing_id)), []))
+	return out
 
 # A Thing of the active modules as its layers write it, with the keys that
 # place it: the Thing of the last read of its id, which is the module's of
@@ -229,7 +254,7 @@ func thing(thing_id: String) -> Dictionary:
 		return {}
 	var out: Dictionary = written[0]
 	for i: int in range(1, written.size()):
-		out = ThingVariant.merge(out, written[i]) as Dictionary
+		out = Content.merge(out, written[i]) as Dictionary
 	return out
 
 # The layers of that Thing, each as it was written, the lowest priority first
@@ -238,7 +263,9 @@ func thing(thing_id: String) -> Dictionary:
 func layers(thing_id: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var key: String = _key(thing_id)
-	var written: Variant = _things.get(Thing.name_of(key), null)
+	if Refs.declares(key):
+		return out    # a declaration is no Thing of the catalog (D22)
+	var written: Variant = _things.get(Content.name_of(key), null)
 	if not written is Array:
 		return out
 	var ancestor: String = ""
@@ -247,8 +274,8 @@ func layers(thing_id: String) -> Array[Dictionary]:
 		if named != "":
 			ancestor = named
 		out.append(layer.duplicate(true))
-	var parent: String = Thing.parent_of(key)
-	if parent != "" and ancestor != parent:
+	var parent: String = Content.parent_of(key)
+	if parent != "" and ancestor != "" and ancestor != parent:
 		out.clear()
 	return out
 
@@ -287,9 +314,14 @@ func _read_dir(dir_path: String, found: Array[Dictionary]) -> void:
 	files.sort()
 	subdirs.sort()
 	for file_name: String in files:
-		_read_file(dir_path + "/" + file_name, found)
+		if not _is_left_out(dir_path + "/" + file_name):
+			_read_file(dir_path + "/" + file_name, found)
 	for sub_dir: String in subdirs:
-		_read_dir(dir_path + "/" + sub_dir, found)
+		if not _is_left_out(dir_path + "/" + sub_dir):
+			_read_dir(dir_path + "/" + sub_dir, found)
+
+func _is_left_out(path: String) -> bool:
+	return left_out.is_valid() and bool(left_out.call(path))
 
 func _read_file(path: String, found: Array[Dictionary]) -> void:
 	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
@@ -319,29 +351,78 @@ func _take(raw: Dictionary, path: String, fallback_id: String, found: Array[Dict
 			return
 		raw[KEY_ID] = fallback_id
 	var entry: Dictionary = { "thing": raw, "path": path }
-	var written: String = _key(String(raw[KEY_ID]))
-	if written.contains(Thing.ID_DOT) and not _split_id(entry, written):
+	var raw_id: String = String(raw[KEY_ID]).strip_edges()
+	if not Content.typed(raw_id):
+		_error(path, "'%s' writes no type: the first word of an id is its type, in CamelCase: write '%s' (D19)" % [
+			raw_id, Content.written(raw_id)])
+		return
+	var written: String = _key(raw_id)
+	for key: String in GONE:
+		if raw.has(key):
+			_error(path, "'%s' writes '%s': %s" % [written, key, GONE[key]])
+			return
+	if written.contains(Content.ID_DOT) and not _split_id(entry, written):
 		return
 	found.append(entry)
 
-# A Thing of the format of J188 says its parent in its id, `<parent>.<name>`,
-# with one dot, and writes no def, ancestor nor kind: the entry takes its name
-# and its parent. False, after saying why, when the id is not so.
+# A Thing writes its chain in its id, `<def>.<...>.<name>`, and no kind: the
+# entry takes its name, its parent, the word before it, and the chain. False,
+# after saying why, when the id is not so.
 func _split_id(entry: Dictionary, written: String) -> bool:
-	var parent: String = Thing.parent_of(written)
-	var own_name: String = Thing.name_of(written)
-	if parent == "" or own_name == "" or parent.contains(Thing.ID_DOT):
-		_error(entry["path"], "'%s' is no id: an id is <parent>.<name>, with one dot" % written)
+	var chain: PackedStringArray = written.split(Content.ID_DOT)
+	if chain.has(""):
+		_error(entry["path"], "'%s' is no id: an id is <Type>.<...>.<name>, with no empty word" % _label(entry))
 		return false
-	if natives.has(own_name):
-		_error(entry["path"], "'%s' takes the name of the native '%s'" % [written, own_name])
+	var parent: String = chain[chain.size() - 2]
+	var own_name: String = chain[chain.size() - 1]
+	if natives.has(own_name) and chain[0] != Refs.DEF:    # a declaration of Ref speaks of a native type too (D19)
+		_error(entry["path"], "'%s' takes the name of the native '%s'" % [_label(entry), own_name])
 		return false
-	for key: String in [KEY_DEF, KEY_ANCESTOR, KEY_KIND]:
-		if (entry["thing"] as Dictionary).has(key):
-			_error(entry["path"], "'%s' says its parent in its id, and so writes no %s" % [written, key])
-			return false
 	entry["name"] = own_name
 	entry["parent"] = parent
+	entry["chain"] = chain
+	return true
+
+# Whether the chain an entry writes is the whole one: its parent's chain and
+# its name, or, right under its root, a root that is no Thing (a native, or a
+# Def). Says why, with the path, when it is not.
+func _whole_chain(entry: Dictionary, by_id: Dictionary) -> bool:
+	var chain: PackedStringArray = entry["chain"]
+	var parent: String = entry["parent"]
+	var label: String = _label(entry)
+	if chain.size() == 2:
+		return _a_type(entry, by_id)    # the first word is the type, never a Thing (D19)
+	if natives.has(parent) or not by_id.has(parent):
+		_error(entry["path"], "'%s' names '%s' in its chain, and no Thing is '%s'" % [label, parent, parent])
+		return false
+	var above: Dictionary = by_id[parent][0]
+	var expected: PackedStringArray = (above.get("chain", PackedStringArray([parent])) as PackedStringArray).duplicate()
+	expected.append(String(entry["name"]))
+	if expected != chain:
+		_error(entry["path"], "'%s' is not the whole chain: write '%s'" % [label, Content.written(Content.ID_DOT.join(expected))])
+		return false
+	return true
+
+# Whether the type an entry writes right under it is no Thing of another type:
+# `Birth.twins` when `birth` is `Mechanic.birth` is a chain cut short, said with
+# the chain to write. A declaration of `Ref` has the name of the type it speaks
+# of, and a Thing may have the name of its own type, `Musician.musician` (D19).
+func _a_type(entry: Dictionary, by_id: Dictionary) -> bool:
+	var parent: String = entry["parent"]
+	if natives.has(parent):
+		return true
+	for other: Dictionary in by_id.get(parent, []):
+		var chain: Variant = other.get("chain", null)
+		if not chain is PackedStringArray:
+			continue
+		if (chain as PackedStringArray)[0] == parent:
+			continue
+		var whole: PackedStringArray = (chain as PackedStringArray).duplicate()
+		whole.append(String(entry["name"]))
+		_error(entry["path"], "'%s' writes the type '%s', which is the Thing '%s': write '%s'" % [
+			_label(entry), parent.to_pascal_case(), _label(other),
+			Content.written(Content.ID_DOT.join(whole))])
+		return false
 	return true
 
 # ─── Placing them ─────────────────────────────────────────────────
@@ -352,7 +433,29 @@ func _split_id(entry: Dictionary, written: String) -> bool:
 # layer was read. A template, `abstract`, only gives itself to the Things that
 # name it as their ancestor. A Thing of a Def that holds no Things, such as one
 # that loads its JSON whole, template or not, goes nowhere, after saying so.
+# The declarations of `Ref` are placed apart, their names never a Thing's, and
+# only the Things go to the catalog (D22).
 func _place(read: Array[Dictionary]) -> void:
+	for entry: Dictionary in read:
+		var paths: Array = _paths.get(_name(entry), [])
+		if not paths.has(entry["path"]):
+			paths.append(entry["path"])
+		_paths[_name(entry)] = paths
+	var things: Array[Dictionary] = []
+	var declarations: Array[Dictionary] = []
+	for entry: Dictionary in read:
+		if entry.has("chain") and (entry["chain"] as PackedStringArray)[0] == Refs.DEF:
+			declarations.append(entry)
+		else:
+			things.append(entry)
+	var placed: int = _place_apart(things, true) + _place_apart(declarations, false)
+	if not read.is_empty():
+		print("[DefManager] %d of %d Things placed; %d Defs, %d of them inferred; %d errors" % [
+			placed, read.size(), _defs.size(), _inferred.size(), _errors.size()])
+
+# Places the Things of one namespace, `read`, and says how many: the catalog
+# reads them when `catalogued`. Their names are unique among them.
+func _place_apart(read: Array[Dictionary], catalogued: bool) -> int:
 	var found: Array[Dictionary] = _unique_names(read)
 	var by_id: Dictionary = {}    # name -> its Things that are no patch, in the order read
 	for entry: Dictionary in found:
@@ -364,20 +467,18 @@ func _place(read: Array[Dictionary]) -> void:
 		(by_id[id] as Array).append(entry)
 	var index: Dictionary = {}    # name -> def -> its Thing, with its layers
 	var placed: int = 0
-	for thing_of: Dictionary in _layered(found, by_id, index):
+	for thing_of: Dictionary in _layered(found, by_id, index, catalogued):
 		var first: Dictionary = thing_of["layers"][0]
 		var def_id: String = thing_of["def"]
 		var def: Def = _defs.get(def_id, null)
 		if def != null and not def is KindDef:
-			var how: String = "names the def" if first["thing"].has(KEY_DEF) else "takes from its ancestor the def"
-			_error(first["path"], "'%s' %s '%s', which holds no Things" % [_label(first), how, def_id])
+			_error(first["path"], "'%s' takes from its chain the def '%s', which holds no Things" % [_label(first), def_id])
 			continue
 		if _abstract(thing_of):
 			continue
 		var data: Variant = _data_of(thing_of, index, [])
 		if data == null:
 			continue
-		data = _with_parts(data as Dictionary, index, first)
 		var kind: KindDef = def as KindDef
 		if kind == null:
 			kind = KindDef.new()
@@ -388,17 +489,15 @@ func _place(read: Array[Dictionary]) -> void:
 		thing.merge(data as Dictionary)
 		kind.add_thing(thing)
 		placed += 1
-	if not read.is_empty():
-		print("[DefManager] %d of %d Things placed; %d Defs, %d of them inferred; %d errors" % [
-			placed, read.size(), _defs.size(), _inferred.size(), _errors.size()])
+	return placed
 
 # The Things of the active modules, each with its layers (Mesclar, J188): the
 # Things read with one name and one def, in the order read. A patch is a layer
 # of the Thing of its name, in the one def that has it; one whose name has no
 # Thing, or a Thing of two defs, is an error. Each Thing comes once, in the
 # order of its first layer, and the catalog reads the layers of the Thing of
-# the last read of each name.
-func _layered(found: Array[Dictionary], by_id: Dictionary, index: Dictionary) -> Array[Dictionary]:
+# the last read of each name, when they are `catalogued`.
+func _layered(found: Array[Dictionary], by_id: Dictionary, index: Dictionary, catalogued: bool) -> Array[Dictionary]:
 	var defs_of: Dictionary = {}    # name -> the defs of its Things, in the order read
 	for entry: Dictionary in found:
 		if _is_patch(entry):
@@ -435,6 +534,8 @@ func _layered(found: Array[Dictionary], by_id: Dictionary, index: Dictionary) ->
 		var thing_of: Dictionary = index[own_name][def_id]
 		(thing_of["layers"] as Array).append(entry)
 		latest[own_name] = thing_of
+	if not catalogued:
+		return things
 	for own_name: String in latest:
 		var written: Array[Dictionary] = []
 		for layer: Dictionary in latest[own_name]["layers"]:
@@ -445,8 +546,7 @@ func _layered(found: Array[Dictionary], by_id: Dictionary, index: Dictionary) ->
 # A patch: a Thing that writes no def, no ancestor nor parent, only its name and
 # what it changes, a layer of the Thing of its name (Mesclar, J188).
 func _is_patch(entry: Dictionary) -> bool:
-	var thing: Dictionary = entry["thing"]
-	return not entry.has("parent") and not thing.has(KEY_DEF) and not thing.has(KEY_ANCESTOR)
+	return not entry.has("parent")
 
 # A layer's own data, without the keys that place it.
 func _own(entry: Dictionary) -> Dictionary:
@@ -462,14 +562,6 @@ func _abstract(thing_of: Dictionary) -> bool:
 	for layer: Dictionary in thing_of["layers"]:
 		if (layer["thing"] as Dictionary).has(KEY_ABSTRACT):
 			out = bool(layer["thing"][KEY_ABSTRACT])
-	return out
-
-# The kind of a Thing, the last of its layers that writes one; "" when none.
-func _kind(thing_of: Dictionary) -> String:
-	var out: String = ""
-	for layer: Dictionary in thing_of["layers"]:
-		if (layer["thing"] as Dictionary).has(KEY_KIND):
-			out = String(layer["thing"][KEY_KIND]).strip_edges().to_lower()
 	return out
 
 # The layer that says what a Thing inherits from: the last that names an
@@ -511,7 +603,7 @@ func _name(entry: Dictionary) -> String:
 
 # The id of an entry as it was written, for what the boot says.
 func _label(entry: Dictionary) -> String:
-	return _key(String(entry["thing"][KEY_ID]))
+	return String(entry["thing"][KEY_ID]).strip_edges()
 
 # The Thing an entry inherits from: its ancestor, or the parent in an id of the
 # format of J188; "" when none.
@@ -529,7 +621,9 @@ func _ancestor_word(entry: Dictionary) -> String:
 func _as_written(entry: Dictionary) -> Dictionary:
 	if not entry.has("parent"):
 		return entry["thing"]
-	var out: Dictionary = { KEY_ID: entry["name"], KEY_ANCESTOR: entry["parent"] }
+	var out: Dictionary = { KEY_ID: entry["name"] }
+	if not entry.get("def_root", false):
+		out[KEY_ANCESTOR] = entry["parent"]
 	for key: Variant in entry["thing"]:
 		if key != KEY_ID:
 			out[key] = entry["thing"][key]
@@ -541,19 +635,20 @@ func _as_written(entry: Dictionary) -> Dictionary:
 func _def_of(entry: Dictionary, by_id: Dictionary, chain: Array) -> String:
 	if entry.has("def"):
 		return String(entry["def"])
-	var thing: Dictionary = entry["thing"]
+	if entry.has("chain") and not _whole_chain(entry, by_id):
+		entry["def"] = ""
+		return ""
 	var id: String = _name(entry)
 	var label: String = _label(entry)
 	var ancestor: String = _ancestor(entry)
 	var def_id: String = ""
-	if thing.has(KEY_DEF):
-		def_id = _key(String(thing[KEY_DEF]))
-		if def_id == "":
-			_error(entry["path"], "'%s' names an empty def" % label)
-	elif ancestor == "":
+	if ancestor == "":
 		_error(entry["path"], "'%s' names no def, and has no ancestor to take one from" % label)
 	elif natives.has(ancestor):
 		def_id = ancestor
+	elif entry.has("chain") and ((entry["chain"] as PackedStringArray).size() == 2 or not by_id.has(ancestor)):
+		def_id = ancestor    # the root is a Def of the game, and gives no data; a Thing may share its name (D19)
+		entry["def_root"] = true
 	elif chain.has(id):
 		_error(entry["path"], "'%s' is its own ancestor: %s" % [label, " -> ".join(chain + [id])])
 	else:
@@ -593,7 +688,7 @@ func _data_of(thing_of: Dictionary, index: Dictionary, chain: Array) -> Variant:
 	var named: Dictionary = _naming(thing_of)
 	var ancestor: String = _ancestor(named)
 	var data: Variant = _own(layers_of[0])
-	if ancestor != "" and not natives.has(ancestor):
+	if ancestor != "" and not natives.has(ancestor) and not named.get("def_root", false):
 		data = null
 		var base: Dictionary = (index.get(ancestor, {}) as Dictionary).get(def_id, {})
 		if chain.has(own_name):
@@ -604,66 +699,17 @@ func _data_of(thing_of: Dictionary, index: Dictionary, chain: Array) -> Variant:
 		else:
 			var inherited: Variant = _data_of(base, index, chain + [own_name])
 			if inherited != null:
-				data = ThingVariant.merge(inherited, _own(layers_of[0]))
+				data = Content.merge(inherited, _own(layers_of[0]))
 	if data != null:
 		for i: int in range(1, layers_of.size()):
-			data = ThingVariant.merge(data, _own(layers_of[i]))
+			data = Content.merge(data, _own(layers_of[i]))
 	thing_of["data"] = data
 	return data
-
-# A Thing's data with its parts' under it: each part the Thing names in
-# `parts`, its own and its ancestors', once, is the last Thing with that id
-# whose kind is part, and gives each field of its data, its own `kind` and
-# `parts` aside, that the Thing does not write; of two parts with a field, the
-# one named last gives it, and a warning says so (J204). A part that is not
-# there is an error, with the Thing's path.
-func _with_parts(data: Dictionary, index: Dictionary, entry: Dictionary) -> Dictionary:
-	var named: Variant = data.get(KEY_PARTS, [])
-	if not named is Array or (named as Array).is_empty():
-		return data
-	var parts: Array = []
-	for part: Variant in named:
-		var part_id: String = _key(String(part))
-		if not parts.has(part_id):
-			parts.append(part_id)
-	var under: Dictionary = {}
-	var givers: Dictionary = {}    # field -> the parts that give it, in the order named
-	for part_id: String in parts:
-		var found: Dictionary = {}
-		var of_name: Dictionary = index.get(part_id, {})
-		for def_id: Variant in of_name:
-			if _kind(of_name[def_id]) == KIND_PART:
-				found = of_name[def_id]
-		if found.is_empty():
-			_error(entry["path"], "'%s' names the part '%s', and no Thing of kind part is '%s'" % [
-				_key(String(entry["thing"][KEY_ID])), part_id, part_id])
-			continue
-		var given: Variant = _data_of(found, index, [])
-		if given is Dictionary:
-			var copy: Dictionary = (given as Dictionary).duplicate(true)
-			copy.erase(KEY_KIND)
-			copy.erase(KEY_PARTS)
-			for field: Variant in copy:
-				var by: Array = givers.get(field, [])
-				by.append(part_id)
-				givers[field] = by
-			under.merge(copy, true)
-	var out: Dictionary = {}
-	for key: Variant in under:
-		if not data.has(key):
-			out[key] = under[key]
-			var by: Array = givers[key]
-			if by.size() > 1:
-				_warnings.append("Thing '%s': the parts '%s' give %s, and '%s', named last, gives it" % [
-					_label(entry), "' and '".join(by), key, by.back()])
-	out.merge(data, true)
-	if parts.size() != (named as Array).size():
-		out[KEY_PARTS] = parts
-	return out
 
 func _error(path: String, message: String) -> void:
 	var line: String = "%s: %s" % [path, message]
 	_errors.append(line)
+	_error_paths.append(path)
 	push_error("[DefManager] " + line)
 
 func get_def(def_id: String) -> Def:

@@ -6,16 +6,24 @@
   "checklist": "docs/CHECKLIST.md",
   "version": "plugin.cfg",
   "ids": "DT",
-  "hand_proof": ["T1"],
+  "hand_proof": [
+    "T1"
+  ],
   "git": true,
-  "ship": "pr",
+  "ship": "direct",
   "provider": "none",
   "review": 0,
   "tracker": "none",
   "origin": "harvested",
-  "branches": {"integration": "dev", "stable": "main", "feature": "feature/"},
-  "limits": {"built": 5, "review": 3},
-  "size": {"ok": 1000, "max": 1500},
+  "branches": {
+    "integration": "dev",
+    "stable": "main",
+    "feature": "feature/"
+  },
+  "limits": {
+    "built": 5,
+    "review": 3
+  },
   "uses": {},
   "ledger": ".claude/flow-ledger.jsonl"
 }

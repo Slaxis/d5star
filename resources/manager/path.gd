@@ -14,8 +14,8 @@ var engine_root: String = RES_ROOT + "engine"
 var game_root: String = RES_ROOT + "game"
 var parsers_subpath: String = "globals/drive/parser/parsers"
 var loaders_subpath: String = "globals/drive/loader/loaders"
-var validators_subpath: String = "globals/drive/validator/validators"
-var operators_subpath: String = "thing/data/operators"
+var validators_subpath: String = "globals/god/validator/validators"
+var operators_subpath: String = "resources/content/operators"
 # The native Things, the roots every Thing descends from, each by its id
 # with the path of its script: the library's in engine.json, a composite's
 # or the game's in d5star.json (J188). A path is under the library unless it
@@ -40,7 +40,9 @@ func configure(config: Dictionary) -> void:
 	game_config_name = String(config.get("game_config", game_config_name))
 
 var _content_roots: Array[String] = []
-var _module_root: String = ""
+# The folders of the active module and of the modules it requires, its own
+# first: a scene is looked for in each (D15).
+var _module_roots: Array[String] = []
 var _resolvers: Dictionary = {}
 # The files of each content root by their name, as a walk of the root meets
 # them first: the walk takes the entries in the order the folder lists them
@@ -48,10 +50,13 @@ var _resolvers: Dictionary = {}
 # it. Made again when the module changes, so a file written into the content
 # after that is found from the next change on.
 var _files: Array[Dictionary] = []
+## Whether a path of the content is left out, a mod of the player that broke
+## (D29, pf:R25): its files are no one's; the Drive hands the ModuleManager's.
+var left_out: Callable = Callable()
 
-func set_module_roots(roots: Array[String], module_root: String) -> void:
+func set_module_roots(roots: Array[String], module_roots: Array[String]) -> void:
 	_content_roots = roots.duplicate()
-	_module_root = module_root
+	_module_roots = module_roots.duplicate()
 	_files.clear()
 	for root: String in _content_roots:
 		var found: Dictionary = {}
@@ -59,8 +64,8 @@ func set_module_roots(roots: Array[String], module_root: String) -> void:
 		_files.append(found)
 
 # The module changed: its content roots and its folder are the ones to read.
-func on_module_changed(_module_id: String, content_roots: Array[String], module_root: String) -> void:
-	set_module_roots(content_roots, module_root)
+func on_module_changed(_module_id: String, content_roots: Array[String], module_roots: Array[String]) -> void:
+	set_module_roots(content_roots, module_roots)
 
 func register_resolver(resource_id: String, fn: Callable) -> void:
 	_resolvers[resource_id.to_lower()] = fn
@@ -71,7 +76,7 @@ func _make_resolver(resolved_path: String) -> Callable:
 func absorb_directories(dirs: Directories) -> void:
 	for key: String in dirs.items.keys():
 		if not _resolvers.has(key):
-			_resolvers[key] = _make_resolver(_module_root + "/" + dirs.get_dir(key))
+			_resolvers[key] = _make_resolver(_module_root() + "/" + dirs.get_dir(key))
 
 func _make_file_name(path: String, extension: String) -> String:
 	if path == "" or extension == "":
@@ -99,6 +104,8 @@ func _index(root: String, found: Dictionary) -> void:
 		if entry == "." or entry == ".." or entry.begins_with("."):
 			continue
 		var entry_path: String = root + "/" + entry
+		if left_out.is_valid() and bool(left_out.call(entry_path)):
+			continue
 		if dir.current_is_dir():
 			_index(entry_path, found)
 			continue
@@ -129,10 +136,24 @@ func parsers_root() -> String:
 func loaders_root() -> String:
 	return engine_root + "/" + loaders_subpath
 
+# The folder of the library's layout that engine.json names by `key`: parsers,
+# loaders, validators, operators; "" for a key that names none.
+func library_folder(key: String) -> String:
+	match key:
+		"parsers":
+			return parsers_root()
+		"loaders":
+			return loaders_root()
+		"validators":
+			return validators_root()
+		"operators":
+			return operators_root()
+	return ""
+
 func validators_root() -> String:
 	return engine_root + "/" + validators_subpath
 
-# The operations of the merge, one script each: ThingVariant's "+" and others.
+# The operations of the merge, one script each: Species's "+" and others.
 func operators_root() -> String:
 	return engine_root + "/" + operators_subpath
 
@@ -161,6 +182,10 @@ func resolve_resource_path(resource_id: String) -> String:
 		return (_resolvers[key] as Callable).call()
 	return ""
 
+# The active module's own folder; empty before the first module.
+func _module_root() -> String:
+	return _module_roots[0] if not _module_roots.is_empty() else ""
+
 func content_root() -> String:
 	if _content_roots.is_empty():
 		return ""
@@ -183,9 +208,11 @@ func scene_path(scene_id: String, dirs: Directories) -> String:
 	if scene_id.begins_with(RES_ROOT):
 		return scene_id
 	var scene_dir: String = dirs.get_dir(scene_dir_id, scene_dir_id) if dirs else scene_dir_id
-	# 1) Scene shipped inside the active module.
-	if _module_root != "":
-		var in_module: String = _module_root + "/" + scene_dir + "/" + scene_id + "/" + scene_id + "." + SCENE_EXTENSION
+	# 1) Scene shipped inside the active module, else inside a module it
+	#    requires, nearest first (D15): a mod that only changes numbers
+	#    plays on the screens of the game it asks for.
+	for module_root: String in _module_roots:
+		var in_module: String = module_root + "/" + scene_dir + "/" + scene_id + "/" + scene_id + "." + SCENE_EXTENSION
 		if ResourceLoader.exists(in_module):
 			return in_module
 	# 2) R5 — game-level shell scene for screens that cannot live inside

@@ -1,13 +1,25 @@
-# Event — a fact, and the Thing that carries it (J189). One object travels
-# both ways a Thing talks, and the verb says the way:
+# Event — what a Thing sends, and the Thing that carries it (J189). A Thing
+# sends with one verb, `send(id, marks, about)`, and the event finds its own
+# way (D27, sw1:R9): it carries a list of addresses, its route, and walks it at
+# once, inside `send`.
 #
-#   - `think(id, marks)`: a thought, from the Thing to its mechanics, which
-#     only they hear (Mechanic._on_thought).
-#   - `manifest(id, marks, target)`: a fact the Thing makes happen in the
-#     space it shares with others. It reaches first its target, whose
-#     mechanics that hear it may change its marks or hold it, as a Caves of
-#     Qud handler returns false; then, if nobody held it, the space, where
-#     whoever watches it hears it (Mechanic._on_event).
+#   - Where it starts is its definition's `route`, the mechanics of `route`
+#     that fill it, in order (Mechanic.route): by default its definition, where
+#     its effect lands, then the root of the sender's tree. `Mechanic.route.other`
+#     puts its target first, as a Caves of Qud handler that may return false.
+#   - From each Thing it reaches, that Thing hears it, when it listens, and the
+#     Things inside it that listen go in front of the route, by `priority`,
+#     then `order`, then as declared: a Thing and what is inside it hear
+#     before the next Thing of its host.
+#   - Who hears it may change its marks, send it on, `now(thing)`, next, or
+#     `later(thing)`, last, or stop it, `hold()`. It reaches each Thing once,
+#     and goes nowhere nothing listens.
+#   - The telemetry sees it when it is sent, in the order the events are sent.
+#     When the walk ends, a fact that went down from a root is told on the
+#     root's channel, `Channel.of(root.proper_name)`, where a screen hears
+#     what happened in a universe; a held one is not.
+#
+#   { "id": "Event.attack", "route": ["Mechanic.route.other", "Mechanic.route"] }
 #
 # An event is a Thing: its id says what happened, `event.born`, or a word of
 # before such as `leader_died`; its data are its marks, the values its text
@@ -19,37 +31,68 @@
 # is its definition, one per id, and each time it happens points to it:
 #
 #   {
-#     "id": "event.heatwave",
+#     "id": "Event.heatwave",
 #     "text": { "pt": "Calorão em {region}.", "en": "Heatwave in {region}." },
 #     "effect": { "on": "region", "turns": 4, "mods": { "housing": "*0.75" } },
-#     "mechanics": ["mechanic.panic"]
+#     "has": ["mechanic.panic"]
 #   }
 #
-# `told()` is its text with the marks filled. When it happens and nobody held
-# it, its effect lands, an Effect written inline or the id of one, on `on`: the
-# target, the default, the source, or the Thing a mark holds; then the
-# mechanics of the definition hear it, in `_on_event`, by priority; then the
-# space.
+# Its marks are declared as the fields of any Thing are (D12b, "evento é
+# basicamente uma thing de campos"), in `species`:
+#
+#   { "id": "Event.chegada", "species": { "lado": "text", "y": "int", "bola": "thing" } }
+#
+# The boot warns of a `{mark}` of its text or an `effect.on` it does not declare
+# (SpeciesValidator); and the first time a mark is sent that its definition does
+# not declare, or that is not of its species, it warns, once.
+#
+# `told()` is its text with the marks filled. When the walk reaches its
+# definition, its effect lands, an Effect written inline or the id of one, on
+# `on`: the target, the default, the source, or the Thing a mark holds; then
+# the mechanics of the definition hear it, in `_on_received`, in order.
 #
 # An event lives while someone holds it: GDScript frees it the moment the last
 # one lets go, so there is no pool to fill, as Caves of Qud keeps against the
-# pauses of its collector.
+# pauses of its collector. Nothing keeps one that nobody heard, and its route
+# is empty once it is walked, so an event someone keeps holds no Thing of the
+# way.
 extends Thing
 class_name Event
 
 ## The native at the root of every event of the content.
 const NATIVE := "event"
+## The field of a definition that says where it starts: mechanics of `route`.
+const ROUTE := "route"
+
+# The marks already looked at, by the id as it was sent, then by the mark: each
+# is warned of once, for the species known (D12b).
+static var _looked: Dictionary = {}
+static var _looked_epoch: int = -1
 
 # --- Data ---
 
-## The Thing that made it happen: the Thing of the mechanic that manifested
+## The Thing that made it happen: the Thing of the mechanic that sent
 ## it, or the Thing that thought it.
 var source: Thing = null
 ## The Thing it is about; null for a fact about nobody, such as a phase of the
-## table.
+## match.
 var target: Thing = null
 ## Whether someone held it: nobody after them hears it, and it does not land.
 var held: bool = false
+## The channel it is told on, for who hears a channel (a screen): the proper
+## name of the root it went down from.
+var channel: StringName = &""
+
+# The Things it is still to reach, the next last: read it with `route()`.
+var _ahead: Array[Thing] = []
+# The Things it reached, each once.
+var _reached: Dictionary = {}
+# The root it went down from, the first one, whose channel tells it.
+var _from_root: Thing = null
+# Its definition, while it is sent.
+var _defined: Thing = null
+# The place each Thing took for it (D27), asked once on its walk.
+var _place_of: Dictionary = {}
 
 # --- Tools ---
 
@@ -65,26 +108,92 @@ static func make(id: String, marks: Dictionary = {}, from: Thing = null, about: 
 	made.data = marks
 	made.source = from
 	made.target = about
+	if not marks.is_empty():
+		for line: String in warn_marks(id, made):
+			push_warning(line)
 	return made
 
+## What is wrong with the marks of `e`, sent as `id`, that was not said before:
+## a mark its definition does not declare, or one of another species, each
+## once. Its definition declares no species: nothing.
+static func warn_marks(id: String, e: Event) -> Array[String]:
+	if _looked_epoch != Species.epoch:
+		_looked.clear()
+		_looked_epoch = Species.epoch
+	var seen: Variant = _looked.get(id)
+	if seen == null:
+		seen = {}
+		_looked[id] = seen
+	var fresh: Dictionary = {}
+	for mark: Variant in e.data:
+		if not (seen as Dictionary).has(mark):
+			(seen as Dictionary)[mark] = true
+			fresh[mark] = e.data[mark]
+	if fresh.is_empty():
+		return [] as Array[String]
+	return marks_wrong(e, fresh)
+
+## What is wrong with `marks` of `e` by the species its definition declares,
+## one line each; nothing when it declares none.
+static func marks_wrong(e: Event, marks: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var defined: Thing = e.definition()
+	if defined == null or not defined.data.get(Species.KEY) is Dictionary:
+		return out
+	for mark: Variant in marks:
+		var kind: Species = defined.species_of(String(mark))
+		if kind == null:
+			out.append("Event '%s': the mark '%s' is not declared in its species" % [defined.thing_id, mark])
+		elif marks[mark] != null and not kind.fits(marks[mark]):
+			out.append("Event '%s': the mark '%s' is %s, which is no %s" % [defined.thing_id, mark, _shown(marks[mark]), kind.thing_id])
+	return out
+
 ## Stops the event where it is: nobody after hears it, and it does not land.
+## Its route empties.
 func hold() -> void:
 	held = true
+	_ahead.clear()
 
-## Whether it is the event `id` or one of its heirs.
-func is_a(id: String) -> bool:
-	return lineage().has(StringName(Thing.name_of(id)))
+## Sends it on to `thing` next, before every Thing still ahead (D27), when
+## `thing` or a Thing inside it listens to it and it has not reached `thing`.
+func now(thing: Thing) -> void:
+	_mark_root(thing)
+	if _goes(thing):
+		_ahead.append(thing)
+
+## Sends it on to `thing` last, after every Thing still ahead (D27), when
+## `thing` or a Thing inside it listens to it.
+func later(thing: Thing) -> void:
+	_mark_root(thing)
+	if _goes(thing):
+		_ahead.push_front(thing)
+
+## The Things it is still to reach, the next first.
+func route() -> Array[Thing]:
+	var out: Array[Thing] = _ahead.duplicate()
+	out.reverse()
+	return out
+
+## The root of the tree of the Thing that sent it, else of the Thing it is
+## about: the universe it plays in, or the Thing itself when it is in none.
+func root() -> Thing:
+	var from: Thing = source if source != null else target
+	return null if from == null else from.top()
 
 ## Its name and the names it inherits, the closest first, up to `event`; only
 ## its name when it is no event of the content, as the facts of before. Shared:
 ## read it, never change it.
 func lineage() -> Array[StringName]:
-	return God.things.lineage(thing_id if ancestor == "" else ancestor + ID_DOT + thing_id, NATIVE)
+	if _lineage_id != thing_id or _lineage_ancestor != ancestor:
+		_lineage = catalog.lineage(thing_id if ancestor == "" else ancestor + ID_DOT + thing_id, NATIVE)
+		_lineage_id = thing_id
+		_lineage_ancestor = ancestor
+	return _lineage
 
 ## The Thing of the content that defines it, shared by every time it happens;
 ## null for a fact of before.
 func definition() -> Thing:
-	return God.things.definition(lineage())
+	return catalog.definition(lineage())
 
 ## Its text, in the language of the game, with each mark in its place: a Thing
 ## by its name, anything else as it reads. "" when it has no text.
@@ -100,27 +209,84 @@ func told() -> String:
 			shown[mark] = named.text("name", named.thing_id) if named.data.has("name") else named.thing_id
 		else:
 			shown[mark] = value
-	return I18n.format(defined.text("text"), shown)
+	return Lang.format(defined.text("text"), shown)
 
 # --- Library ---
 
-# Makes the fact happen: the target first, then, if nobody held it, its
-# definition, its effect landing and its mechanics hearing it, then the space,
-# `space`, or the Air when the Thing that manifested it is on no channel.
-func _happen(space: Bus) -> void:
-	if target != null:
-		target._hear_about(self)
-		if held:
-			return
+# Sends it (D27): its route fills, by the mechanics of `route` of its
+# definition, or else its definition and then the root; then it walks it; then
+# it is told on the channel of the root it went down from.
+func _send() -> void:
 	var defined: Thing = definition()
-	if defined != null:
-		_land(defined)
-		if held:
-			return
-	if space != null:
-		space.dispatch(self)
+	_defined = defined
+	var starts: Array = _starts(defined)
+	if starts.is_empty():
+		later(defined)
+		later(root())
 	else:
-		Air.dispatch(self)
+		for start: Variant in starts:
+			(start as Mechanic)._on_sent(self)
+	var told_on: Thing = _from_root
+	if told_on == null:
+		told_on = target if target != null else source
+	channel = told_on.proper_name if told_on != null else &""
+	if channel != &"":
+		Channel.told(channel, self)
+	_walk(defined)
+	_ahead.clear()
+	_reached.clear()
+	_place_of.clear()
+	_defined = null
+	if channel != &"" and not held:
+		Channel.publish(channel, self)
+
+# Walks the route: each Thing it reaches hears it, after the Things inside it
+# that listen go in front; its definition, when reached, is where it lands.
+func _walk(defined: Thing) -> void:
+	while not _ahead.is_empty() and not held:
+		var at: Thing = _ahead.pop_back()
+		if at == null or _reached.has(at):
+			continue
+		_reached[at] = true
+		if at == defined:
+			_land(defined)
+			continue
+		var below: Array[Thing] = at._ordered_has(self)
+		for n: int in range(below.size() - 1, -1, -1):
+			if not _reached.has(below[n]):
+				_ahead.append(below[n])
+		at._hear(self)
+
+# A root put in its route is the one it is told on, the first, even when nothing
+# in it listens: a screen hears the universe on its channel.
+func _mark_root(thing: Thing) -> void:
+	if _from_root == null and thing != null and thing != _defined and thing.host == null:
+		_from_root = thing
+
+# Whether it goes to `thing`: a Thing it has not reached, where something
+# listens to it; its definition, always, until it is reached.
+func _goes(thing: Thing) -> bool:
+	if thing == null or _reached.has(thing):
+		return false
+	if thing == _defined:
+		return true
+	return thing.hears_below(self)
+
+# The mechanics of `route` of its definition, made once for each definition and
+# kept on it: they keep no state of an event.
+static func _starts(defined: Thing) -> Array:
+	if defined == null or not defined.data.has(ROUTE):
+		return []
+	if defined.has_meta(ROUTE):
+		return defined.get_meta(ROUTE) as Array
+	var made: Array = []
+	var listed: Variant = defined.data[ROUTE]
+	for one: Variant in (listed as Array if listed is Array else [listed]):
+		var start: Variant = Thing.catalog.create(Thing.name_of(String(one))) if Thing.catalog != null else null
+		if start is Mechanic:
+			made.append(start)
+	defined.set_meta(ROUTE, made)
+	return made
 
 func _land(defined: Thing) -> void:
 	var written: Variant = defined.data.get("effect")
@@ -129,18 +295,17 @@ func _land(defined: Thing) -> void:
 		var lands_on: Thing = _thing_at(on)
 		var made: Effect = _effect(written, defined)
 		if lands_on != null and made != null:
-			lands_on.add_mechanic(made)
-	var ears: Array[Mechanic] = []
-	for mechanic: Mechanic in defined.mechanics:
-		var at: int = ears.size()
-		while at > 0 and ears[at - 1]._priority > mechanic._priority:
-			at -= 1
-		ears.insert(at, mechanic)
-	for mechanic: Mechanic in ears:
-		if not mechanic.is_blocked():
-			mechanic._on_event(self)
-			if held:
-				return
+			lands_on.add(made)
+	for one: Thing in defined._ordered_has(self, true):
+		if not one is Mechanic or (one as Mechanic).is_blocked():
+			continue
+		one._on_received(self)
+		if held:
+			return
+
+# A value as a line of a warning says it.
+static func _shown(value: Variant) -> String:
+	return (value as Thing).thing_id if value is Thing else JSON.stringify(value)
 
 # The Thing a word of `on` names: the target, the source, or a mark that holds one.
 func _thing_at(on: String) -> Thing:
@@ -157,11 +322,13 @@ func _thing_at(on: String) -> Thing:
 # event happens again.
 static func _effect(written: Variant, defined: Thing) -> Effect:
 	if written is String:
-		return God.things.create(Thing.name_of(String(written))) as Effect
+		return Thing.catalog.create(Thing.name_of(String(written))) as Effect
 	if not written is Dictionary:
 		return null
 	var made := Effect.new()
 	made.thing_id = defined.thing_id
 	made.data = (written as Dictionary).duplicate(true)
 	made.data.erase("on")
+	made._bring(made.data.get(ThingCatalog.KEY_HAS, []))
+	made.data.erase(ThingCatalog.KEY_HAS)
 	return made

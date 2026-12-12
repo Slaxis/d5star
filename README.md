@@ -21,6 +21,10 @@ D5.versus(ataque, defesa, rng)  # a disputa com as estrelas e os zeros de cada l
 
 Consumida como **git submodule** em `res://addons/d5star/`.
 
+**Vindo da 0.17?** A 0.18 quebra tudo, sem apelidos e sem conversor. Use o `docs/GUIA-0.18.md`: ele traz os passos,
+o que saiu e o que entrou no lugar, e quanto cada jogo e cada lib do workspace ainda tem a mudar.
+`python addons/d5star/tools/old_names.py .`, rodado na raiz do jogo, conta o que falta.
+
 ---
 
 ## Instalação
@@ -31,15 +35,20 @@ git submodule update --init --recursive
 ```
 
 Abra o projeto no Godot e habilite **D5Star** em `Project Settings > Plugins`.
-O plugin, em `plugin/`, registra os sete autoloads na ordem correta — o jogo nunca escreve
+O plugin, em `plugin/`, registra os cinco autoloads na ordem correta — o jogo nunca escreve
 essas linhas no `project.godot` à mão:
 
 ```
-Air · Log · Drive · God · The · I18n · Radio
+Log · Drive · God · The · I18n
 ```
 
 Depois de habilitado uma vez, as entradas ficam gravadas no `project.godot`;
 builds headless e exportadas não precisam de nada.
+
+O `I18n` escolhe a língua do jogo, avisa a troca (`lang_changed`) e a guarda nas
+configurações e no save, como uma parte dele. Ler um texto `{ "pt": ..., "en": ... }`
+na língua de agora é do `Lang`, embaixo de tudo: uma coisa, um `Record` ou um módulo
+o usam sem chamar o `I18n`, que fica acima deles (D14b).
 
 Para clonar um jogo que já usa a lib:
 
@@ -76,6 +85,8 @@ default, então um projeto novo boota sem criar o arquivo.
   "modules": "modules",
   "defs": "defs",
   "user_modules": "user://modules",
+  "libraries": "addons",
+  "library_module": "module",
   "module_manifest": "module.json",
   "content": "content",
   "system": "system",
@@ -91,33 +102,30 @@ O `d5star.json` também guarda o que é do jogo e não de um módulo, como a chr
 do jogo, `"chroma": "two_tone"` (veja *As cores dos sprites*, abaixo). O código
 lê uma chave com `Drive.setting(chave, padrão)`.
 
-Toda coisa embaixo de `content/things/` de um módulo diz o Def dela,
-`"def": "<id>"`, nela ou no ancestral dela, e a pasta onde ela está não conta.
-O Def é o tipo da coisa, então se escreve no singular, `"def": "biome"`,
+Toda coisa embaixo de `content/things/` de um módulo escreve no id a cadeia
+inteira (D9b): a primeira palavra é o Def dela, depois as coisas de que ela
+herda, e por último o nome, `Thing.raquete.esquerda`; a pasta onde ela está
+não conta. O Def é o tipo da coisa, então se escreve no singular, `biome.x`,
 como o `ref` da lib; o arquivo e a pasta, que guardam muitas, podem ficar no
 plural, `things/biomes/biomes.json`.
 Um Def fornecido, um script do jogo com aquele id em `game/defs/`, recebe a
 coisa se for um `KindDef`, o único Def que guarda coisas; sem script, a lib
 infere um `KindDef`, uma tabela, que vive enquanto o módulo está ativo.
 Qualquer outra coisa é erro, com o caminho do arquivo, em `Drive.def_errors()`,
-e o `Game` não sobe: uma coisa com `"def": "rules"`, por exemplo, já que o
+e o `Game` não sobe: uma coisa `rules.x`, por exemplo, já que o
 `RulesDef` lê o JSON dele inteiro e não guarda coisa.
 
-A lib não fornece Def nenhum. Os fluxos de telas são coisas com
-`"def": "flow"`, e o `Game` pega deles o fluxo que as regras nomeiam.
+A lib não fornece Def nenhum. Os fluxos de telas são coisas do Def `flow`,
+`Flow.rally_flow`, e o `Game` pega deles o fluxo que as regras nomeiam.
 
-Uma coisa carrega partes como os blueprints do Caves of Qud (v0.13.0): ela
-as nomeia em `"parts": [...]`, e cada parte é uma coisa com `"kind": "part"`,
-com o seu def, em qualquer pasta, de preferência na do seu contexto,
-`things/economy/chem_reactor.json`. A parte dá os campos dela, no valor
-neutro, por baixo dos da coisa: a linha do `KindDef` tem todo campo que as
-partes dão, e a coisa escreve só o que difere. Um herdeiro soma as partes dele
-às do ancestral, cada uma uma vez só, e `"parts": {"-": ["shelter"]}` tira uma
-e deixa as outras (J204). De duas partes com o mesmo campo vale a nomeada por
-último, e o boot avisa, com as duas.
-Uma parte que não é coisa de kind part é erro, com o caminho. A mesma parte
-serve a qualquer tipo: o prédio que consome chem é um `chem_reactor`, e uma
-parte de um scrapper pode ser outro.
+O que uma coisa tem é uma lista só, `"has": [...]` (D9c; `inside` até a
+0.18.0-rc.5, D30): o
+catálogo faz cada coisa que ela nomeia e a põe dentro de cada instância, uma
+mecânica, que se pluga, ou qualquer outra coisa, `{ "id": "Thing.caixa",
+"has": ["bola", "Mechanic.voo"] }`. `mechanics`, `parts`, `kind` e `inside`
+não são mais campos: são erro, com o caminho e a chave a escrever. Uma coisa é o que a cadeia dela diz, e
+uma mecânica é herdeira de `mechanic`. O que uma coisa é por papel é outra
+lista, `"is": [...]` (D31): as Tags dela (veja "As tags").
 
 ---
 
@@ -134,6 +142,45 @@ godot --path . -- module=scrap_tribes
 Um id que não existe para o boot numa tela de erro, com a lista dos módulos.
 `Game.pick_module(modules, args)` faz a escolha, sem cena, para os testes.
 
+**O módulo que uma lib traz** (D4). Uma lib montada em `res://addons/<lib>/`
+que tem `module/module.json` traz um módulo, e o jogo o pede com
+`"requires": ["<id>"]`, sem copiar nada: a w4v3s traz o `w4v3s` em
+`addons/w4v3s/module/`. Os módulos vêm de três lugares, nesta ordem: o
+`game/modules/` do jogo, as libs e o `user://modules/`. Um módulo do jogo com o
+mesmo id de um de lib é o que vale, sem aviso; a pasta `user://modules/<id>`
+continua sobrepondo o conteúdo dos dois. `libraries` e `library_module` no
+`d5star.json` mudam onde as libs ficam e o nome da pasta do módulo.
+
+**O módulo da própria lib** (D13a). A D5Star traz o módulo `d5star`, em
+`addons/d5star/module/`, com as coisas comuns a todo jogo: o dado
+(`Thing.dice`) e a partida (`Universe.match`). Todo módulo o carrega sem
+pedir, abaixo de tudo o que pede, então o que um jogo escreve vale por cima.
+Um módulo do jogo com o id `d5star` toma o lugar dele, e `core_module` no
+`d5star.json` muda o id (vazio: nenhum).
+
+**A cena de um módulo pedido** (D15). Uma cena é procurada no módulo ativo,
+depois em cada módulo que ele pede, do mais perto ao mais longe, e por fim no
+`scene/` do jogo: um mod que só muda números joga nas telas do jogo que pede.
+O `module_changed` do `ModuleManager` diz as pastas de todos esses módulos, a
+do ativo primeiro.
+
+**O universo do módulo e o boot dele** (D11b, sw1:R6). As regras do jogo,
+`content/system/game.json`, nomeiam o universo, `"universe": "quadra"`: o
+`Game` o monta, o abre com a semente de `-- seed=<n>` (o relógio quando não
+há) e o guarda em `The.universe`. Um nome que não é coisa nenhuma, ou que não
+é herdeiro de `universe`, para o boot com o motivo; um jogo que não nomeia
+nenhum sobe sem universo. Aberto, o universo envia o fato `started` sobre si
+mesmo: a mecânica dentro dele que o escuta, `"listens": ["started"]`, é o boot
+do módulo, e um mod que põe outra mecânica nele, ou tira uma, sobe de outro
+jeito. No rally, a `Mechanic.abertura` põe a bola e as raquetes na quadra.
+`Game.universe_error(id)`, `Game.open_universe(id, semente)` e
+`Game.pick_seed(args)` fazem cada passo sem cena, para os testes.
+
+O `Game` e o `World` são `Node` (D11b, "Pq game.gd é Node2D?", "E se eu quiser
+um mapa 3d?"). O `World` é a cena de um universo: lê `universe`, sai do fluxo
+com `go("transição")`, e o que mostra é um filho dele, um `Node2D` para um
+tabuleiro ou um `Node3D` para um mapa.
+
 ---
 
 ## Mods: o modelo do Caves of Qud
@@ -148,50 +195,273 @@ dela no nome, em qualquer pasta do seu `content/`:
   para uma mecânica, sem `class_name`. Uma coisa sem script nasce do script
   do pai.
 
-Um id pode dizer o pai, `<pai>.<nome>`, com um ponto só: `mechanic.birth` é
-a coisa `birth`, herdeira da nativa `mechanic`. Ela não escreve `def`,
-`ancestor` nem `kind`: o def é a nativa na raiz da cadeia, e o nome é único,
-como um `class_name`. As nativas da lib são seis, em `"natives"` no
-`engine.json`: `thing`, `mechanic`, `event`, `effect`, `dice` e `table`; um
-jogo acrescenta as suas no `res://d5star.json`. O formato de antes, com
-`def`, `ancestor`, `kind` e `parts`, continua valendo.
+O id escreve a cadeia inteira, `<Tipo>.<...>.<nome>`, e é o único formato
+(D9b): `Thing.raquete.esquerda` é a coisa `esquerda`, herdeira de `raquete`,
+herdeira da nativa `thing`. A primeira palavra é o tipo, em CamelCase, e as
+outras são minúsculas (D19); a lib guarda o tipo em snake case, então
+`MapTemplate.ilha` é do Def `map_template`. Um tipo não é uma coisa: a
+declaração `Ref.interval` fala do tipo `Interval`, e `Musician.musician` é uma
+coisa com o nome do próprio tipo. O tipo em minúsculas é erro de boot, com o id
+a escrever. O `attribute()` lê um campo que escreve um id com o tipo como ele
+está escrito, só o resto em minúsculas (D21): `"MapTemplate.Ilha"` lê
+`MapTemplate.ilha`; qualquer outro texto, em minúsculas. Ninguém escreve `def` nem `ancestor`: os dois são
+erro, com o caminho. A cadeia tem de ser a inteira, a do pai mais o nome:
+`raquete.esquerda` é erro quando `raquete` é `Thing.raquete`, e o boot diz o
+id a escrever. O def é a raiz: uma nativa, ou um Def do jogo, que não dá dado
+nenhum às coisas dele (`Flow.rally_flow`). O nome, o último pedaço, é único,
+como um `class_name`, e uma coisa se acha pelo nome ou pelo id inteiro; um id
+sem ponto é um nome, e numa camada de mod muda só o que escreve. As nativas
+da lib são sete, em `"natives"` no `engine.json`: `thing`, `mechanic`,
+`event`, `effect`, `universe`, `tag` e `species`; um jogo acrescenta as suas
+no `res://d5star.json`. O dado e a partida são coisas do módulo da lib
+(D13a), e a cadeia passa por elas: `Thing.dice.rally`, `Universe.match.quadra`.
 
 **Uma mecânica** (J189) é o JSON dela e, quando faz alguma coisa, o
 `<id>.gd` dela, que estende `Mechanic` e reescreve só os ganchos:
-`_on_attach()`, `_on_detach()`, `_on_thought(e)` e `_on_event(e)`. O dado
-diz quando ela ouve: `priority` (menor primeiro), `hears` (os fatos sobre a
-coisa dela, antes do espaço, quando pode mudar `e.data` ou `e.hold()`) e
-`watches` (os fatos do espaço, depois). A coisa tem dois verbos:
-`think(id, marcas)`, só para as mecânicas dela, e `manifest(id, marcas,
-sobre)`, um fato no espaço dela, o canal, ou o `Air` sem canal. O fato é um
-`Event`, uma coisa. O `HookValidator` avisa no boot de um `_on_*` que não é
+`_on_attach()`, `_on_detach()` e `_on_received(e)`, o gancho único (D10a):
+todo evento que ela ouve chega ali. O dado diz o que ela ouve numa lista só
+(D10b), `"listens": ["Event.tick", "Event.ponto"]`; um nome pega os
+herdeiros, e `"*"` pega todo evento. Uma mecânica que diz `listens` escreve
+`_on_received`, ou o boot avisa (`HookValidator`); a que não ouve nada, como
+um efeito, não precisa, nem um molde (`abstract`), que nunca é feito e pode
+escrever o `listens` que os herdeiros herdam: cada herdeiro é conferido por
+si (D23, sw1:R12).
+
+**A árvore e a rota** (D27, sw1:R9: "eu deveria só ouvir meu host"; "E que
+resolve pra onde ele vai"). Uma coisa só ouve o que um evento endereça a ela.
+Ela envia com um verbo só, `send(id, marcas, sobre)`, e o evento acha o
+caminho dele: leva uma lista de endereços, a rota, e anda nela de uma vez,
+dentro do `send`.
+
+- **Onde ele começa** é o `route` da definição do evento, uma lista de
+  mecânicas de `Mechanic.route` que enchem a rota, em ordem, no gancho
+  `_on_sent(e)`. Sem `route`, o evento vai à definição dele, onde o efeito
+  pousa, e depois à raiz da árvore de quem enviou, o universo em que ela está.
+  O módulo da lib traz `Mechanic.route` (isso), `Mechanic.route.other` (o
+  alvo e o que está dentro dele, o envio direto de antes) e
+  `Mechanic.route.source` (quem enviou, um pensamento). Um herdeiro escreve o
+  `route` inteiro, sem juntar com o do pai (`Species.swap`):
+  `{ "id": "Event.golpe", "route": ["Mechanic.route.other", "Mechanic.route"] }`
+  chega primeiro ao alvo, que pode mudar ou segurar, e depois desce da raiz.
+  Um jeito novo de começar é uma herdeira de `Mechanic.route` com o script
+  dela.
+- **Como ele desce.** De cada coisa a que chega, ela ouve, quando escuta, e
+  as coisas de dentro dela onde algo escuta entram na frente da rota, na
+  ordem que o host deu: a `priority` (de 0, a próxima, a 100, a mais longe;
+  o host a dá onde declara a coisa, `"has": { "Mechanic.mate":
+  { "priority": 30 } }`), depois o lugar dela para o evento, também de 0 a
+  100, depois a ordem em que foram declaradas. O lugar se escreve no
+  `listens`, um mapa no lugar da lista: `"listens": { "Event.ponto": 5,
+  "*": 50 }` (o nome mais perto da linhagem do evento, senão o `*`; a lista é
+  lugar 0). Uma coisa fica no lugar mais próximo do que escuta o evento nela,
+  ela mesma ou uma de dentro. Não há a chave `order`: ela já é campo de
+  módulos e de jogos (o `module.json`, as formas da w4v3s). Uma coisa e o que
+  está dentro dela ouvem antes da próxima coisa do host. Um script pode
+  reescrever `order(e)` ou `priority()` para ordenar pelas marcas, nunca por
+  sorteio.
+- **Quem ouve** pode mudar `e.data`, mandar adiante, `e.now(coisa)` (a
+  próxima) ou `e.later(coisa)` (a última), ou parar, `e.hold()`, que esvazia
+  a rota. O evento chega a cada coisa uma vez só, e não entra onde nada
+  escuta: cada coisa sabe o que ela e as de dentro escutam, por nome.
+- **Quando a rota acaba,** o fato que desceu de uma raiz é contado no canal
+  dela, `Channel.of(universo.proper_name)`, onde uma tela ouve o que
+  aconteceu, com as marcas como ficaram; um fato segurado não é. Nada guarda
+  um evento que ninguém ouviu, e a rota vazia não segura coisa nenhuma.
+
+O que se envia é um `Event`, uma coisa. Uma mecânica envia como a coisa dela.
+
+**O host** (D9a). Qualquer coisa entra em qualquer coisa: `host.add(coisa)`
+a põe dentro, e daí `coisa.host` é quem a hospeda e o host a tem: `host.has_()`
+a lista.
+É uma relação só, no lugar do `big_thing` da mecânica e do `above` da coisa.
+Uma mecânica dentro de uma coisa se pluga nela; uma Tag no `is` dela lhe traz
+o que a Tag faz; um efeito `around` no host alcança tudo o que está dentro
+dele, em qualquer profundidade (D31); o host é dono do que está
+dentro, e a coisa aponta para o host de leve (`WeakRef`). `add` tira a coisa
+do host em que ela estava e devolve `false` quando ela não entra (nela mesma,
+ou numa coisa que está dentro dela); `remove` a tira. O `Universe` põe cada
+coisa dentro dele, ou dentro de outra (`put(coisa, dentro_de)`). Uma mecânica lê os efeitos do host pelo nome dela, nunca como campos
+seus: o efeito não sobe da mecânica para o host.
+
+**Os *thing methods*** (D30, sw1:R16). Um *thing method* termina em `_` e só
+pergunta o que a Thing é ou tem, pelas chaves `is` e `has`: responde e não muda
+nada. A família é fechada (`is_`, `has_`) e cresce só com o sim do autor.
+`coisa.is_(&"x")` diz se ela é `x` (D31, veja "As tags"), e `coisa.is_()`, sem
+nome, devolve o que ela carrega no `is`: uma cópia das Tags e dos Effects dela,
+na ordem em que vieram, nunca nula (D32). `coisa.has_()` é o
+que ela tem no primeiro nível, contando o que as Tags dela trouxeram, e
+`coisa.has_(&"x")` só o que `is_(&"x")`: uma cópia, nunca nula, vazia quando não há. Cada coisa responde só por
+si ("se a pergunta é algo que eu tenho, é sempre o 1"): para descer, pergunte
+ao `has_` de cada uma. A lista é privada, `_has`, e só `add` e `remove` a mudam.
+Uma subclasse da Thing, do jogo ou de uma lib, não pode ter membro com o nome de
+um privado da Thing (`_has`, `_is`, `_union`, `_host`): o GDScript não deixa
+sombrear, e o script não carrega (D32; o sw1 trocou o `Gesture._is` e o
+`migrate._has` das cartas).
+
+**O universo** (D11a, "o Universe é o agregado e o World é uma cena daquele
+Universe"). O `Universe` é a coisa que guarda um jogo: o que está numa partida
+está dentro dele, em qualquer profundidade, e é a raiz de onde os fatos
+delas descem (D27); ele tem o sorteio semeado, `rng`, e um canal, pelo nome
+próprio dele, onde uma tela ouve os fatos dele; ele não fica dentro de nada. `start(semente)` o abre. Um jogo sem turno escreve só
+`{ "id": "Universe.festa" }`. A `Match`, a partida (D13a; antes `Table`:
+"eu quero mudar o nome table, acho q faz sentido pro sw1 mas nao eh um bom nome
+generico"), é um universo com turno, do módulo da lib: as fases (`"phases"`),
+a conta dos turnos e o dado (`"dice"`, dentro dela), `play_turn()`, e o dado
+jogado com o sorteio dela, `versus(ataque, defesa)` e `against(base,
+dificuldade)`. Um jogo escreve a sua como herdeira, `Universe.match.mesa`.
+Uma mecânica acha o universo da coisa dela com `universe()`, e a partida com
+`universe() as Match`.
+
+**As tags** (D9d, D31, sw1:R15: "a distinção do que a coisa é e do que a coisa
+tem"). Uma coisa se lê pelo id, o que ela é por natureza; pelo `is`, o que ela
+é por papel, uma lista de Tags herdada pela cadeia como o `has`; e pelo `has`,
+o que ela tem: `{ "id": "Tag.rapida" }` e a bola com `"is": ["Tag.rapida"],
+"has": ["Mechanic.voo"]`. Uma Tag fica no `is`: escrita no `has`, para o boot e
+diz "write it in 'is'". `coisa.is_(&"rapida")` pergunta o que a coisa é: a
+cadeia do id, as Tags do `is` (e as herdeiras de uma) e um Effect enquanto ele
+dura; quem carrega uma Tag não é uma Tag. (`is` é palavra reservada do
+GDScript, daí o `_`; o `is_a` de antes saiu, sem apelido.)
+
+Uma Tag traz o que faz: o `has` dela (mecânicas, cartas, qualquer coisa) se
+pluga na coisa que a carrega, o `host` das partes, na ordem escrita, como se a
+coisa o listasse, e o `has_` da coisa as conta; os `mods` e os `blocks` dela
+valem na união da coisa (`coisa.effect()`). Tirar a Tag tira o que ela trouxe.
+O `reaches` diz quem pode carregá-la: um `add` numa coisa que ela não alcança é
+recusado (devolve `false`), e um `is` no JSON numa coisa que ela não alcança
+para o boot. `add(tag)` a põe no `is`, `remove(tag)` a tira; não há método
+novo, nem o atalho `"tags"`.
+
+**O Effect** (D31: "um Effect é um Tag mais algo de temporalidade no
+contrato"). O `Effect` é herdeiro da `Tag`, uma Tag com tempo: só ele tem
+`turns` (quantos turnos dura; -1, para sempre) e `stack` (`renew`, `add` ou
+`keep`, quando cai de novo numa coisa que já o carrega), e só ele tem aura,
+`"around": true`, que o faz valer também para o que está dentro do host, em
+qualquer profundidade (sem ela, vale só para o host). O `lends` de antes é o
+`has` dele: um `lends` num Effect para o boot e diz "write 'has'"; e uma Tag
+que escreve `turns`, `stack` ou `around` também para. A cada turno a `Match`
+conta os efeitos das coisas dela, e o que acaba sai, levando o que trouxe.
+
+**O canal** (D5 a D7, D27). Coisa nenhuma usa canal: o canal é de quem
+está fora das coisas, uma tela, um log em disco, um teste. Um `Channel` se
+pede pelo nome: `Channel.of("nome")` devolve o canal e o cria na primeira
+vez, e `Channel.close("nome")` o fecha, tirando as orelhas e o nome do
+catálogo. O catálogo é da própria classe, sem autoload. Uma orelha,
+`subscribe(id, callback, peso)`, ouve o id e os herdeiros dele, do peso maior
+para o menor (ou de quem pesa cada evento, `weigh`), e `e.hold()` para os de
+depois. Um ouvinte ouve um evento uma vez, mesmo com duas orelhas que batem.
+Quando o jogo termina, o `God` fecha todos os canais e solta a telemetria,
+`Channel.close_all()` (D24, sw1:R13): uma orelha que é um lambda segura o que
+ele usa, e uma coisa segura assim morre ali, e não na desmontagem do Godot,
+onde o processo terminava num crash.
+
+- **O nome próprio** (D6). O `God` dá a cada coisa que monta, e a cada
+  mecânica dela, o nome dela mais a conta das que já fez com esse nome:
+  `bola#3`, `voo#7`. O nome não muda enquanto ela vive. O canal de um
+  universo tem o nome dele e fecha quando ele morre; o `ViewHost` põe o da
+  tela em `channel_name`. Não existem mais o `Bus`, o `Air`, o `mind`, o
+  espaço nem o `send_to`.
+- **A telemetria** (D5). `Channel.tap(callback)` vê todo evento que uma
+  coisa envia, uma vez, quando ele é enviado, na ordem dos envios, mesmo os
+  segurados, com o nome do canal em que ele é contado; e todo evento mandado
+  num canal à mão: `callback(evento, nome_do_canal)`. `Channel.untap(callback)`
+  para. Sem nenhuma, não custa nada; o `tests/bench.tscn` conta os eventos da
+  partida assim. O `HookValidator` avisa no boot de um `_on_*` que não é
 gancho e de um método da lib que o script reescreve, e a lib inclui as
 nativas que um jogo registra no `d5star.json`: uma nativa diz na constante
 `HOOKS` os ganchos que não começam com `_on_`, e um método público do script
 que não é nenhum deles também é avisado; o `EffectValidator`,
 de um campo em `mods` que coisa nenhuma tem. O contrato inteiro, com o
-`Effect`, o `Dice` e a `Table`, está no `docs/D5STAR.md` §2 do jogo.
+`Effect`, o `Dice` e a `Match` (a `Table` de antes), está no `docs/D5STAR.md` §2 do jogo.
 
 **Mesclar.** Uma coisa escrita de novo, com o id e o def de uma que um módulo
 abaixo já tem, muda só o que escreve: um número com operador age sobre o de
 baixo, uma lista se junta, `{"-": [...]}` tira itens dela (J204), e o resto
-fica como estava. Uma linha sem def nem pai muda a coisa daquele id,
-`{ "id": "barracks", "cost": "+1" }`, pluga uma mecânica nela,
-`{ "id": "cria", "mechanics": ["birth"] }`, muda um campo da mecânica que ela
-pluga, `{ "id": "cria", "mechanics": { "birth": { "max": "+1" } } }`, ou tira a
-mecânica, `{ "id": "cria", "mechanics": { "-": ["birth"] } }`.
+fica como estava. Uma linha só com o nome muda a coisa daquele id,
+`{ "id": "barracks", "cost": "+1" }`, põe uma coisa dentro dela,
+`{ "id": "cria", "has": ["birth"] }`, muda um campo da que está dentro,
+`{ "id": "cria", "has": { "birth": { "max": "+1" } } }`, ou a tira,
+`{ "id": "cria", "has": { "-": ["birth"] } }`.
 
-**Mecânicas por id (J204).** Uma coisa pluga cada mecânica uma vez, pelo nome:
-um herdeiro ou um patch que a nomeia de novo não pluga outra, e `birth` e
-`mechanic.birth` são a mesma. O `mechanics` pode ser um mapa, cada mecânica
-com os campos que a coisa dá a ela, mesclados por cima dos dados da própria
-mecânica quando ela pluga: a fazenda pluga `{ "work": { "dc": 12 } }`, a mina
-`{ "work": { "dc": "+4" } }` sobre o 10 do `work`, e o `mechanic.work` fica
-como estava. Um campo que a mecânica não tem é aviso no boot, menos
-`priority`, `hears` e `watches`, que a lib lê de toda mecânica. A lista de
-antes continua valendo, e o `parts` continua uma lista.
+**A espécie** (D12a, "Specie é o nosso Variant, é um campo que iterage com
+outras instancias da 'especie' dele [...] e pode escrever comportamentos
+especiais na combinação"). Todo campo de uma coisa é de uma `Species`. A coisa
+declara as dos seus campos em `"species"`, e os herdeiros herdam a declaração
+e põem a deles por cima:
+
+```json
+{ "id": "Thing.bola", "speed": 2, "species": { "speed": "rapidez", "x": "int" } }
+{ "id": "Species.rapidez", "type": "int", "min": 0, "max": 12 }
+```
+
+- Uma espécie é uma coisa do conteúdo, herdeira da nativa `species`: um
+  arquivo de JSON é uma espécie nova. A declaração também pode nomear uma
+  palavra, uma espécie só com o tipo: `any`, `int`, `float`, `text`, `bool`,
+  `list`, `map`, `thing` ou `ref`. O campo que ninguém declara é da espécie nativa,
+  que mescla como sempre.
+- A espécie combina dois valores dela, `combine(base, escrito)`: o do herdeiro
+  sobre o do ancestral (e os campos que uma coisa dá a outra no `has`), e o
+  de um efeito sobre o cru. E assenta o que o campo lê, `settle(valor)`: o
+  número do JSON vira `int` num `int`, e fica entre `min` e `max`. Um script
+  ao lado do JSON reescreve os dois, os ganchos da espécie. Com um `combine`
+  próprio, um efeito passa por ele, uma operação depois da outra, no lugar da
+  soma e do produto. As camadas de um mod (Mesclar) usam a mescla nativa.
+- Existe um objeto por espécie, guardado até a troca de módulo; os valores
+  continuam em `data`, e `attr()` devolve o valor já assentado.
+  `coisa.species_of("speed")` diz a espécie de um campo; `Species.keep(nome,
+  espécie)` entrega uma espécie de um mod ou de um teste.
+- **As espécies comuns** (D13b, "Stat (um Variable) Box (Um variable com
+  min, max, atual e função pra encher e esvaziar)") vêm do módulo da lib, e um
+  jogo as nomeia sem escrever nenhuma. O `stat` é um número de uma coisa, um
+  `int` de 0 para cima (a AGI de 10), e uma espécie do jogo herda dele:
+  `{ "id": "Species.stat.rapidez", "max": 12 }`. O `box` é uma reserva,
+  `{ "now": 3, "max": 5 }`: o `now` fica sempre entre o `min` (0 quando não
+  diz) e o `max` (sem `max`, sem teto). Um número ou uma operação escrita sobre
+  um box vai para o `now`, então um efeito de `"mods": { "vida": "+2" }` o
+  enche e `"-1"` o esvazia; um mapa de um herdeiro mescla, e `{ "max": "+2" }`
+  o aumenta. Uma coisa enche ou esvazia um box seu com `Box.fill(coisa,
+  campo, n)` e `Box.empty(coisa, campo, n)`, que dizem quanto entrou ou saiu.
+- O `SpeciesValidator` avisa no boot de um campo declarado de uma espécie
+  que não existe, de um valor de outro tipo (`"peso": "dez"` num `int`), e de
+  uma espécie de um tipo que não é nenhuma das palavras.
+- Um campo de uma espécie `ref` guarda o id de uma coisa cuja cadeia chega
+  ao `of` dela (D12c, sw1:R1): `{ "id": "Species.dado", "type": "ref",
+  "of": "dice" }`, e a quadra declara `"dice": "dado"`. Um id que não é coisa
+  nenhuma, ou que é coisa de outro tipo, **para o boot**, com a coisa e o campo.
+- As marcas de um evento (D12b, "evento é basicamente uma thing de campos")
+  se declaram do mesmo jeito, na definição dele: `{ "id": "Event.chegada",
+  "species": { "lado": "text", "y": "int", "bola": "thing" } }`. O boot avisa
+  de um `{marca}` do `text` ou de um `Effect.on` que ela não declara; e a
+  primeira vez que se envia uma marca que a definição não declara, ou de outra
+  espécie, o `Event.make` avisa, uma vez por evento e marca a cada módulo. Um
+  evento que não declara nada não é conferido.
+- A mescla, que era do `ThingVariant`, é o formato do conteúdo (D14d): o
+  `Content`, embaixo de tudo, com o `Drive`, porque o `DefManager` lê as
+  camadas das coisas com ela antes de existir qualquer coisa. `Content.merge(base,
+  extra)`; as operações se registram com `Content.register_operator`, e os
+  scripts delas moram em `resources/content/operators/`. O id em cadeia é dele
+  também, `Content.name_of(id)` e `Content.parent_of(id)`, que `Thing.name_of`
+  repete. A combinação nativa de uma espécie é essa mescla.
+
+**Dentro, por id (J204).** Uma coisa põe dentro dela cada coisa uma vez, pelo
+nome: um herdeiro ou um patch que a nomeia de novo não põe outra, e `birth` e
+`Mechanic.birth` são a mesma. O `has` pode ser um mapa, cada coisa com os
+campos que a de fora dá a ela, mesclados por cima dos dados dela quando entra:
+a fazenda põe `{ "work": { "dc": 12 } }`, a mina `{ "work": { "dc": "+4" } }`
+sobre o 10 do `work`, e o `Mechanic.work` fica como estava. Um campo que a de
+dentro não tem é aviso no boot (`HasValidator`), menos `listens`,
+e `priority`, que a lib lê de toda coisa. O boot para numa lista `on`
+de mecânica e no `weights` de eventos, chaves da 0.18 de antes que não dizem mais o que diziam
+(`EarsValidator`), e avisa de uma `priority` ou de um lugar no `listens` fora de 0 a 100 e de
+um `route` que não é lista de mecânicas. Também é aviso o que não faz
+sentido dentro (D17): uma herdeira de `event`, que acontece e passa, ou de
+`universe`, a `Match` também, que guarda um jogo e não fica dentro de nada;
+um efeito chega por um evento, e uma coisa vai para o universo com
+`Universe.put`.
 
 `God.things.create(id)` monta a coisa a partir do script dela, com os dados.
+A coisa nunca chama o `God`, que fica numa camada acima dela (D14a): o `God` lhe
+entrega o catálogo do módulo no boot, `Thing.catalog`, onde ela acha a linhagem e
+monta o que uma Tag traz. `God.things.lineage(id)` continua, pelo catálogo.
 As pastas de conteúdo vêm da maior prioridade para a menor, então um mod que
 pede o jogo (`"requires"`) e traz um arquivo de mesmo nome toma o lugar do
 arquivo do jogo. Só o conteúdo dá script a uma coisa: um script do projeto
@@ -200,7 +470,7 @@ fora dele não é de coisa nenhuma, qualquer que seja o nome. O
 coisa.
 
 **Sorteio pela família** (J205). Um sorteio diz o molde, não a lista:
-`{ "from": "event.weather" }` tira uma das coisas da família de `weather`,
+`{ "from": "Event.weather" }` tira uma das coisas da família de `weather`,
 as que herdam dele, nunca uma `abstract`, cada uma pelo seu `weight` (1
 quando não diz, e a de 0 nunca sai). Um clima, uma arena ou uma carta nova
 entra no sorteio só por existir, a de um mod também, sem ninguém editar
@@ -211,6 +481,21 @@ de um sorteio de coisa nenhuma.
 Um mod de usuário mora em `user://modules/<id>/`, com `module.json` e
 `content/`. O script de um mod é código, e roda na máquina de quem instala o
 mod, como no Qud.
+
+**O mod quebrado não derruba o jogo** (D29, pf:R25). Um erro do conteúdo que vem
+da camada do jogador (`user_modules`, o `user://modules/`) tira só o mod de onde
+veio, e o jogo abre sem ele: um mod é a primeira entrada abaixo de um tipo do
+conteúdo nessa camada, uma pasta ou um arquivo,
+`user://modules/<módulo>/content/things/<mod>/`, a mesma regra para um módulo só
+do jogador e para a camada dele por cima de um módulo do jogo. O erro que tem
+arquivo (uma coisa que nenhuma Def guarda, uma cadeia errada) leva o mod do
+arquivo; o que um validador acha (`Thing '<id>': ...`) leva os mods que
+escreveram alguma camada da coisa. Um mod que só quebra sem outro sai na rodada
+seguinte, até não sobrar erro de mod. O log diz cada um,
+`A mod of the player is left out, <pasta>: <motivo>`, e o jogo lê a lista para
+mostrar ao jogador: `Drive.skipped_mods()`, cada um `{ "path", "reasons" }`. Um
+erro no conteúdo do jogo ou de uma lib (`res://`) **ainda para o boot**, como
+antes.
 
 O `<id>.png` de um mod de usuário fica numa pasta que o Godot não importa, e o
 Godot 4 não carrega imagem que não importou: o `TextureLoader` lê essa imagem
@@ -234,15 +519,15 @@ lib não sabe nenhuma cor: o jogo diz quais são, como dado (J141).
     Caves of Qud. Uma cor fora dela sai como erro no log, e pinta mesmo assim.
   - Uma chroma pode tirar as suas chaves de uma paleta. Pintar com outra paleta
     troca as chaves pela posição, como o modo indexed do Aseprite.
-- O sprite diz qual chroma usa num campo `chroma`, dele ou do seu `ancestor`.
+- O sprite diz qual chroma usa num campo `chroma`, dele ou de quem ele herda.
   Sem esse campo, vale a chroma do jogo, a que o `d5star.json` nomeia. Um jogo
   sem chroma pinta a imagem como foi desenhada.
 
 ```json
-{ "id": "two_tone", "def": "chroma", "keys": { "main": "#ffffff", "second": "#808080" } }
-{ "id": "qud", "def": "chroma", "keys": { "foreground": "#000000", "detail": "#ffffff" }, "palette": "qud_colors" }
-{ "id": "nes", "def": "chroma", "keys": "nes_day" }
-{ "id": "nes_day", "def": "palette", "colors": { "sky": "#5c94fc", "brick": "#c84c0c" } }
+{ "id": "Chroma.two_tone", "keys": { "main": "#ffffff", "second": "#808080" } }
+{ "id": "Chroma.qud", "keys": { "foreground": "#000000", "detail": "#ffffff" }, "palette": "qud_colors" }
+{ "id": "Chroma.nes", "keys": "nes_day" }
+{ "id": "Palette.nes_day", "colors": { "sky": "#5c94fc", "brick": "#c84c0c" } }
 ```
 
 ```gdscript
@@ -272,26 +557,37 @@ campos de um jogo guardam ids, então o jogo diz, como dado, numa coisa do tipo
 `ref` para cada tipo dele, com o id do tipo de que fala:
 
 ```json
-{ "id": "mutant", "def": "ref", "fields": {
+{ "id": "Ref.mutant", "fields": {
     "element": "element",
     "habitat[]": "biome",
     "stats{}": "stat",
     "res": { "def": "element", "also": ["luxury"] } } }
-{ "id": "bot", "def": "ref", "fields": { "plays[]": "class" } }
+{ "id": "Ref.bot", "fields": { "plays[]": "class" } }
 ```
 
+- A declaração fica fora dos nomes das coisas (D22, sw1:R11): o nome dela é o
+  do tipo de que fala, e nunca toma o de uma coisa. `Ref.hexel` vive ao lado de
+  `Hexel.hexel`, o catálogo nunca faz uma declaração, e
+  `God.things.create("hexel")` acha a coisa.
 - Um caminho desce pelas chaves de um dicionário, `battle.hit.stat`. `[]` lê
   cada item de uma lista, `{}` cada chave de um dicionário, e `*` cada valor:
   `battle.*.stat`, `marks.*`, `start.*{}`.
 - Um campo que não está lá, ou que tem `""` ou `null`, não nomeia nada.
   Qualquer outro valor tem que ser o id de uma coisa do tipo que o campo nomeia,
   um dos nomes do `also`, ou, com `class`, um `class_name` do projeto.
-- A cada troca de módulo, o `RefsValidator` confere tudo e avisa no log com
-  `[CrossRef]`, sem parar o boot:
+- A cada troca de módulo, o `RefsValidator` confere tudo. Um id que não
+  aponta para nada **para o boot** (D12c, sw1:R1), como uma coisa sem Def: o
+  `Game` mostra a tela de erro com a lista, e o log diz
   `[CrossRef] Thing 'metallic' (mutant): element 'scrapp' is no element`.
-  Avisa também a declaração de um tipo que não existe, o campo que nomeia um
-  tipo sem coisas, e o campo declarado que nenhuma coisa tem, quase sempre um
-  erro na própria declaração.
+  Só avisam, sem parar, a declaração de um tipo que não existe, o campo que
+  nomeia um tipo sem coisas, e o campo declarado que nenhuma coisa tem, quase
+  sempre um erro na própria declaração (`unfilled(fields)`).
+- Um validador diz o que para o boot em `stops(hub)`, além do que avisa em
+  `validate(hub)`; `God.boot_errors()` junta isso às coisas sem Def.
+- Os validadores são do `God` (D14c): um validador lê o `ThingHub`, então mora na
+  camada dele, em `globals/god/validator/validators/`, e o `ThingHub` os roda a
+  cada troca de módulo (`God.things.validate()`). O `Drive` só lê a pasta
+  (`Drive.scripts_of("validators")`) e não sabe o que eles são.
 - Um `KindDef` confere as coisas dele. Um Def que guarda dados, como as regras
   de um jogo, se confere reescrevendo `issues(fields)`: `Refs.check` sobre os
   dados, e as regras que só ele conhece.
@@ -303,27 +599,29 @@ campos de um jogo guardam ids, então o jogo diz, como dado, numa coisa do tipo
 ## ⚠️ Nomes reservados
 
 GDScript **não tem namespace**. Todo `class_name` da lib ocupa o registro
-global do projeto inteiro. Um jogo que declarar qualquer um destes 68 nomes
+global do projeto inteiro. Um jogo que declarar qualquer um destes 74 nomes
 colide com a engine:
 
 ```
-AddOperator             AncestorValidator  Asset              AssetManager
-Bus                     Chroma             ClassRefValidator  Codex
-D5                      D5Hub              D5Manager          Def
-DefManager              Dice               Directories        DirectoriesParser
-DivideOperator          DrawValidator      Effect             EffectValidator
-Event                   Flow               Game               HookValidator
-JsonLoader              KindDef            Loader             Mechanic
-MediaHub                Menu               ModuleInfo         ModuleManager
-MultiplyOperator        Overlay            Palette            Parser
-ParserManager           PartsValidator     PathManager        Record
-Refs                    RefsValidator      ResourceManager    RuleHub
-RulesParser             SaveHub            SceneFlow          SceneLoader
-ScriptBindingValidator  ScriptLoader       SeedRng            ShaderLoader
-SoundLoader             SubtractOperator   Table              TextureLoader
-Thing                   ThingAssembler     ThingCatalog       ThingHub
-ThingOperator           ThingType          ThingVariant       Validator
-ValidatorManager        View               ViewHost           World
+AddOperator       AncestorValidator       Asset             AssetManager
+Box               Channel                 Chroma            ClassRefValidator
+Codex             Content                 D5                D5Hub
+D5Manager         Def                     DefManager        Dice
+Directories       DirectoriesParser       DivideOperator    DrawValidator
+EarsValidator     Effect                  EffectValidator   Event
+Flow              Game                    HasValidator      HookValidator
+JsonLoader        KindDef                 Lang              Loader
+Match             Mechanic                MediaHub          Menu
+ModuleInfo        ModuleManager           MultiplyOperator  Overlay
+Palette           Parser                  ParserManager     PathManager
+Record            Refs                    RefsValidator     ResourceManager
+RuleHub           RulesParser             SaveHub           SceneFlow
+SceneLoader       ScriptBindingValidator  ScriptLoader      SeedRng
+ShaderLoader      SoundLoader             Species           SpeciesValidator
+SubtractOperator  Tag                     TextureLoader     Thing
+ThingAssembler    ThingCatalog            ThingHub          ThingOperator
+ThingType         Universe                Validator         View
+ViewHost          World
 ```
 
 Três nomes já foram cedidos aos jogos de propósito, porque eram genéricos
@@ -366,8 +664,9 @@ nunca escrita à mão:
 python tools/host.py                                           # monta (ou remonta) a demo
 python tools/host.py --play                                    # abre com tela: a partida que joga sozinha
 python tools/host.py --play rally_turbo                        # o mesmo, com o mod
-python tools/host.py --run res://addons/d5star/tests/smoke.tscn   # cada módulo boota limpo
-python tools/host.py --run res://addons/d5star/tests/match.tscn   # a mesma semente, o mesmo placar
+python tools/host.py --run res://addons/d5star/tests/run.tscn         # as suítes da lib
+python tools/host.py --run res://addons/d5star/tests/run.tscn only=merge   # só as suítes com "merge" no nome
+python tools/host.py --run res://addons/d5star/tests/bench.tscn       # o tempo de uma partida, contra o guardado
 ```
 
 - A pasta é `Gaming/k3n/D5StarDemo` (outra com `--dir`): um `project.godot`, um `d5star.json` e a lib montada em
@@ -375,13 +674,36 @@ python tools/host.py --run res://addons/d5star/tests/match.tscn   # a mesma seme
 - O jogo da demo mora na lib, em `tests/game/`, atrás de um `.gdignore`: um jogo que monta a lib nunca o vê, nem no
   editor nem na build. Por isso nada em `tests/` declara `class_name`: a pasta ignorada não entra no registro.
 - O módulo `rally` é um jogo de raquete e bola, máquina contra máquina, em turnos fixos e sem a física do Godot, que
-  passa por todas as nativas: a `Table` (a quadra, a semente, a fase `event.tick`), as `Thing` (a bola e as
+  passa pelas nativas e pelas coisas comuns: a `Match` (a quadra, a semente, a fase `Event.tick`), as `Thing` (a bola e as
   raquetes), as `Mechanic` (o voo, a máquina, o placar), os `Event` (a chegada, a rebatida, o ponto), o `Dice` (o
-  d5\* de cada rebatida) e o `Effect` (`effect.embalo`, a bola mais rápida depois de um ponto, que acaba sozinho). O
-  saque sai de um sorteio pela família `event.saque`.
+  d5\* de cada rebatida) e o `Effect` (`Effect.embalo`, a bola mais rápida depois de um ponto, que acaba sozinho). O
+  saque sai de um sorteio pela família `Event.saque`.
 - O mod `rally_turbo` pede o `rally` e muda os números dele por mescla (`"speed": "+1"`, `"size": "-2"`), e traz um
   saque a mais, que entra no sorteio só por existir.
-- A cena da quadra fica no nível do jogo, `tests/game/scene/quadra/`, porque a lib só acha uma cena no módulo ativo
-  ou no jogo, não num módulo que o ativo pede.
-- `tests/match.json` guarda o placar de cada módulo em cada semente; `-- record` o escreve de novo, quando uma
-  mudança de regra muda a partida de propósito.
+- A cena da quadra fica no módulo `rally`, em `scene/quadra/`, e o `rally_turbo` joga nela sem ter uma (D15).
+- O placar vem de uma lib de teste (D4): `tests/lib/` traz o módulo `placar`, a demo a monta em `addons/placar`
+  com uma segunda junção, e o `rally` a pede com `"requires": ["placar"]`.
+- As suítes (T16) vieram do Scrap Tribes e rodam no `tests/run.tscn`: `test_rally` (cada módulo boota como um
+  jogo, a mesma semente dá o mesmo placar), `test_modules`, `test_merge`, `test_defs` (só o que a 0.18.0
+  mantém), `test_mod` (o `rally_turbo` e um mod de usuário escrito em `user://`), `test_layers` (T17, D14),
+  `test_save` (a língua e os arquivos do jogador, D14b e D14e) e `test_guide` (T20a: a lib não escreve nenhum nome
+  que o guia da 0.18 diz que saiu, e toda chave que o boot recusa está no guia).
+- **As camadas** (T17, D14), da spec do autor: 0.0 `Drive` e `Log` (com `util/` e `resources/`), 0.1 a Thing e o
+  canal, 0.2 `God`, 0.3 `The` e `I18n`, e acima de todas as telas, o boot e o plugin; 1.5, o módulo da lib.
+  Nenhum arquivo usa uma classe ou um autoload de uma camada acima da sua: o `above` de `tests/layers.json`
+  ficou vazio no D14, e uma chamada nova para cima é vermelho. O que desceu ou subiu para isso:
+  - a Thing acha a linhagem no catálogo que o `God` lhe entrega no boot, `Thing.catalog` (D14a);
+  - o texto na língua de agora é do `Lang`, embaixo, e o `I18n` escolhe, avisa e guarda a língua (D14b);
+  - os validadores são do `God`, e `God.boot_errors()` diz o que para o boot (D14c);
+  - o id em cadeia e a mescla com os operadores são o formato do conteúdo, o `Content`, do `Drive` (D14d);
+  - **só o `Drive` toca o disco** (D14e): os saves do `God` leem e escrevem os arquivos do jogador por
+    `Drive.read_json`, `write_json`, `has_file` e `remove_file`, e um `FileAccess`, `DirAccess`,
+    `ResourceLoader` ou `load(` fora do `Drive` e de `resources/` é vermelho. A parte do `The` num save é o
+    quadro (`board`), sem procurar nós da árvore.
+- **O rally vai na frente:** uma feature que muda o que um jogo usa muda o `rally` para usá-la, no mesmo branch.
+- `tests/match.json` guarda o placar de cada módulo em cada semente; `record` na linha de comando o escreve
+  de novo, quando uma mudança de regra muda a partida de propósito.
+- A medida de tempo (T18), `tests/bench.tscn`: 20.000 turnos do `rally` sem tela (74.230 eventos), a mediana de
+  5 rodadas contra a guardada em `tests/bench.json` (3.106 ms na 0.17.14, no PC do autor; era 1.961 na 0.17.2
+  e 2.727 na 0.17.11). Mais de 1,25 vez mais
+  lenta é vermelho. O tempo é da máquina: `record` guarda de novo, e uma partida que mudou de propósito também.

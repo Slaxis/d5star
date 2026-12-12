@@ -1,0 +1,5 @@
+[
+  { "id": "Species.stat", "type": "int", "min": 0 },
+  { "id": "Species.box", "type": "map" },
+  { "id": "Species.swap", "type": "list" }
+]

@@ -11,13 +11,13 @@ var native_path: String = ""
 var user_path: String = ""
 
 # module.json carries `name` and `description` either as a plain string or
-# as an `{"pt": ..., "en": ...}` dict; both resolve through I18n here so the
+# as an `{"pt": ..., "en": ...}` dict; both resolve through Lang here (D14b) so the
 # consumer never has to care which form the manifest used.
 static func _resolve_text(value: Variant, fallback: String) -> String:
 	if value is String:
 		return value
 	if value is Dictionary:
-		return I18n.text(value, fallback)
+		return Lang.text(value, fallback)
 	return fallback
 
 static func from_dict(data: Dictionary, base_path: String) -> ModuleInfo:

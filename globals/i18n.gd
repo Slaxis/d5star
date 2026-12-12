@@ -1,89 +1,70 @@
-# Global language resolver (no Godot localization for now).
+# I18n — the language of the game (no Godot localization for now): who
+# chooses it, announces the change (`lang_changed`), and keeps it, in the
+# player's settings and in a saved match. Reading a text in the language is
+# Lang's, at the bottom of the library, so that a Thing reads its texts without
+# calling up here (D14b); I18n passes `text`, `format` and `plural` through.
+#
+# It sits at 0.3, above God: it takes the language of the settings God's saves
+# applied, and hands its part in to a save, as The does. The saves never call
+# it.
 extends Node
 
 signal lang_changed(new_lang: String)
 
-var lang: String = "pt"
-var fallbacks: Array[String] = ["pt", "en"]
+# The key of the language among the settings and among the parts of a save.
+const KEY := "lang"
 
-func _normalize_lang(value: String) -> String:
-	return String(value).strip_edges().to_lower()
+## The language of now: Lang's.
+var lang: String:
+	get:
+		return Lang.current
+	set(value):
+		Lang.current = Lang.normalize(value)
 
-func _lang_chain(value: String) -> Array[String]:
-	var normalized: String = _normalize_lang(value)
-	var chain: Array[String] = []
-	if normalized != "":
-		chain.append(normalized)
-		var split_idx: int = max(normalized.find("-"), normalized.find("_"))
-		if split_idx > 0:
-			var base: String = normalized.substr(0, split_idx)
-			if base != "" and not chain.has(base):
-				chain.append(base)
-	for fallback in fallbacks:
-		var fallback_key: String = _normalize_lang(String(fallback))
-		if fallback_key != "" and not chain.has(fallback_key):
-			chain.append(fallback_key)
-	return chain
+## The languages read when a text has none in the language of now: Lang's.
+var fallbacks: Array[String]:
+	get:
+		return Lang.fallbacks
+	set(value):
+		Lang.fallbacks = value
 
-func _text_from_dict(data: Dictionary, default_value: String) -> String:
-	var chain: Array[String] = _lang_chain(lang)
-	for key in chain:
-		if data.has(key):
-			var entry: Variant = data.get(key, null)
-			if entry == null:
-				continue
-			if entry is String:
-				var text_value: String = String(entry)
-				if text_value != "":
-					return text_value
-			else:
-				return String(entry)
-	if data.has("default"):
-		var default_entry: Variant = data.get("default", default_value)
-		if default_entry != null:
-			return String(default_entry)
-	if default_value != "":
-		return default_value
-	for entry in data.values():
-		if entry == null:
-			continue
-		if entry is String:
-			var text_value: String = String(entry)
-			if text_value != "":
-				return text_value
-		else:
-			return String(entry)
-	return ""
+func _ready() -> void:
+	_take_settings(God.saves.settings)
+	God.saves.settings_applied.connect(_take_settings)
+	God.saves.save_requested.connect(_hand_in)
+	God.saves.load_completed.connect(_take_back)
 
 func set_lang(new_lang: String) -> void:
-	var normalized: String = _normalize_lang(new_lang)
-	if normalized == "" or normalized == lang:
+	var normalized: String = Lang.normalize(new_lang)
+	if normalized == "" or normalized == Lang.current:
 		return
-	lang = normalized
-	lang_changed.emit(lang)
+	Lang.current = normalized
+	lang_changed.emit(normalized)
 
 func get_lang() -> String:
-	return lang
+	return Lang.current
 
 func text(value: Variant, default_value: String = "") -> String:
-	if value == null:
-		return default_value
-	if value is String:
-		return String(value)
-	if value is Dictionary:
-		return _text_from_dict(value as Dictionary, default_value)
-	return String(value)
+	return Lang.text(value, default_value)
 
 func format(template: String, vars: Dictionary) -> String:
-	var result: String = template
-	for key: Variant in vars.keys():
-		var placeholder: String = "{" + str(key) + "}"
-		result = result.replace(placeholder, str(vars[key]))
-	return result
+	return Lang.format(template, vars)
 
 func plural(singular: Variant, plural_form: Variant, count: int, default_text: String = "") -> String:
-	var source: Variant = singular if count == 1 else plural_form
-	if source == null:
-		return default_text
-	var resolved: String = text(source, default_text)
-	return resolved if resolved != "" else default_text
+	return Lang.plural(singular, plural_form, count, default_text)
+
+# The settings were applied: the language is theirs.
+func _take_settings(settings: Dictionary) -> void:
+	var chosen: Variant = settings.get(KEY, "")
+	if chosen is String and chosen != "":
+		set_lang(chosen)
+
+# The save asks for every part: the language is I18n's.
+func _hand_in() -> void:
+	God.saves.add_extras(KEY, Lang.current)
+
+# The save is back: its language, when it has one.
+func _take_back(extras: Dictionary) -> void:
+	var saved: Variant = extras.get(KEY, "")
+	if saved is String and saved != "":
+		set_lang(saved)

@@ -13,7 +13,7 @@ var parsed: Dictionary = {}
 # The module changed: what was parsed from the last module's files, its
 # rules and its directories, goes with it, and the new module's is parsed
 # when first asked for. The parsers stay: they are the engine's.
-func on_module_changed(_module_id: String, _content_roots: Array[String], _module_root: String) -> void:
+func on_module_changed(_module_id: String, _content_roots: Array[String], _module_roots: Array[String]) -> void:
 	parsed.clear()
 
 func _parser_resource_id(asset_id: String) -> String:

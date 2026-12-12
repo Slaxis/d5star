@@ -1,0 +1,60 @@
+# RefsValidator: every id that a module's Things and Defs name points to a Thing
+# of the def its field names, as the modules declare their fields in the Things
+# of the def `ref` (see Refs). It reads the declarations and warns of what they
+# name that does not exist, and of a declared field no Thing fills; then asks
+# every Def what it finds wrong in itself, a KindDef in its Things, a Def of
+# data, such as a game's rules, in its data: an id that points to nothing
+# stops the boot (D12c, sw1:R1).
+#
+# Catches a typo like `"element": "scrapp"` in a mod, which the game would
+# otherwise find by a crash, or never.
+extends Validator
+class_name RefsValidator
+
+func validate(_hub: ThingHub) -> Array[String]:
+	var issues: Array[String] = []
+	var declared: Dictionary = _declared(issues)
+	for def_id: String in Drive.defs():
+		var def: Def = Drive.def(def_id)
+		if def != null:
+			issues.append_array(def.unfilled(declared.get(def_id, {})))
+	return issues
+
+# An id that points to nothing stops the boot (D12c, sw1:R1): what each Def
+# finds wrong in itself by the fields declared for it.
+func stops(_hub: ThingHub) -> Array[String]:
+	var found: Array[String] = []
+	var declared: Dictionary = _declared([] as Array[String])
+	for def_id: String in Drive.defs():
+		var def: Def = Drive.def(def_id)
+		if def != null:
+			found.append_array(def.issues(declared.get(def_id, {})))
+	return found
+
+# The fields each def declares that name a def of Things, def id -> fields;
+# what is wrong in the declarations goes to `issues`.
+func _declared(issues: Array[String]) -> Dictionary:
+	var declared: Dictionary = {}
+	var refs: KindDef = Drive.def(Refs.DEF) as KindDef
+	if refs == null:
+		return declared
+	for def_id: String in refs.ids():
+		var fields: Variant = refs.get_thing(def_id).get("fields", {})
+		if not fields is Dictionary:
+			issues.append("ref '%s': its fields are no dictionary" % def_id)
+			continue
+		if Drive.def(def_id) == null:
+			issues.append("ref '%s': no def has that id" % def_id)
+			continue
+		var good: Dictionary = {}
+		for path: String in fields:
+			var named: Dictionary = Refs.target(fields[path])
+			if named.is_empty():
+				issues.append("ref '%s': %s names no def" % [def_id, path])
+			elif named["def"] != Refs.CLASS and not Drive.def(named["def"]) is KindDef:
+				issues.append("ref '%s': %s names the def '%s', which holds no Things" % [
+					def_id, path, named["def"]])
+			else:
+				good[path] = fields[path]
+		declared[def_id] = good
+	return declared

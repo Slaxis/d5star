@@ -15,102 +15,115 @@ const DRAW_FROM := "from"
 const WEIGHT := "weight"
 
 var _catalog: ThingCatalog = null
-# The lineages worked out, by the native they must reach ("" for any), then by
-# the id asked (J189).
-var _lineages: Dictionary = {}
-# The definitions of the events of the content, by name, built once (J189);
-# null for a name that defines none.
-var _definitions: Dictionary = {}
 # The families worked out, by the name of their template (J205).
 var _families: Dictionary = {}
+# The validators of the content, built once from the folder engine.json names
+# (`validators`): a validator reads this hub, so it is of God's layer (D14c).
+var _validators: Array[Validator] = []
+var _validators_read: bool = false
+# What the last validation found that stops the boot (D12c).
+var _broken: Array[String] = []
 
 func _init() -> void:
 	_catalog = ThingCatalog.new()
+	_catalog.namer = _name
 
 # R4 — wipe types/prototypes/indices on module switch so entities
-# from one module don't leak into the next. Then run the cross-ref
-# validation pass so broken references (typos, missing base types,
-# unknown class_names) surface immediately as warnings.
+# from one module don't leak into the next. Then validate the content,
+# so broken references (typos, missing base types, unknown class_names)
+# surface at once: as warnings, and as errors what stops the boot.
 func on_module_changed(_module_id: String) -> void:
 	if _catalog != null:
 		_catalog.reset()
-	_lineages.clear()
-	_definitions.clear()
 	_families.clear()
 	_run_validation()
 
 func _run_validation() -> void:
-	var issues: Array[String] = Drive.validate_content(self)
-	for issue: String in issues:
+	for issue: String in validate():
 		Log.log(self, "warning", "[CrossRef] " + issue)
+	for broken: String in _broken:
+		Log.log(self, "error", "[CrossRef] " + broken)
+
+# --- Validation (D14c) ---
+
+# The validators of the content, one of each script of their folder, sorted by
+# path: an abstract one is left out. The list is the hub's own: a test may add
+# one to it for a while.
+func validators() -> Array[Validator]:
+	if not _validators_read:
+		_validators_read = true
+		for script: Script in Drive.scripts_of("validators"):
+			var made: Object = script.new()
+			if made is Validator:
+				_validators.append(made as Validator)
+	return _validators
+
+# Runs every validator over the content: what each finds is said, one line
+# each; what stops the boot, an id that points to nothing (D12c), is kept for
+# `broken()`.
+func validate() -> Array[String]:
+	_broken.clear()
+	for v: Validator in validators():
+		_broken.append_array(v.stops(self))
+	var issues: Array[String] = []
+	for v: Validator in validators():
+		issues.append_array(v.validate(self))
+	return issues
+
+# What the last validation found that stops the boot, one line each.
+func broken() -> Array[String]:
+	return _broken.duplicate()
 
 # --- Lifecycle ---
+
+# The Things God made of each name, for their proper names (D6).
+var _born: Dictionary = {}
 
 func create(type_id: String) -> RefCounted:
 	return _catalog.create(type_id)
 
-func build_instance(thing_id: String, script_id: String, payload: Dictionary, parts: Array[String]) -> RefCounted:
-	return _catalog.build_instance(thing_id, script_id, payload, parts)
+# Names each Thing the catalog makes, before its mechanics plug in (D6, "god
+# cria e nomeia concatenando"): its name and the count of the Things of that
+# name God made, `scrapper#12`; its mechanics are made, and named, the same
+# way. The count runs for the life of the game, so no two living Things share
+# a name.
+func _name(thing: Thing) -> void:
+	var key: String = thing.thing_id if thing.thing_id != "" else "thing"
+	var count: int = int(_born.get(key, 0)) + 1
+	_born[key] = count
+	thing.proper_name = StringName("%s#%d" % [key, count])
+
+func build_instance(thing_id: String, script_id: String, payload: Dictionary, has: Array[String]) -> RefCounted:
+	return _catalog.build_instance(thing_id, script_id, payload, has)
 
 # --- Type registry ---
 
 func register_type(spec: Dictionary, replace: bool = true) -> ThingType:
-	_lineages.clear()
-	_definitions.clear()
 	_families.clear()
 	return _catalog.register_runtime_type(spec, replace)
 
 func load_types(specs: Array) -> void:
-	_lineages.clear()
-	_definitions.clear()
 	_families.clear()
 	_catalog.load_runtime_types(specs)
 
 func resolve_type(type_id: String) -> ThingType:
 	return _catalog.resolve_type(type_id)
 
-# The name of a Thing and the names it inherits, the closest first, up to the
-# native at the root of its chain: `[&"melee", &"attack", &"event"]` for
-# `attack.melee` (J189). A whole id gives the parent of a Thing no module
-# wrote. With `root`, a chain that does not reach that native is only its name:
-# an event of before, `pain`, is heard only as itself. Worked out once per id;
-# the array is shared, so read it and never change it.
-func lineage(id: String, root: String = "") -> Array[StringName]:
-	var of_root: Dictionary = _lineages.get(root, {})
-	if of_root.has(id):
-		return of_root[id]
-	var chain: Array[StringName] = []
-	var name: String = Thing.name_of(id)
-	var parent: String = Thing.parent_of(id)
-	while name != "" and not chain.has(StringName(name)):
-		chain.append(StringName(name))
-		if Drive.is_native(name):
-			break
-		var type: ThingType = _catalog.get_type(name)
-		if type == null:
-			type = _catalog.resolve_type(name)   # a type registered at runtime
-		var up: String = type.ancestor if type != null and type.ancestor != "" else parent
-		parent = ""
-		name = Thing.name_of(up)
-	if root != "" and (chain.is_empty() or chain.back() != StringName(root)):
-		chain = [StringName(Thing.name_of(id))] as Array[StringName]
-	of_root[id] = chain
-	_lineages[root] = of_root
-	return chain
+# The catalog of the module: God hands it to the Things at boot (`Thing.catalog`),
+# so that a Thing finds what it inherits and makes what it lends without calling
+# God, a layer above it (D14a).
+func catalog() -> ThingCatalog:
+	return _catalog
 
-# The Thing that defines an event of the content, by its lineage, built once
-# with its mechanics and shared by every time it happens; null when the
-# lineage does not reach `event` or no module wrote its name (J189).
+# The name of a Thing and the names it inherits, up to the native at the root of
+# its chain: the catalog's (`ThingCatalog.lineage`).
+func lineage(id: String, root: String = "") -> Array[StringName]:
+	return _catalog.lineage(id, root)
+
+# The Thing that defines an event of the content, by its lineage: the catalog's
+# (`ThingCatalog.definition`).
 func definition(lineage: Array[StringName]) -> Thing:
-	if lineage.size() < 2 or lineage.back() != StringName(Event.NATIVE):
-		return null
-	var name: StringName = lineage[0]
-	if not _definitions.has(name):
-		var defined: Thing = null
-		if _catalog.resolve_type(String(name)) != null:
-			defined = create(String(name)) as Thing
-		_definitions[name] = defined
-	return _definitions[name]
+	return _catalog.definition(lineage)
 
 # --- Draws (J205) ---
 #
@@ -201,7 +214,7 @@ func _names() -> Array[String]:
 	var seen: Dictionary = {}
 	for def_id: String in Drive.defs():
 		var kind: KindDef = Drive.def(def_id) as KindDef
-		if kind != null:
+		if kind != null and def_id != Refs.DEF:    # a declaration is no Thing (D22)
 			for id: String in kind.ids():
 				seen[Thing.name_of(id)] = true
 	for spec: Dictionary in _catalog.runtime_specs():
@@ -236,6 +249,11 @@ func layers(thing_id: String) -> Array[Dictionary]:
 # Unified lookup: runtime-registered spec first, then the modules' Thing.
 # Use this when displaying arbitrary Thing data that may have been
 # injected at runtime by a generator rather than shipped as a file.
+## The type of a Thing of the content, its data merged over its ancestors'
+## (D12a); null when no Thing has that name.
+func type_of(thing_id: String) -> ThingType:
+	return _catalog.resolve_type(Thing.name_of(thing_id))
+
 func data(thing_id: String) -> Dictionary:
 	var runtime: Dictionary = _catalog.get_runtime_spec(thing_id)
 	if not runtime.is_empty():

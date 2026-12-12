@@ -27,9 +27,54 @@ func _ready() -> void:
 	rules = RuleHub.new()
 	media = MediaHub.new()
 	saves = SaveHub.new()
+	# A species is a Thing of the content: God's hub makes it when a declaration
+	# names it, so the Thing never calls up for it (D12a); a module change
+	# forgets the ones made.
+	Species.maker = things.create
+	# The catalog, the same way: a Thing finds what it inherits, and makes what it
+	# lends, without calling God (D14a).
+	Thing.catalog = things.catalog()
+	Drive.active_module_changed.connect(func(_module_id: String) -> void: Species.forget())
 	for hub: D5Hub in hubs():
 		Drive.active_module_changed.connect(hub.on_module_changed)
+	Drive.active_module_changed.connect(_leave_out_broken_mods)
 	saves.apply_settings(saves.load_settings())
+
+# The game ends (D24, sw1:R13): every channel closes here, after the scene and the autoloads of the game left the
+# tree, and before Godot takes the classes down. What an ear held dies now, with `Channel` still there to close its
+# own channel; left for later, each such Thing ended in a script error and the process in a crash.
+func _exit_tree() -> void:
+	Channel.close_all()
+
+# Every reason the game must not boot: a Thing with no Def to hold it, the
+# Drive's, and an id that points to nothing, which the validators of the
+# content find (D12c, sw1:R1; D14c).
+func boot_errors() -> Array[String]:
+	var all: Array[String] = Drive.def_errors()
+	all.append_array(things.broken())
+	return all
+
+# The hubs heard the module, and the validators found what stops the boot: a
+# line about a Thing that a mod of the player wrote, any layer of it, leaves
+# that mod out, and the Drive activates the module again without it, so God
+# hears it once more (D29, pf:R25). A Thing that only the game and the libraries
+# wrote leaves nothing out: its line stops the boot. A listener of the module
+# that comes after God hears the change again after a mod is left out.
+func _leave_out_broken_mods(_module_id: String) -> void:
+	var broke: Dictionary = {}    # the mod -> its lines
+	for line: String in things.broken():
+		var thing_id: String = Validator.thing_of(line)
+		if thing_id == "":
+			continue
+		for path: String in Drive.paths_of(thing_id):
+			var mod: String = Drive.player_mod_of(path)
+			if mod == "":
+				continue
+			if not broke.has(mod):
+				broke[mod] = []
+			if not (broke[mod] as Array).has(line):
+				(broke[mod] as Array).append(line)
+	Drive.leave_out(broke)
 
 # Every Hub of God, in the order they hear the module change.
 func hubs() -> Array[D5Hub]:

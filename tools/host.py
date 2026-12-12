@@ -7,6 +7,7 @@ mounts the library ever sees it.
 
     python tools/host.py                       build (or rebuild) the demo and its class cache
     python tools/host.py --run <scene> [args]  run a scene with no screen; its exit code, and red on a SCRIPT ERROR
+    python tools/host.py --run res://addons/d5star/tests/run.tscn             the library's suites
     python tools/host.py --play [module]       open the demo with a screen, `rally` unless a module is named
 
 The folder is `--dir`, by default `Gaming/k3n/D5StarDemo` when the library sits in `Gaming/d5star`. Godot is
@@ -22,6 +23,9 @@ from pathlib import Path
 LIB = Path(__file__).resolve().parent.parent
 GODOT = os.environ.get("GODOT", r"C:\Program Files (x86)\Steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.exe")
 MOUNT = Path("addons") / "d5star"
+# The test libraries the demo mounts beside the library, each where a game mounts a library: `addons/placar` is
+# `tests/lib`, whose `module/` the rally asks for (D4).
+LIBRARIES = {Path("addons") / "placar": Path("tests") / "lib"}
 GAME_ROOT = "addons/d5star/tests/game"
 MAIN_SCENE = "res://addons/d5star/game/game.tscn"
 # A line of the plugin's list of autoloads: ["Drive", "globals/drive/drive.gd"],
@@ -79,19 +83,19 @@ def project_godot() -> str:
     return "\n".join(lines)
 
 
-def mount(demo: Path) -> None:
-    link = demo / MOUNT
+def mount(demo: Path, at: Path = MOUNT, target: Path = LIB) -> None:
+    link = demo / at
     if link.exists() or os.path.islink(link):
-        if Path(os.path.realpath(link)) != Path(os.path.realpath(LIB)):
+        if Path(os.path.realpath(link)) != Path(os.path.realpath(target)):
             sys.exit(f"host.py: {link} already points elsewhere, to {os.path.realpath(link)}")
         return
     link.parent.mkdir(parents=True, exist_ok=True)
     if os.name == "nt":
-        made = subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(LIB)], capture_output=True)
+        made = subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(target)], capture_output=True)
         if made.returncode != 0:
             sys.exit(f"host.py: the junction {link} was not made")
     else:
-        os.symlink(LIB, link, target_is_directory=True)
+        os.symlink(target, link, target_is_directory=True)
 
 
 def godot(demo: Path, args: list[str], timeout: int = 300) -> subprocess.CompletedProcess:
@@ -102,6 +106,8 @@ def godot(demo: Path, args: list[str], timeout: int = 300) -> subprocess.Complet
 def build(demo: Path) -> None:
     demo.mkdir(parents=True, exist_ok=True)
     mount(demo)
+    for at, folder in LIBRARIES.items():
+        mount(demo, at, LIB / folder)
     (demo / "project.godot").write_text(project_godot(), encoding="utf-8")
     (demo / "d5star.json").write_text('{\n  "game_root": "%s"\n}\n' % GAME_ROOT, encoding="utf-8")
     # The class cache: with no `.godot`, no class_name is known and the autoloads do not compile. `--import`
@@ -129,6 +135,8 @@ def run(demo: Path, scene: str, args: list[str]) -> int:
 
 
 def main() -> int:
+    # The runner prints ✓ and ✗: a Windows console piped to a file would refuse them in its own code page.
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dir", type=Path, help="the demo's folder")
     parser.add_argument("--run", metavar="SCENE", help="run a scene with no screen")

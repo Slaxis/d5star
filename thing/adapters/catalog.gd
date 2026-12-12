@@ -1,15 +1,15 @@
 # ThingCatalog — loads ThingTypes from JSON, resolves the
-# `ancestor` chain via ThingVariant merge, caches prototypes, and
+# `ancestor` chain via the Species merge, caches prototypes, and
 # clones fresh instances on demand.
 #
 # A Thing whose id says its parent, `<parent>.<name>` (J188), comes from
 # DefManager with its id split in its name and its ancestor, and is found
-# by either; its mechanics, the ones it plugs in, are its `mechanics`, and
-# a Thing of the format of before names them in `parts`. A Thing a mod
-# changes comes in layers, the lowest priority first, and each merges over
-# the one before, over what the Thing inherits (Mesclar, J188). The mechanics
-# merge by id (J204): each plugs once, a writing changes the fields the Thing
-# gives one, and `{"-": [...]}` takes one out (`ThingType.plug`).
+# by either; what it has, a mechanic or any Thing, is its `has`
+# (D9c, D30). A Thing a mod changes comes in layers, the lowest priority first,
+# and each merges over the one before, over what the Thing inherits
+# (Mesclar, J188). What is inside merges by id (J204): each goes in once, a
+# writing changes the fields the Thing gives one, and `{"-": [...]}` takes
+# one out (`ThingType.plug`).
 #
 # Instances are pure RefCounted Things, a Mechanic among them, never Nodes —
 # materialising in the scene tree is an upstream concern.
@@ -19,19 +19,24 @@ class_name ThingCatalog
 const KEY_ID := "id"
 const KEY_DEF := "def"
 const KEY_ANCESTOR := "ancestor"
-const KEY_PARTS := "parts"
-const KEY_MECHANICS := "mechanics"
-const KEY_KIND := "kind"
+const KEY_HAS := "has"
+const KEY_IS := "is"
 const KEY_ABSTRACT := "abstract"
 
-const KIND_THING := "thing"
-const KIND_PART := "part"
-
 var _assembler: ThingAssembler = null
+## Who names each Thing the catalog makes, before its mechanics plug in, so
+## its channel opens by its proper name (D6): God's, `namer.call(thing)`.
+var namer: Callable = Callable()
 var _types: Dictionary = {}
 var _resolved: Dictionary = {}
 var _prototypes: Dictionary = {}
 var _runtime_specs: Dictionary = {}
+# The lineages worked out, by the native they must reach ("" for any), then by
+# the id asked (J189).
+var _lineages: Dictionary = {}
+# The definitions of the events of the content, by name, built once (J189);
+# null for a name that defines none.
+var _definitions: Dictionary = {}
 
 func _init() -> void:
 	_assembler = ThingAssembler.new()
@@ -47,6 +52,12 @@ func reset() -> void:
 	_resolved.clear()
 	_prototypes.clear()
 	_runtime_specs.clear()
+	_forget_chains()
+
+# What was worked out from the types, which a type registered at runtime may change.
+func _forget_chains() -> void:
+	_lineages.clear()
+	_definitions.clear()
 
 func _is_thing_payload(raw: Dictionary) -> bool:
 	if not raw.has(KEY_ID):
@@ -54,13 +65,12 @@ func _is_thing_payload(raw: Dictionary) -> bool:
 	return raw.size() > 1
 
 func _merge_data(base: Dictionary, extra: Dictionary) -> Dictionary:
-	var merged: Variant = ThingVariant.merge(base, extra)
-	if merged is Dictionary:
-		return merged
-	return {}
+	return Species.merge_fields(base, extra)
 
+# The script a Thing is born from: the `<id>.gd` of the content of the active
+# modules, a mod's before the game's.
 func _script(script_id: String) -> Script:
-	return God.things.script(script_id)
+	return Drive.script_by_id(script_id)
 
 func _has_script(script_id: String) -> bool:
 	if script_id == "":
@@ -70,10 +80,10 @@ func _has_script(script_id: String) -> bool:
 # Resolves which Script the instance should `script.new()` from.
 # Order (J188): its own script → its ancestor's, the script of the type it
 # inherits from, or the ancestor itself when it is only a script, a native
-# among them → the native of its kind.
+# among them → the native `thing`.
 #
 # Its own script: the `<id>.gd` of the content of the active modules
-# (`God.things.script`), the model of Caves of Qud — a Thing with
+# (`Drive.script_by_id`), the model of Caves of Qud — a Thing with
 # `"id": "lamp"` is born from the `lamp.gd` its module brings, a script
 # that extends Thing, and a mod's `lamp.gd` takes the place of the game's.
 # A heir with no script of its own is born from its ancestor's.
@@ -86,8 +96,7 @@ func _resolve_script_id(base: ThingType, parent: ThingType) -> String:
 		return parent.script_id
 	if base.ancestor != "" and _has_script(base.ancestor):
 		return base.ancestor
-	# Fallback to the kind-specific base script.
-	var base_name: String = "mechanic" if base.kind == KIND_PART else "thing"
+	var base_name: String = "thing"
 	if _has_script(base_name):
 		return base_name
 	Log.log(self, "error", "ThingCatalog: base script '%s' not found." % base_name)
@@ -97,9 +106,6 @@ func _parse_type(raw: Dictionary) -> ThingType:
 	var type: ThingType = ThingType.new()
 	type.type_id = String(raw.get(KEY_ID, "")).strip_edges().to_lower()
 	type.ancestor = String(raw.get(KEY_ANCESTOR, "")).strip_edges().to_lower()
-	type.kind = String(raw.get(KEY_KIND, KIND_THING)).strip_edges().to_lower()
-	if type.kind != KIND_PART:
-		type.kind = KIND_THING
 	type.is_abstract = bool(raw.get(KEY_ABSTRACT, false))
 	_plug(type, raw)
 	var data: Dictionary = {}
@@ -107,9 +113,8 @@ func _parse_type(raw: Dictionary) -> ThingType:
 		KEY_ID: true,
 		KEY_DEF: true,
 		KEY_ANCESTOR: true,
-		KEY_PARTS: true,
-		KEY_MECHANICS: true,
-		KEY_KIND: true,
+		KEY_HAS: true,
+		KEY_IS: true,
 		KEY_ABSTRACT: true,
 	}
 	for key in raw.keys():
@@ -125,7 +130,7 @@ func _get_type(type_id: String) -> ThingType:
 		return null
 	if _types.has(key):
 		return _types[key]
-	var written: Array[Dictionary] = God.things.layers(key)
+	var written: Array[Dictionary] = Drive.layers(key)
 	if written.is_empty() or (written.size() == 1 and not _is_thing_payload(written[0])):
 		return null
 	var parsed: ThingType = _parse_type(written[0])
@@ -136,25 +141,23 @@ func _get_type(type_id: String) -> ThingType:
 	_types[key] = parsed
 	return parsed
 
-# What one layer writes in `parts` and in `mechanics`, plugged over the
-# mechanics before it and kept, for the catalog to plug again over what the
-# Thing inherits (J204).
+# What one layer writes in `has` and in `is` (D31), plugged over what it has
+# and is before it and kept, for the catalog to plug again over what the Thing
+# inherits (J204).
 func _plug(type: ThingType, raw: Dictionary) -> void:
-	for key: String in [KEY_PARTS, KEY_MECHANICS]:
+	for key: String in [KEY_HAS, KEY_IS]:
 		if raw.has(key):
-			type.plugs.append(raw[key])
-			type.plug(raw[key])
+			type.plugs.append([raw[key], key == KEY_IS])
+			type.plug(raw[key], key == KEY_IS)
 
 # A later layer of a Thing over its type (Mesclar, J188): its data merges
-# over the data before it when the type is resolved, its mechanics plug over
-# the ones before by id (J204), and an ancestor, a kind or a flag of template
-# it writes takes the place of the one before.
+# over the data before it when the type is resolved, what it puts inside plugs
+# over what was before by id (J204), and an ancestor or a flag of template it
+# writes takes the place of the one before.
 func _layer(type: ThingType, raw: Dictionary) -> void:
 	var layer: ThingType = _parse_type(raw)
 	if layer.ancestor != "":
 		type.ancestor = layer.ancestor
-	if raw.has(KEY_KIND):
-		type.kind = layer.kind
 	if raw.has(KEY_ABSTRACT):
 		type.is_abstract = layer.is_abstract
 	_plug(type, raw)
@@ -182,8 +185,8 @@ func _resolve_type(type_id: String) -> ThingType:
 
 # A type with its ancestor's data under its own, then each of its later
 # layers, and the script it is born from. The ancestor is a type when one
-# has its id, and gives its data, its mechanics and its script; or only a
-# script, a native among them (J188). Its own writings of mechanics plug over
+# has its id, and gives its data, what it puts inside and its script; or only
+# a script, a native among them (J188). Its own writings of `has` plug over
 # the ancestor's, so it changes a field of one it inherits, or takes one out
 # (J204). Null, after saying so, when it is neither.
 func _resolve(base: ThingType) -> ThingType:
@@ -202,7 +205,6 @@ func _resolve(base: ThingType) -> ThingType:
 	var merged: ThingType = ThingType.new()
 	merged.type_id = base.type_id
 	merged.ancestor = base.ancestor
-	merged.kind = base.kind
 	# `abstract` is per-Thing — RimWorld semantics: a concrete child
 	# does NOT inherit the flag from its abstract parent. Take only
 	# the base's own value.
@@ -215,13 +217,12 @@ func _resolve(base: ThingType) -> ThingType:
 		merged.plug_from(base)
 	else:
 		merged.plug_from(parent)
-		for written: Variant in base.plugs:
-			merged.plug(written)
+		for written: Array in base.plugs:
+			merged.plug(written[0], written[1])
 	return merged
 
-# Instantiates a Thing (or a Mechanic) via `script.new()`. Returns
-# the typed base (RefCounted) — callers should check kind via the
-# resolved ThingType, not via Variant inspection.
+# Instantiates a Thing (or a Mechanic) via `script.new()`, the script
+# the resolved ThingType names.
 func _instantiate(script_id: String) -> RefCounted:
 	var script: Script = _script(script_id)
 	if script == null:
@@ -243,6 +244,7 @@ func register_runtime_type(spec: Dictionary, replace: bool = true) -> ThingType:
 	var type_id: String = String(raw.get(KEY_ID, "")).strip_edges().to_lower()
 	if type_id == "":
 		return null
+	_forget_chains()
 	if type_id.contains(Thing.ID_DOT):
 		# An id that says its parent, `<parent>.<name>` (J188).
 		raw[KEY_ANCESTOR] = Thing.parent_of(type_id)
@@ -289,6 +291,7 @@ func clear_runtime_types() -> void:
 		_types.erase(type_id)
 		_prototypes.erase(type_id)
 	_runtime_specs.clear()
+	_forget_chains()
 
 func has_runtime_type(type_id: String) -> bool:
 	var key: String = String(type_id).strip_edges().to_lower()
@@ -305,17 +308,59 @@ func get_runtime_spec(type_id: String) -> Dictionary:
 		return (entry as Dictionary).duplicate(true)
 	return {}
 
+# The name of a Thing and the names it inherits, the closest first, up to the
+# native at the root of its chain: `[&"melee", &"attack", &"event"]` for
+# `attack.melee` (J189). A whole id gives the parent of a Thing no module
+# wrote. With `root`, a chain that does not reach that native is only its name:
+# an event of before, `pain`, is heard only as itself. Worked out once per id;
+# the array is shared, so read it and never change it.
+func lineage(id: String, root: String = "") -> Array[StringName]:
+	var of_root: Dictionary = _lineages.get(root, {})
+	if of_root.has(id):
+		return of_root[id]
+	var chain: Array[StringName] = []
+	var name: String = Thing.name_of(id)
+	var parent: String = Thing.parent_of(id)
+	while name != "" and not chain.has(StringName(name)):
+		chain.append(StringName(name))
+		if Drive.is_native(name):
+			break
+		var type: ThingType = get_type(name)
+		if type == null:
+			type = resolve_type(name)   # a type registered at runtime
+		var up: String = type.ancestor if type != null and type.ancestor != "" else parent
+		parent = ""
+		name = Thing.name_of(up)
+	if root != "" and (chain.is_empty() or chain.back() != StringName(root)):
+		chain = [StringName(Thing.name_of(id))] as Array[StringName]
+	of_root[id] = chain
+	_lineages[root] = of_root
+	return chain
+
+# The Thing that defines an event of the content, by its lineage, built once
+# with its mechanics and shared by every time it happens; null when the
+# lineage does not reach `event` or no module wrote its name (J189).
+func definition(lineage: Array[StringName]) -> Thing:
+	if lineage.size() < 2 or lineage.back() != StringName(Event.NATIVE):
+		return null
+	var name: StringName = lineage[0]
+	if not _definitions.has(name):
+		var defined: Thing = null
+		if resolve_type(String(name)) != null:
+			defined = create(String(name)) as Thing
+		_definitions[name] = defined
+	return _definitions[name]
+
 func get_type(type_id: String) -> ThingType:
 	return _get_type(type_id)
 
 func resolve_type(type_id: String) -> ThingType:
 	return _resolve_type(type_id)
 
-# Public factory. Returns a Thing (the typical case) or a Mechanic
-# (when the resolved type's `kind` is "part"). Returns null for
-# abstract types (template-only; only their descendants can be
-# instantiated — RimWorld-style Abstract flag). The caller decides
-# what to do with each — assembler.assemble() handles part attach.
+# Public factory. Returns a Thing, a Mechanic when its script is one,
+# with what its type puts inside it. Returns null for abstract types
+# (template-only; only their descendants can be instantiated —
+# RimWorld-style Abstract flag).
 func create(type_id: String) -> RefCounted:
 	var type: ThingType = _resolve_type(type_id)
 	if type == null:
@@ -329,6 +374,7 @@ func create(type_id: String) -> RefCounted:
 		if proto and proto.has_method("clone"):
 			var copy: RefCounted = proto.call("clone") as RefCounted
 			if copy:
+				_name(copy)
 				(_assembler as ThingAssembler).assemble(copy, type, self)
 				return copy
 	var prototype: RefCounted = _build_prototype(type)
@@ -338,12 +384,14 @@ func create(type_id: String) -> RefCounted:
 	if prototype.has_method("clone"):
 		var cloned: RefCounted = prototype.call("clone") as RefCounted
 		if cloned:
+			_name(cloned)
 			(_assembler as ThingAssembler).assemble(cloned, type, self)
 			return cloned
+	_name(prototype)
 	(_assembler as ThingAssembler).assemble(prototype, type, self)
 	return prototype
 
-func build_instance(thing_id: String, script_id: String, data: Dictionary, parts: Array[String]) -> RefCounted:
+func build_instance(thing_id: String, script_id: String, data: Dictionary, has: Array[String]) -> RefCounted:
 	var instance: RefCounted = _instantiate(script_id)
 	if instance == null:
 		return null
@@ -352,6 +400,11 @@ func build_instance(thing_id: String, script_id: String, data: Dictionary, parts
 	var type: ThingType = ThingType.new()
 	type.type_id = thing_id
 	type.data = data
-	type.mechanics = parts
+	type.has = has
+	_name(instance)
 	(_assembler as ThingAssembler).assemble(instance, type, self)
 	return instance
+
+func _name(made: RefCounted) -> void:
+	if namer.is_valid() and made is Thing:
+		namer.call(made)

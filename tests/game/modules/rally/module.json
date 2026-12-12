@@ -1,5 +1,6 @@
 {
   "id": "rally",
   "name": { "pt": "Rally", "en": "Rally" },
-  "order": 1
+  "order": 1,
+  "requires": ["placar"]
 }

@@ -95,5 +95,5 @@ func reset() -> void:
 
 # The cache is module-scoped: paths shift on a switch, and a stale entry
 # would silently return the last module's assets.
-func on_module_changed(_module_id: String, _content_roots: Array[String], _module_root: String) -> void:
+func on_module_changed(_module_id: String, _content_roots: Array[String], _module_roots: Array[String]) -> void:
 	reset()

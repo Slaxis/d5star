@@ -54,9 +54,16 @@ func _scan_files(root: String, ext: String, results: Array[String]) -> void:
 		if entry == "." or entry == ".." or entry.begins_with("."):
 			continue
 		var entry_path: String = root + "/" + entry
+		if _left_out(entry_path):
+			continue
 		if dir.current_is_dir():
 			_scan_files(entry_path, ext, results)
 			continue
+		# An exported game lists a file it converted as `x.gd.remap`, as the
+		# AssetManager reads it.
+		if entry.ends_with(".remap"):
+			entry = entry.get_basename()
+			entry_path = entry_path.get_basename()
 		if entry.get_extension().to_lower() == ext:
 			results.append(entry_path)
 	dir.list_dir_end()
@@ -115,7 +122,6 @@ func _set_managers() -> void:
 	_config = config
 	_register(ParserManager.new())
 	_register(ResourceManager.new())
-	_register(ValidatorManager.new())
 	_register(AssetManager.new())
 	var pm := PathManager.new()
 	pm.configure(config)
@@ -126,35 +132,31 @@ func _set_managers() -> void:
 	var dm := DefManager.new()
 	dm.configure(config)
 	_register(dm)
+	# A mod of the player that broke is left out of every reader of the content (D29).
+	dm.left_out = mm.is_left_out
+	pm.left_out = mm.is_left_out
 	_hear_the_module(mm)
 	var am: AssetManager = _m(AssetManager.ID) as AssetManager
 	var pr: ParserManager = _m(ParserManager.ID) as ParserManager
 	var rm: ResourceManager = _m(ResourceManager.ID) as ResourceManager
-	var vm: ValidatorManager = _m(ValidatorManager.ID) as ValidatorManager
-	if am == null or pm == null or pr == null or rm == null or vm == null:
+	if am == null or pm == null or pr == null or rm == null:
 		return
 	pr.register_from_assets(am.list(pm.parsers_root()))
 	rm.register_from_assets(am.list(pm.loaders_root()))
-	vm.register_from_assets(am.list(pm.validators_root()))
-	_register_operators(rm, pm.operators_root())
+	_register_operators()
 	dm.scan()
 
 # The operations of the merge, "+" and the others, are the scripts of their
 # folder (`operators` in engine.json): each a ThingOperator, registered by its
-# symbol before the Defs read their Things, which merge with them. Drive reads
-# the folder itself: a list through the AssetManager would replace the table
-# that `script_by_id` reads. An abstract script is left unbuilt: it is there to be
-# extended.
-func _register_operators(rm: ResourceManager, root: String) -> void:
-	var paths: Array[String] = []
-	_scan_files(root, "gd", paths)
-	for path: String in paths:
-		var script: Script = rm.load_resource(path) as Script
-		if script == null or script.is_abstract():
-			continue
+# symbol in the format of the content (Content, D14d) before the Defs read
+# their Things, which merge with them. Drive reads the folder itself
+# (`scripts_of`): a list through the AssetManager would replace the table that
+# `script_by_id` reads.
+func _register_operators() -> void:
+	for script: Script in scripts_of("operators"):
 		var op: Object = script.new()
 		if op is ThingOperator:
-			ThingVariant.register_operator(op as ThingOperator)
+			Content.register_operator(op as ThingOperator)
 
 func _ready() -> void:
 	_set_managers()
@@ -167,8 +169,30 @@ func _hear_the_module(mm: ModuleManager) -> void:
 	for mgr: D5Manager in _managers.values():
 		if mgr != mm:
 			mm.module_changed.connect(mgr.on_module_changed)
-	mm.module_changed.connect(func(module_id: String, _content_roots: Array[String], _module_root: String) -> void:
-		active_module_changed.emit(module_id))
+	mm.module_changed.connect(func(module_id: String, _content_roots: Array[String], _module_roots: Array[String]) -> void:
+		_heard(module_id))
+
+# The managers heard the module: a mod of the player that a Thing the DefManager
+# could not place came from is left out, and the module is activated again
+# without it, before the rest of the game hears of it (D29, pf:R25); with none,
+# the rest of the game hears. The content of the game and of the libraries is
+# no mod: what is wrong in it stays, and stops the boot.
+func _heard(module_id: String) -> void:
+	var mm: ModuleManager = _m(ModuleManager.ID) as ModuleManager
+	var dm: DefManager = _m(DefManager.ID) as DefManager
+	var broke: Dictionary = {}    # the mod -> its lines
+	var lines: Array[String] = dm.errors() if dm != null else [] as Array[String]
+	var paths: Array[String] = dm.error_paths() if dm != null else [] as Array[String]
+	for i: int in range(mini(lines.size(), paths.size())):
+		var mod: String = mm.player_mod_of(paths[i])
+		if mod == "":
+			continue
+		if not broke.has(mod):
+			broke[mod] = []
+		(broke[mod] as Array).append(lines[i])
+	if leave_out(broke):
+		return    # heard again, without them
+	active_module_changed.emit(module_id)
 
 # --- Settings ---
 
@@ -191,7 +215,53 @@ func set_module(id: String) -> bool:
 	if mm == null:
 		Log.log(self, "error", "Drive: ModuleManager not initialized.")
 		return false
+	mm.take_back()
 	return mm.activate(id)
+
+# --- The player's broken mods (D29, pf:R25) ---
+#
+# A mod of the player that breaks takes out only itself: the game opens without
+# it, and says which and why. A mod is the first entry below a kind of the
+# content in the player's layer, `user://modules/<module>/content/things/<mod>`,
+# a folder or a file. What is wrong in the content of the game or of a library
+# still stops the boot.
+
+## The player's mods the active module left out, in the order they were: each
+## { "path": the folder or file of the mod, "reasons": the lines that broke it },
+## for the game to show the player. Empty when every mod loaded.
+func skipped_mods() -> Array[Dictionary]:
+	var mm: ModuleManager = _m(ModuleManager.ID) as ModuleManager
+	return mm.left_out() if mm != null else [] as Array[Dictionary]
+
+# The player's mod a path of the content is in; "" when the path is the game's
+# or a library's.
+func player_mod_of(path: String) -> String:
+	var mm: ModuleManager = _m(ModuleManager.ID) as ModuleManager
+	return mm.player_mod_of(path) if mm != null else ""
+
+# Leaves out the player's mods, path -> the lines that broke it, says each in the
+# log, and activates the active module again without them; false, doing
+# nothing, when every one was out already. Each call leaves out one mod more at
+# least, so a mod that breaks only without another goes in the next round, and
+# the rounds end.
+func leave_out(mods: Dictionary) -> bool:
+	var mm: ModuleManager = _m(ModuleManager.ID) as ModuleManager
+	if mm == null:
+		return false
+	var fresh: Dictionary = {}
+	for path: String in mods:
+		if not mm.is_left_out(path):
+			fresh[path] = mods[path]
+	if not mm.leave_out(fresh):
+		return false
+	for path: String in fresh:
+		Log.log(self, "error", "A mod of the player is left out, %s: %s" % [path, " | ".join(PackedStringArray(fresh[path] as Array))])
+	mm.activate(mm.active())
+	return true
+
+func _left_out(path: String) -> bool:
+	var mm: ModuleManager = _m(ModuleManager.ID) as ModuleManager
+	return mm != null and mm.is_left_out(path)
 
 func active_module() -> String:
 	var mm: ModuleManager = _m(ModuleManager.ID) as ModuleManager
@@ -199,14 +269,61 @@ func active_module() -> String:
 		return ""
 	return mm.active()
 
-# Runs every registered Validator against the given ThingHub (which
-# carries the catalog + Drive access). Returns the aggregated list of
-# broken-ref messages. Called by ThingHub at end of module change.
-func validate_content(hub: ThingHub) -> Array[String]:
-	var vm: ValidatorManager = _m(ValidatorManager.ID) as ValidatorManager
-	if vm == null:
-		return []
-	return vm.validate(hub)
+# The scripts of a folder of the library's layout, by its key in engine.json
+# (`validators`, `operators`), sorted by path; an abstract one is left out:
+# it is there to be extended. Drive reads them and builds none: what they are
+# is the business of who asks, as God's ThingHub runs the validators (D14c).
+func scripts_of(key: String) -> Array[Script]:
+	var out: Array[Script] = []
+	var pm: PathManager = _m(PathManager.ID) as PathManager
+	var rm: ResourceManager = _m(ResourceManager.ID) as ResourceManager
+	if pm == null or rm == null:
+		return out
+	var paths: Array[String] = []
+	_scan_files(pm.library_folder(key), "gd", paths)
+	paths.sort()
+	for path: String in paths:
+		var script: Script = rm.load_resource(path) as Script
+		if script != null and not script.is_abstract():
+			out.append(script)
+	return out
+
+# --- The player's files (D14e) ---
+#
+# The disk is the Drive's: what keeps the player's files, God's saves among
+# them, reads and writes them here, as JSON, and never opens a file itself.
+
+# The JSON of a file: a dictionary, a list, or any value; null when there is no
+# such file or it does not parse.
+func read_json(path: String) -> Variant:
+	if not FileAccess.file_exists(path):
+		return null
+	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return null
+	var text: String = file.get_as_text()
+	file.close()
+	var json := JSON.new()
+	return json.data if json.parse(text) == OK else null
+
+# Writes `data` as JSON, indented, in place of the file; false when the file
+# cannot be written.
+func write_json(path: String, data: Variant) -> bool:
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(JSON.stringify(data, "  "))
+	file.close()
+	return true
+
+func has_file(path: String) -> bool:
+	return FileAccess.file_exists(path)
+
+# Removes the file; false when there was none, or it stays.
+func remove_file(path: String) -> bool:
+	if not FileAccess.file_exists(path):
+		return false
+	return DirAccess.remove_absolute(ProjectSettings.globalize_path(path)) == OK
 
 # --- Asset API ---
 
@@ -258,14 +375,11 @@ func def_errors() -> Array[String]:
 		return []
 	return dm.errors()
 
-# What the active modules placed but must say, one line each (J204): a field
-# two parts of one Thing give, which the part named last gives. The boot warns
-# of each, through PartsValidator.
-func def_warnings() -> Array[String]:
+# The files that wrote a Thing, by its name or its id, every layer: where a
+# line about it may come from (D29).
+func paths_of(thing_id: String) -> Array[String]:
 	var dm: DefManager = _m(DefManager.ID) as DefManager
-	if dm == null:
-		return []
-	return dm.warnings()
+	return dm.paths_of(thing_id) if dm != null else [] as Array[String]
 
 # A Thing of the active modules as it was written, every key with it, from a
 # list or from a file of its own: the last read of its id, which is the
