@@ -30,6 +30,8 @@ class_name Species
 
 ## The field where a Thing declares the species of its fields.
 const KEY := "species"
+## The native at the root of every species of the content.
+const NATIVE := "species"
 ## The words of `type`, each a species of its own when a declaration names it.
 const TYPES: Array[String] = ["any", "int", "float", "text", "bool", "list", "map", "thing", "ref"]
 ## The hooks of a species, which its script may override.
@@ -50,7 +52,9 @@ var _has_max: bool = false
 var _min: float = 0.0
 var _max: float = 0.0
 
-static var _known: Dictionary = {}      # name -> Species
+# The species found, by name: those of the content, found at the boot and
+# only read after it, and a few others, kept apart (D28).
+static var _known: Kept = Kept.new()
 
 # --- Hooks: a species' script may override these ---
 
@@ -120,8 +124,9 @@ static func find(name: String) -> Species:
 	var key: String = Thing.name_of(name)
 	if key == "":
 		return null
-	if _known.has(key):
-		return _known[key]
+	var known: Variant = _known.find(key)
+	if known != null:
+		return known
 	var made: Species = null
 	if TYPES.has(key):
 		made = Species.new()
@@ -131,19 +136,51 @@ static func find(name: String) -> Species:
 		made = maker.call(key) as Species
 	# A name found nothing is asked again: the content may not be loaded yet.
 	if made != null:
-		_known[key] = made
+		# Shared by every Thing that declares it, on any thread: read whole, now.
+		made._read()
+		_known.keep(key, made)
+		made._freeze()
 	return made
 
 ## Hands the species of a name, a mod's or a test's, in the place of the one of
 ## the content.
 static func keep(name: String, species: Species) -> void:
-	_known[Thing.name_of(name)] = species
+	_known.open()
+	_known.keep(Thing.name_of(name), species)
+	if species != null:
+		species._read()
+		species._freeze()
 	epoch += 1
+	_changed()
 
-## Forgets the species found: the module changed.
+## Forgets the species found: the module changed, or a test is done with the
+## ones it handed.
 static func forget() -> void:
-	_known.clear()
+	_known.wipe()
 	epoch += 1
+	_changed()
+
+# The species of the content, each found at the boot (D28): the words of TYPES
+# and the heirs of `species`, by name.
+static func _learn(names: Array[String]) -> void:
+	for name: String in names:
+		find(name)
+
+static func _open() -> void:
+	_known.open()
+
+static func _close() -> void:
+	_known.close()
+
+# The species known changed outside the boot: the catalog compiles again, so
+# that what is shared reads the new ones (D28). The main thread's.
+static func _changed() -> void:
+	if Thing.catalog != null:
+		Thing.catalog.recompile()
+
+## The species found that the content does not write, kept apart (D28).
+static func late_species() -> Array:
+	return _known.late_keys()
 
 ## The species of the fields the library reads that do not merge as the
 ## content does (D27): an event's `route`, which a heir writes whole.

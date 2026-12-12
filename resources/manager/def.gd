@@ -260,6 +260,14 @@ func thing(thing_id: String) -> Dictionary:
 # The layers of that Thing, each as it was written, the lowest priority first
 # (Mesclar, J188): the catalog merges each over the one before, over what the
 # Thing inherits. Copies; empty when no module has the id.
+## The name of each Thing the active modules write, a template too, sorted:
+## what the catalog compiles at the boot (D28).
+func thing_names() -> Array[String]:
+	var out: Array[String] = []
+	out.assign(_things.keys())
+	out.sort()
+	return out
+
 func layers(thing_id: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var key: String = _key(thing_id)

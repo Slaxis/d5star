@@ -17,6 +17,7 @@ const WEIGHT := "weight"
 var _catalog: ThingCatalog = null
 # The families worked out, by the name of their template (J205).
 var _families: Dictionary = {}
+var _families_lock: Mutex = Mutex.new()
 # The validators of the content, built once from the folder engine.json names
 # (`validators`): a validator reads this hub, so it is of God's layer (D14c).
 var _validators: Array[Validator] = []
@@ -31,12 +32,22 @@ func _init() -> void:
 # R4 — wipe types/prototypes/indices on module switch so entities
 # from one module don't leak into the next. Then validate the content,
 # so broken references (typos, missing base types, unknown class_names)
-# surface at once: as warnings, and as errors what stops the boot.
+# surface at once: as warnings, and as errors what stops the boot. Then
+# compile it (D28): from here on the content is only read, on any thread.
 func on_module_changed(_module_id: String) -> void:
 	if _catalog != null:
 		_catalog.reset()
-	_families.clear()
+	# A species is a Thing of the content: the ones of the module before go
+	# with its catalog.
+	Species.forget()
+	_forget_families()
 	_run_validation()
+	if _catalog != null:
+		var names: Array[String] = Drive.thing_names()
+		for name: String in _names():
+			if not names.has(name):
+				names.append(name)
+		_catalog.compile(names, _written())
 
 func _run_validation() -> void:
 	for issue: String in validate():
@@ -76,8 +87,10 @@ func broken() -> Array[String]:
 
 # --- Lifecycle ---
 
-# The Things God made of each name, for their proper names (D6).
+# The Things God made of each name, for their proper names (D6); one thread at
+# a time counts (D28), so no two Things share a name whatever thread made them.
 var _born: Dictionary = {}
+var _born_lock: Mutex = Mutex.new()
 
 func create(type_id: String) -> RefCounted:
 	return _catalog.create(type_id)
@@ -89,8 +102,10 @@ func create(type_id: String) -> RefCounted:
 # a name.
 func _name(thing: Thing) -> void:
 	var key: String = thing.thing_id if thing.thing_id != "" else "thing"
+	_born_lock.lock()
 	var count: int = int(_born.get(key, 0)) + 1
 	_born[key] = count
+	_born_lock.unlock()
 	thing.proper_name = StringName("%s#%d" % [key, count])
 
 func build_instance(thing_id: String, script_id: String, payload: Dictionary, has: Array[String]) -> RefCounted:
@@ -98,12 +113,14 @@ func build_instance(thing_id: String, script_id: String, payload: Dictionary, ha
 
 # --- Type registry ---
 
+## Registers a type at runtime. The catalog compiles again (D28): the main
+## thread's, with no other thread among the Things.
 func register_type(spec: Dictionary, replace: bool = true) -> ThingType:
-	_families.clear()
+	_forget_families()
 	return _catalog.register_runtime_type(spec, replace)
 
 func load_types(specs: Array) -> void:
-	_families.clear()
+	_forget_families()
 	_catalog.load_runtime_types(specs)
 
 func resolve_type(type_id: String) -> ThingType:
@@ -140,8 +157,11 @@ func definition(lineage: Array[StringName]) -> Thing:
 # read it and never change it.
 func family(id: String) -> Array[StringName]:
 	var name: StringName = StringName(Thing.name_of(id))
-	if _families.has(name):
-		return _families[name]
+	_families_lock.lock()
+	var known: Variant = _families.get(name)
+	_families_lock.unlock()
+	if known != null:
+		return known
 	var out: Array[StringName] = []
 	if name != &"":
 		for candidate: String in _names():
@@ -150,8 +170,15 @@ func family(id: String) -> Array[StringName]:
 			var type: ThingType = _catalog.resolve_type(candidate)
 			if type != null and not type.is_abstract:
 				out.append(StringName(candidate))
+	_families_lock.lock()
 	_families[name] = out
+	_families_lock.unlock()
 	return out
+
+func _forget_families() -> void:
+	_families_lock.lock()
+	_families = {}
+	_families_lock.unlock()
 
 # One Thing drawn from `draw` with `rng`, by what each weighs: its name, or ""
 # when nothing weighs. `{ "from": "<template>" }` draws from the family of the
@@ -223,6 +250,23 @@ func _names() -> Array[String]:
 	var out: Array[String] = []
 	out.assign(seen.keys())
 	out.sort()
+	return out
+
+# The ids of the Things of the active modules, each as a module writes it,
+# with its type, `mechanic.voo`, and with its parent too,
+# `mechanic.jogador.maquina`: how a `has` asks the catalog for one (D28).
+func _written() -> Array[String]:
+	var out: Array[String] = []
+	for def_id: String in Drive.defs():
+		var kind: KindDef = Drive.def(def_id) as KindDef
+		if kind == null or def_id == Refs.DEF:
+			continue
+		for id: String in kind.ids():
+			var name: String = Thing.name_of(id)
+			out.append(def_id + Thing.ID_DOT + name)
+			var type: ThingType = _catalog.resolve_type(name)
+			if type != null and type.ancestor != "":
+				out.append(def_id + Thing.ID_DOT + type.ancestor + Thing.ID_DOT + name)
 	return out
 
 # --- Script lookup (Thing-specific) ---
