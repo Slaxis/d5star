@@ -211,8 +211,8 @@ id a escrever. O def é a raiz: uma nativa, ou um Def do jogo, que não dá dado
 nenhum às coisas dele (`Flow.rally_flow`). O nome, o último pedaço, é único,
 como um `class_name`, e uma coisa se acha pelo nome ou pelo id inteiro; um id
 sem ponto é um nome, e numa camada de mod muda só o que escreve. As nativas
-da lib são sete, em `"natives"` no `engine.json`: `thing`, `mechanic`,
-`event`, `effect`, `universe`, `tag` e `species`; um jogo acrescenta as suas
+da lib são nove, em `"natives"` no `engine.json`: `thing`, `mechanic`,
+`event`, `effect`, `universe`, `tag`, `species`, `view` e `star_thing`; um jogo acrescenta as suas
 no `res://d5star.json`. O dado e a partida são coisas do módulo da lib
 (D13a), e a cadeia passa por elas: `Thing.dice.rally`, `Universe.match.quadra`.
 
@@ -505,6 +505,82 @@ como arquivo, e `God.media.texture(id)` a devolve como devolve a do jogo.
 
 ---
 
+## Os nós: a StarThing (StarThings)
+
+Uma Thing é dado e roda em qualquer thread (0.18, 0.19); um nó da Godot vive na
+árvore de cena, na thread principal. A **StarThing** é o contrato das coisas
+que sabem se montar na prateleira de nós da Godot (D37, tcs:R4: "é papel da lib
+disponibilizar as nossas classes correspondentes aos nós godot que os jogos
+construidos em d5star precisem"). Como o `Render` do Caves of Qud é um Part, as
+partes do nó de uma Thing são StarThings no `has` dela:
+
+```json
+{ "id": "Thing.caixote", "mass": 2, "friction": 0.3,
+  "has": { "rigid_body": { "bounce": 0.4 }, "circle_shape": { "radius": 3 }, "Mechanic.batida": {} } }
+```
+
+```gdscript
+var no: Node2D = Thing2D.mount(caixote)        # o nó que o corpo dela responde, com as partes postas
+Thing2D.mount(moco, MocoBody.new())            # num nó do jogo, que estende um da prateleira
+Thing2D.refresh(no)                            # depois que o jogo mudou um campo: os números de novo
+```
+
+**Quem monta é a parte, nunca o `God`** ("god nao pode saber como monta tudo.
+ele tem q delegar pra propria StarThing como se montar"). `Thing2D.mount`
+pergunta a cada StarThing da Thing, na ordem escrita: a que responde `node()`,
+um corpo, dá o nó que a Thing vira (sem corpo, um `Thing2D`); depois cada
+`mount(no)` põe a sua peça. Uma StarThing reescreve só os ganchos dela:
+
+| Gancho | O que faz |
+|---|---|
+| `node()` | o nó que a Thing vira, novo; só um corpo responde, as outras partes `null` |
+| `mount(no)` | põe a sua peça no nó: um filho, ou o que ela ajusta no próprio nó |
+| `refresh(no)` | ajusta de novo os seus números, depois que um campo mudou |
+| `problems()` | o que está escrito errado nela, para o boot (`StarValidator`) |
+
+**O nó guarda a Thing** (`thing`); a Thing nunca sabe o seu nó. A prateleira:
+
+| Nó | da Godot | Quem o dá |
+|---|---|---|
+| `Thing2D` | Node2D | uma Thing sem corpo; e o lugar do `mount` |
+| `RigidThing2D` | RigidBody2D | `rigid_body` |
+| `StaticThing2D` | StaticBody2D | `static_body` |
+| `AreaThing2D` | Area2D | `area` |
+| `CharacterThing2D` | CharacterBody2D | `character_body` |
+
+As partes do módulo da lib:
+
+| Parte | Campos |
+|---|---|
+| `StarThing.collider.rigid_body`, `.static_body`, `.area`, `.character_body` | `friction`, `bounce` (o PhysicsMaterial), `mass`, `gravity` (de um corpo rígido) |
+| `StarThing.collision_shape.rectangle_shape` | `width`, `height`, `offset` |
+| `StarThing.collision_shape.circle_shape` | `radius`, `offset` |
+| `StarThing.collision_shape.capsule_shape` | `radius`, `height` (a altura inteira), `offset` |
+
+- **O número de um corpo** é o dele, escrito na parte ou no lugar que a Thing
+  dá a ela no `has`; sem ele, o campo de mesmo nome da Thing, então um efeito
+  nela muda a massa; sem nenhum, o nó fica como a Godot o fez. O tamanho de
+  uma forma é só dela (o `width` de uma Thing costuma ser outra coisa).
+- **Os toques são eventos**, `Event.body_entered` e `Event.body_exited`, que a
+  Thing ouve como qualquer evento (`route` de quem enviou), com a Thing do
+  outro nó como alvo (`e.target`, `null` quando o outro não guarda Thing). Um
+  corpo rígido liga o `contact_monitor`; uma área diz o que entra e sai dela;
+  um `StaticThing2D`, a quem a Godot não diz nada, ouve o toque também, com o
+  outro como alvo, e uma plataforma sabe quem pisou nela; um
+  `CharacterThing2D` se move por `slide()`, que chama o `move_and_slide` e diz
+  cada colisor novo e cada um que saiu. Ninguém liga sinal à mão.
+- **Uma Thing tem um corpo e quantas formas quiser.** Dois corpos, ou uma forma
+  sem tamanho, o boot diz, com a Thing (`StarValidator`).
+- **Um nó se monta na thread principal.** Fora dela o `mount` recusa e diz
+  por quê; a Thing pode ser jogada noutra thread, e o que ela diz chega à tela
+  pelo canal (D34).
+- **Um módulo traz a sua parte** do jeito que a lib traz as dela, o JSON e o
+  `<id>.gd`, que estende `StarThing` ou uma das partes, sem mudar a lib: o
+  rally traz `segment_shape`, uma `SegmentShape2D` (`extends
+  "res://addons/d5star/module/content/things/star/collision_shape.gd"`).
+
+---
+
 ## As cores dos sprites: chroma e paleta
 
 A lib serve a jogos que recolorem os sprites de jeitos diferentes: um com um tom
@@ -672,29 +748,31 @@ compilação, o estresse morria com um objeto já liberado.
 ## ⚠️ Nomes reservados
 
 GDScript **não tem namespace**. Todo `class_name` da lib ocupa o registro
-global do projeto inteiro. Um jogo que declarar qualquer um destes 75 nomes
+global do projeto inteiro. Um jogo que declarar qualquer um destes 82 nomes
 colide com a engine:
 
 ```
-AddOperator       AncestorValidator       Asset             AssetManager
-Box               Channel                 Chroma            ClassRefValidator
-Codex             Content                 D5                D5Hub
-D5Manager         Def                     DefManager        Dice
-Directories       DirectoriesParser       DivideOperator    DrawValidator
-EarsValidator     Effect                  EffectValidator   Event
-Flow              Game                    HasValidator      HookValidator
-JsonLoader        Kept                    KindDef           Lang
-Loader            Match                   Mechanic          MediaHub
-Menu              ModuleInfo              ModuleManager     MultiplyOperator
-Overlay           Palette                 Parser            ParserManager
-PathManager       Record                  Refs              RefsValidator
-ResourceManager   RuleHub                 RulesParser       SaveHub
-SceneFlow         SceneLoader             ScriptBindingValidatorScriptLoader
-SeedRng           ShaderLoader            SoundLoader       Species
-SpeciesValidator  SubtractOperator        Tag               TextureLoader
-Thing             ThingAssembler          ThingCatalog      ThingHub
-ThingOperator     ThingType               Universe          Validator
-View              ViewHost                World
+AddOperator             AncestorValidator       AreaThing2D             Asset
+AssetManager            Box                     Channel                 CharacterThing2D
+Chroma                  ClassRefValidator       Codex                   Content
+D5                      D5Hub                   D5Manager               Def
+DefManager              Dice                    Directories             DirectoriesParser
+DivideOperator          DrawValidator           EarsValidator           Effect
+EffectValidator         Event                   Flow                    Game
+HasValidator            HookValidator           JsonLoader              Kept
+KindDef                 Lang                    Loader                  Match
+Mechanic                MediaHub                Menu                    ModuleInfo
+ModuleManager           MultiplyOperator        Overlay                 Palette
+Parser                  ParserManager           PathManager             Record
+Refs                    RefsValidator           ResourceManager         RigidThing2D
+RuleHub                 RulesParser             SaveHub                 SceneFlow
+SceneLoader             ScriptBindingValidator  ScriptLoader            SeedRng
+ShaderLoader            SoundLoader             Species                 SpeciesValidator
+StarThing               StarValidator           StaticThing2D           SubtractOperator
+Tag                     TextureLoader           Thing                   Thing2D
+ThingAssembler          ThingCatalog            ThingHub                ThingOperator
+ThingType               Universe                Validator               View
+ViewHost                World
 ```
 
 Três nomes já foram cedidos aos jogos de propósito, porque eram genéricos
