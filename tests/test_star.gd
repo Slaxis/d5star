@@ -27,6 +27,8 @@ func tests() -> Array:
 		"test_mount_off_the_main_thread_refuses",
 		"test_a_star_thing_of_a_module_mounts_with_no_change_to_the_lib",
 		"test_the_validator_says_what_each_star_thing_finds_wrong",
+		"test_a_light_becomes_a_light_thing_2d_child_with_its_numbers",
+		"test_a_thing_may_have_a_light_and_a_body",
 	]
 
 func _make(name: String) -> Thing:
@@ -174,6 +176,39 @@ func test_the_validator_says_what_each_star_thing_finds_wrong(h: TestHelper) -> 
 	h.assert_eq(said.size(), 2, "two lines: %s" % [said])
 	h.assert_true(said.any(func(l: String) -> bool: return l.contains("rectangle_shape has no width, height")), "the shape with no size")
 	h.assert_true(said.any(func(l: String) -> bool: return l.contains("2 bodies, rigid_body, static_body")), "and the two bodies")
+
+# The lamp has a light and no body: a Thing2D with a LightThing2D, of its colour, energy, size and offset, that holds
+# the part.
+func test_a_light_becomes_a_light_thing_2d_child_with_its_numbers(h: TestHelper) -> void:
+	var lamp: Thing = _make("lampada")
+	var node: Node2D = Thing2D.mount(lamp)
+	h.assert_true(node is Thing2D, "the lamp, with no body, is a Thing2D")
+	var light: LightThing2D = _child_of(node, "LightThing2D") as LightThing2D
+	h.assert_true(light != null, "with a LightThing2D")
+	h.assert_eq(light.color.to_html(false), "ffd080", "of its colour")
+	h.assert_eq([light.energy, light.position], [1.5, Vector2(0, -4)], "its energy and its offset")
+	h.assert_eq(light.texture.get_width(), 48, "as wide as its radius twice")
+	h.assert_true(light.thing is StarThing and light.thing.thing_id == "point_light", "and it holds its part")
+	lamp.has_("point_light")[0].data["energy"] = 3.0
+	Thing2D.refresh(node)
+	h.assert_eq(light.energy, 3.0, "refresh sets a number changed")
+	node.free()
+
+# The post has a body, a shape and a light: a StaticThing2D with both children; a light with no colour or energy
+# written is white, of 1.
+func test_a_thing_may_have_a_light_and_a_body(h: TestHelper) -> void:
+	var node: Node2D = Thing2D.mount(_make("poste"))
+	h.assert_true(node is StaticThing2D, "the post is a StaticThing2D")
+	h.assert_true(_shape_of(node) != null, "with its shape")
+	var light: LightThing2D = _child_of(node, "LightThing2D") as LightThing2D
+	h.assert_eq([light.color, light.energy, light.texture.get_width()], [Color.WHITE, 1.0, 80], "and a white light of 40")
+	node.free()
+
+func _child_of(node: Node, kind: String) -> Node:
+	for child: Node in node.get_children():
+		if child.get_script() != null and child.get_script().get_global_name() == StringName(kind):
+			return child
+	return null
 
 func _shape_of(node: Node) -> CollisionShape2D:
 	for child: Node in node.get_children():
