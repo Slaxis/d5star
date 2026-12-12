@@ -1,0 +1,14 @@
+[
+  { "id": "Thing.parede", "batidas": 0, "contra": "",
+    "has": { "static_body": { "friction": 0.5 }, "rectangle_shape": { "width": 80, "height": 2 }, "Mechanic.batida": {} } },
+  { "id": "Thing.caixote", "mass": 2, "friction": 0.3, "batidas": 0, "contra": "",
+    "has": { "rigid_body": { "bounce": 0.4 }, "circle_shape": { "radius": 3 }, "Mechanic.batida": {} } },
+  { "id": "Thing.rede", "apitos": 0, "saidas": 0,
+    "has": { "area": {}, "rectangle_shape": { "width": 1, "height": 40, "offset": [0, 20] }, "Mechanic.apito": {} } },
+  { "id": "Thing.boneco", "has": { "character_body": {}, "capsule_shape": { "radius": 2, "height": 6 } } },
+  { "id": "Thing.risco", "has": { "static_body": {}, "segment_shape": { "a": [0, 0], "b": [10, 0] } } },
+
+  { "id": "StarThing.collision_shape.segment_shape", "a": null, "b": null },
+  { "id": "Mechanic.batida", "listens": ["Event.body_entered"] },
+  { "id": "Mechanic.apito", "listens": ["Event.body_entered", "Event.body_exited"] }
+]

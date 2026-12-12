@@ -1,0 +1,13 @@
+[
+  { "id": "StarThing.collider", "abstract": true, "friction": null, "bounce": null, "mass": null, "gravity": null },
+  { "id": "StarThing.collider.rigid_body" },
+  { "id": "StarThing.collider.static_body" },
+  { "id": "StarThing.collider.area" },
+  { "id": "StarThing.collider.character_body" },
+  { "id": "StarThing.collision_shape", "abstract": true, "offset": null },
+  { "id": "StarThing.collision_shape.rectangle_shape", "width": null, "height": null },
+  { "id": "StarThing.collision_shape.circle_shape", "radius": null },
+  { "id": "StarThing.collision_shape.capsule_shape", "radius": null, "height": null },
+  { "id": "Event.body_entered", "route": ["Mechanic.route.source"] },
+  { "id": "Event.body_exited", "route": ["Mechanic.route.source"] }
+]
