@@ -348,3 +348,29 @@ que a thing com um has > 1 ta expondo conteudo privado das suas subthings por fo
 | 4 | Os *thing methods* terminam em `_` e só perguntam o que a Thing é ou tem; respondem e não mudam nada. A família é fechada e cresce só com o sim do autor: `is_(&"x") -> bool` (a cadeia do id, as Tags e um Effect enquanto dura; substitui `is_a`, sem apelido) e `has_(&"x" = tudo) -> Array[Thing]` (o que eu tenho e que `is_(x)`, contando o que as minhas Tags trouxeram; nunca nulo, vazia quando não há; uma cópia). `is` é palavra reservada do GDScript, daí o `_`. |
 | 5 | `has_` fala só do primeiro nível: cada Thing responde por si, e quem quer descer pergunta ao `has_` de cada uma. A lista é `_has`, privada: só `add` e `remove` a mudam. |
 | 6 | Entra na 0.18.0, antes do T1, para os jogos migrarem uma vez só: D30 (o `has`), depois D31 (o `is`, a Tag e o Effect). A w4v3s segue com o A29. |
+
+## 18. As threads: o conteúdo compilado (pf:R22, 2026-12-11)
+
+Depois da 0.18.0. O D28 nasceu como "pôr tranca nos caches" que a lib enche na primeira pergunta. Na conversa com a
+cabeça o autor perguntou o que eram os caches ("me explica pra que cada cache serve"), onde eles moram na arquitetura
+("hoje na arquitetura temos drive, god, the, etc. os singletons [...] como esse pattern se conecta na arquitetura?") e
+como quem já resolveu isso resolve: "de certa forma a gente cria \"classes\" em json, da mesma forma que eu escrevo um
+\".py\" [...] como uma linguagem como python organiza isso? Com oque o Qud organiza isso? Como o Rimworld organiza isso?
+No sentido de, como esses jogos resolvem a content db reflexiva que estamos fazendo". Os três compilam o conteúdo na
+carga e depois só leem (o `__mro__` do Python, o `DefDatabase` e o `ResolveReferences` do RimWorld, os blueprints
+assados do Qud). E sobre os eventos: "concorda que nosso sistema de eventos tem q ser analogo a um sistema de
+comunicação assincrono?"; a cabeça respondeu que o contrato é de mensagem, mas a entrega dentro de uma partida tem que
+ser na hora (o evento é pergunta, o `held`, o determinismo), e que o assíncrono fica na fronteira; "vc ta certo. faz o
+plano", e, ao plano, "tudo recomendado":
+
+| # | Decisão |
+|---|---|
+| 1 | [P] O conteúdo é compilado no boot, depois da validação, e depois só se lê (D28): tipos, moldes, linhagens, definições dos eventos, espécies e nomes. As tabelas fecham; qualquer thread as lê sem tranca. |
+| 2 | [P] Um id que nenhum módulo escreveu vai para uma tabela à parte, com tranca (e não é recalculado toda vez). |
+| 3 | [P] A definição de um evento, que todo envio divide, é congelada: `add` e `remove` nela recusam e dizem por quê. |
+| 4 | [P] `register_type`, `load_types` e `Species.keep` são da thread principal e compilam de novo. |
+| 5 | [P] O que muda numa árvore só invalida aquela árvore (D33): sai o `Effect.epoch` global. Uma árvore é uma ilha, e uma ilha é jogada por uma thread de cada vez (isso é do jogo). |
+| 6 | [D] Dentro da árvore o evento é síncrono; [P] o que sai das coisas, o `Channel`, entrega na thread principal (D34): mandado de outra thread, é postado e entregue no próximo frame (`Channel.flush()`, pelo `God`), na ordem mandada. |
+| 7 | [P] O "já avisei" das marcas, a ordem de chegada das Tags e a conta dos nomes próprios passam cada um por uma tranca: são pequenos e fora do caminho quente. |
+| 8 | [P] Sai como `0.19.0`, com a w4v3s (A30, várias músicas ao mesmo tempo) em `0.2.1`. |
+

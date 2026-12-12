@@ -352,7 +352,9 @@ depois. Um ouvinte ouve um evento uma vez, mesmo com duas orelhas que batem.
 Quando o jogo termina, o `God` fecha todos os canais e solta a telemetria,
 `Channel.close_all()` (D24, sw1:R13): uma orelha que é um lambda segura o que
 ele usa, e uma coisa segura assim morre ali, e não na desmontagem do Godot,
-onde o processo terminava num crash.
+onde o processo terminava num crash. Quem ouve um canal é chamado na thread
+principal, mesmo quando o evento foi mandado de outra (D34, "Threads: o
+conteúdo compilado").
 
 - **O nome próprio** (D6). O `God` dá a cada coisa que monta, e a cada
   mecânica dela, o nome dela mais a conta das que já fez com esse nome:
@@ -596,10 +598,71 @@ campos de um jogo guardam ids, então o jogo diz, como dado, numa coisa do tipo
 
 ---
 
+## Threads: o conteúdo compilado
+
+A lib roda um jogo em mais de uma thread (D28, D33, D34, pf:R22): um compositor
+que escreve a música numa thread enquanto o palco roda na principal, duas
+partidas simuladas ao mesmo tempo. São três regras, como o Python guarda o
+`__mro__` na classe quando ela nasce, o RimWorld resolve os Defs na carga e o
+Caves of Qud conversa entre a thread do jogo e a da tela por uma fila.
+
+**1. O conteúdo é compilado no boot e depois só se lê (D28).** Quando o módulo
+ativa, depois da validação, o catálogo compila tudo o que sai do conteúdo
+(`ThingCatalog.compile`): cada tipo resolvido, o molde de cada coisa, as
+linhagens, a definição de cada evento, as espécies e os nomes. Cada tabela é
+uma `Kept`: fechada depois do boot, ninguém a escreve de novo, então montar uma
+coisa (`God.things.create`), perguntar o que ela é (`is_`), ler um campo
+(`attr`) e mandar um evento (`send`) funcionam em qualquer thread, sem tranca.
+Um id que nenhum módulo escreveu (um fato antigo como `pain`, um nome
+perguntado ao `is_` que não existe) é calculado uma vez e vai para uma tabela
+à parte, pequena, com tranca.
+
+- **A definição de um evento é congelada.** Ela é uma coisa só, dividida por
+  todas as vezes em que o evento acontece, em todas as threads: `add` e
+  `remove` nela são recusados e dizem por quê ("is the definition of an
+  event"). As mecânicas dela não guardam estado de um evento.
+- **Mudar o que é conhecido é da thread principal**, sem outra thread entre as
+  coisas: `God.things.register_type`, `load_types` e `Species.keep` compilam
+  de novo, e trocar de módulo também.
+- O boot paga a conta: o molde de cada coisa nasce ali, e não na primeira vez
+  em que alguém a monta. Um script de coisa cujo `_init` faz algo além de
+  preparar a própria coisa passa a fazê-lo no boot.
+
+**2. O que muda numa árvore só invalida aquela árvore (D33).** Um `add` ou um
+`remove` marca "a recalcular" a coisa mexida e o que está abaixo dela: a união
+das Tags (`effect()`) e o universo de uma mecânica. Não existe mais o
+`Effect.epoch`, um número global que qualquer `add` movia para o jogo inteiro.
+Uma árvore é uma ilha: uma partida, um universo, uma composição.
+
+**3. O canal entrega na thread principal (D34).** Dentro da árvore, um evento
+continua como sempre foi, em qualquer thread: na hora, em ordem, com resposta
+(quem manda lê o `held` e as marcas na volta). O que sai das coisas, as orelhas
+de um `Channel`, o `on_event` e a telemetria, é de uma tela, um log, um teste,
+e uma tela não pode ser chamada na thread de um compositor. Então um evento
+mandado numa thread à parte é postado, e a thread principal entrega o que foi
+postado, na ordem em que foi mandado, em `Channel.flush()`, que o `God` chama a
+cada frame; um teste ou uma ferramenta sem frames chama o `flush` quando a
+thread termina. Mandado da principal, o evento é ouvido na hora, como antes.
+Um canal fechado numa thread à parte (o do universo que morre lá) fecha no
+`flush`. Uma thread não posta nada quando ninguém ouve. Abra o canal, assine e
+ponha a telemetria na thread principal.
+
+**O que continua do jogo:** uma mesma árvore de coisas é jogada por uma thread
+de cada vez. Quem ouve um canal e lê as coisas de uma árvore que outra thread
+está jogando lê por conta própria: copie o que precisa nas marcas do evento. O
+`God.media`, o `God.saves` e a carga de módulos são da thread principal.
+
+A prova é `tests/test_threads.gd`: uma partida numa thread é a partida guardada,
+e seis de uma vez, com o módulo recém-lido, também (`stress` na linha de
+comando joga cinquenta rodadas). Uma corrida não falha toda vez: sem a
+compilação, o estresse morria com um objeto já liberado.
+
+---
+
 ## ⚠️ Nomes reservados
 
 GDScript **não tem namespace**. Todo `class_name` da lib ocupa o registro
-global do projeto inteiro. Um jogo que declarar qualquer um destes 74 nomes
+global do projeto inteiro. Um jogo que declarar qualquer um destes 75 nomes
 colide com a engine:
 
 ```
@@ -610,18 +673,18 @@ D5Manager         Def                     DefManager        Dice
 Directories       DirectoriesParser       DivideOperator    DrawValidator
 EarsValidator     Effect                  EffectValidator   Event
 Flow              Game                    HasValidator      HookValidator
-JsonLoader        KindDef                 Lang              Loader
-Match             Mechanic                MediaHub          Menu
-ModuleInfo        ModuleManager           MultiplyOperator  Overlay
-Palette           Parser                  ParserManager     PathManager
-Record            Refs                    RefsValidator     ResourceManager
-RuleHub           RulesParser             SaveHub           SceneFlow
-SceneLoader       ScriptBindingValidator  ScriptLoader      SeedRng
-ShaderLoader      SoundLoader             Species           SpeciesValidator
-SubtractOperator  Tag                     TextureLoader     Thing
-ThingAssembler    ThingCatalog            ThingHub          ThingOperator
-ThingType         Universe                Validator         View
-ViewHost          World
+JsonLoader        Kept                    KindDef           Lang
+Loader            Match                   Mechanic          MediaHub
+Menu              ModuleInfo              ModuleManager     MultiplyOperator
+Overlay           Palette                 Parser            ParserManager
+PathManager       Record                  Refs              RefsValidator
+ResourceManager   RuleHub                 RulesParser       SaveHub
+SceneFlow         SceneLoader             ScriptBindingValidatorScriptLoader
+SeedRng           ShaderLoader            SoundLoader       Species
+SpeciesValidator  SubtractOperator        Tag               TextureLoader
+Thing             ThingAssembler          ThingCatalog      ThingHub
+ThingOperator     ThingType               Universe          Validator
+View              ViewHost                World
 ```
 
 Três nomes já foram cedidos aos jogos de propósito, porque eram genéricos
