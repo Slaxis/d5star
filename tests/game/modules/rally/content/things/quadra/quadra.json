@@ -5,13 +5,14 @@
   { "id": "Thing.dice.rally", "count": 2 },
   { "id": "Species.dado", "type": "ref", "of": "dice" },
 
-  { "id": "Thing.bola", "x": 40, "y": 20, "vx": 1, "vy": 0, "speed": 2, "is": ["Tag.rapida"], "has": ["Mechanic.voo"],
+  { "id": "Thing.bola", "x": 40, "y": 20, "vx": 1, "vy": 0, "speed": 2, "is": ["Tag.rapida"],
+    "has": { "Mechanic.voo": {}, "skin": { "asset": "pixel", "colors": { "main": "#ffffff" } } },
     "species": { "x": "int", "y": "int", "vx": "int", "vy": "int", "speed": "rapidez" } },
   { "id": "Species.stat.rapidez", "max": 12 },
   { "id": "Tag.rapida" },
   { "id": "Thing.raquete", "abstract": true, "y": 20, "size": 8, "pace": 1, "skill": 4, "pontos": { "now": 0, "max": 99 },
     "species": { "x": "int", "y": "int", "size": "int", "pace": "int", "skill": "stat", "side": "text", "pontos": "box" },
-    "has": ["Mechanic.jogador.maquina"] },
+    "has": { "Mechanic.jogador.maquina": {}, "skin": { "asset": "pixel", "colors": { "main": "#d9d9e6" } } } },
   { "id": "Thing.raquete.esquerda", "side": "esquerda", "lado": "oeste", "x": 2 },
   { "id": "Thing.raquete.direita", "side": "direita", "lado": "leste", "x": 77 },
 

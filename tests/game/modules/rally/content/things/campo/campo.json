@@ -10,6 +10,13 @@
   { "id": "Thing.poste", "has": { "static_body": {}, "rectangle_shape": { "width": 2, "height": 20 }, "point_light": { "radius": 40 } } },
   { "id": "Thing.risco", "has": { "static_body": {}, "segment_shape": { "a": [0, 0], "b": [10, 0] } } },
 
+  { "id": "Thing.palhaco", "has": { "rigid_body": {}, "capsule_shape": { "radius": 2, "height": 6 },
+    "skin": { "asset": "pixel", "colors": { "main": "#ff3030" }, "offset": [0, -1] } } },
+  { "id": "Thing.letreiro", "has": { "skin": { "glyph": "@", "colors": { "main": "#ffd080" } } } },
+  { "id": "Thing.pixel", "chroma": "giz" },
+  { "id": "Chroma.giz", "keys": { "main": "#ffffff" } },
+  { "id": "Palette.lousa", "colors": { "main": "#203020", "giz": "#f0f0f0" } },
+  { "id": "Thing.quadro", "has": { "skin": { "glyph": "#", "colors": "lousa" } } },
   { "id": "StarThing.collision_shape.segment_shape", "a": null, "b": null },
   { "id": "Mechanic.batida", "listens": ["Event.body_entered"] },
   { "id": "Mechanic.apito", "listens": ["Event.body_entered", "Event.body_exited"] }
