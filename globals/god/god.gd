@@ -39,6 +39,11 @@ func _ready() -> void:
 	Drive.active_module_changed.connect(_leave_out_broken_mods)
 	saves.apply_settings(saves.load_settings())
 
+# What the threads apart sent to who hears a channel, a screen, a log, is delivered here, on the main thread, each
+# frame (D34).
+func _process(_delta: float) -> void:
+	Channel.flush()
+
 # The game ends (D24, sw1:R13): every channel closes here, after the scene and the autoloads of the game left the
 # tree, and before Godot takes the classes down. What an ear held dies now, with `Channel` still there to close its
 # own channel; left for later, each such Thing ended in a script error and the process in a crash.
