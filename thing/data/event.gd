@@ -68,6 +68,9 @@ const ROUTE := "route"
 # is warned of once, for the species known (D12b).
 static var _looked: Dictionary = {}
 static var _looked_epoch: int = -1
+# One thread at a time reads and writes them (D28): a mark is warned of once,
+# whichever thread sends it first.
+static var _looked_lock: Mutex = Mutex.new()
 
 # --- Data ---
 
@@ -117,6 +120,8 @@ static func make(id: String, marks: Dictionary = {}, from: Thing = null, about: 
 ## a mark its definition does not declare, or one of another species, each
 ## once. Its definition declares no species: nothing.
 static func warn_marks(id: String, e: Event) -> Array[String]:
+	var fresh: Dictionary = {}
+	_looked_lock.lock()
 	if _looked_epoch != Species.epoch:
 		_looked.clear()
 		_looked_epoch = Species.epoch
@@ -124,11 +129,11 @@ static func warn_marks(id: String, e: Event) -> Array[String]:
 	if seen == null:
 		seen = {}
 		_looked[id] = seen
-	var fresh: Dictionary = {}
 	for mark: Variant in e.data:
 		if not (seen as Dictionary).has(mark):
 			(seen as Dictionary)[mark] = true
 			fresh[mark] = e.data[mark]
+	_looked_lock.unlock()
 	if fresh.is_empty():
 		return [] as Array[String]
 	return marks_wrong(e, fresh)

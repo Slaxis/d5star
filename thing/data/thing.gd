@@ -59,6 +59,8 @@ const ID_DOT := Content.ID_DOT
 const LISTENS := "listens"
 const PRIORITY := "priority"
 const ORDER_MAX := 100
+## What a frozen Thing says when something would change it (D28).
+const FROZEN := "Thing '%s' is the definition of an event, shared by every time it happens: it %s no Thing (D28)"
 
 ## The catalog of the module, which God hands at boot (D14a): what a Thing
 ## inherits, and what makes a Thing of a name. The Thing reads it, and never
@@ -140,8 +142,13 @@ var _lineage_id: String = "
 "
 var _lineage_ancestor: String = "
 "
-# The name of each id asked, as `is_` reads it (D16): a few ids, asked often.
-static var _name_keys: Dictionary = {}
+# Whether it is frozen (D28): the definition of an event, which every time the
+# event happens shares, on any thread. All it reads of itself was read when it
+# froze, and it takes no Thing and loses none.
+var _frozen: bool = false
+# The name of each id asked, as `is_` reads it (D16): the ids and the names of
+# the content, learned at the boot, and a few others, kept apart (D28).
+static var _name_keys: Kept = Kept.new()
 
 # --- Tools ---
 
@@ -153,12 +160,11 @@ static func name_of(id: String) -> String:
 ## The name in an id as a StringName, `&"esquerda"`, kept once worked out:
 ## what `is_` and a lineage compare.
 static func key_of(id: String) -> StringName:
-	var known: Variant = _name_keys.get(id)
+	var known: Variant = _name_keys.find(id)
 	if known != null:
 		return known
 	var key := StringName(name_of(id))
-	if _name_keys.size() < 4096:
-		_name_keys[id] = key
+	_name_keys.keep(id, key)
 	return key
 
 ## The name of the parent an id says: `raquete` in `thing.raquete.esquerda`,
@@ -335,11 +341,10 @@ func is_(name: StringName = &"") -> Variant:
 	if name == &"":
 		var carried: Array[Tag] = _is.duplicate()
 		return carried
-	var key: Variant = _name_keys.get(name)
+	var key: Variant = _name_keys.find(name)
 	if key == null:
 		key = Thing.key_of(String(name))
-		if _name_keys.size() < 4096:
-			_name_keys[name] = key
+		_name_keys.keep(name, key)
 	if lineage().has(key):
 		return true
 	for tag: Tag in _is:
@@ -375,6 +380,9 @@ func text(key: String, default_value: String = "") -> String:
 func add(thing: Thing) -> bool:
 	if thing == null or thing == self or _has.has(thing) or (thing is Tag and _is.has(thing as Tag)):
 		return false
+	if _frozen or thing._frozen:
+		push_error(FROZEN % [(self if _frozen else thing).thing_id, "takes" if _frozen else "goes in"])
+		return false
 	var at: Thing = self
 	while at != null:
 		if at == thing:
@@ -407,6 +415,9 @@ func add(thing: Thing) -> bool:
 ## nothing, and hears this Thing no more.
 func remove(thing: Thing) -> void:
 	if thing == null:
+		return
+	if _frozen and (_has.has(thing) or (thing is Tag and _is.has(thing as Tag))):
+		push_error(FROZEN % [thing_id, "loses"])
 		return
 	if thing is Tag and _is.has(thing as Tag):
 		(thing as Tag)._detaching()
@@ -537,6 +548,54 @@ func _read_below() -> void:
 				_kids[name] = [] as Array[Thing]
 			(_kids[name] as Array[Thing]).append(one)
 	_below_ok = true
+
+# Freezes it (D28): it and every Thing in it read now all they read of
+# themselves once, what they listen to, the species of their fields, their
+# lineage, the union of their Tags, so that no thread writes them after; and
+# from here on `add` and `remove` refuse. The catalog freezes the definition
+# of an event, and the mechanics of its `route`.
+func _freeze() -> void:
+	var all: Array = [self]
+	var at: int = 0
+	while at < all.size():
+		var one: Thing = all[at]
+		at += 1
+		for inside: Thing in one._has:
+			all.append(inside)
+		for tag: Tag in one._is:
+			all.append(tag)
+	for one: Thing in all:
+		one._read_ears()
+		one._read_declared()
+		if catalog != null:
+			one.lineage()
+		one.effect()
+		if one is Tag:
+			(one as Tag)._work()
+		if one is Mechanic:
+			(one as Mechanic).universe()
+		var _named: StringName = one.proper_name
+	_read_below()
+	for one: Thing in all:
+		one._frozen = true
+
+# The names the content writes, learned at the boot (D28): each id and each
+# name, by its text and by its StringName, as `is_` and `key_of` ask them.
+static func _learn(ids: Array[String]) -> void:
+	for id: String in ids:
+		var key := StringName(name_of(id))
+		_name_keys.keep(id, key)
+		_name_keys.keep(StringName(id), key)
+
+static func _names_open() -> void:
+	_name_keys.open()
+
+static func _names_close() -> void:
+	_name_keys.close()
+
+## The names asked that the content does not write, kept apart (D28).
+static func late_names() -> Array:
+	return _name_keys.late_keys()
 
 # What reaches it changed (D33): a Tag came to it or left it, or it went in or
 # out of a host. It and every Thing below it, in a `has` or an `is`, work out

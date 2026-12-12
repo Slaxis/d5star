@@ -399,6 +399,11 @@ func layers(thing_id: String) -> Array[Dictionary]:
 		return [] as Array[Dictionary]
 	return dm.layers(thing_id)
 
+# The name of each Thing the active modules write, a template too, sorted.
+func thing_names() -> Array[String]:
+	var dm: DefManager = _m(DefManager.ID) as DefManager
+	return dm.thing_names() if dm != null else [] as Array[String]
+
 # --- Path API ---
 
 func _all_content_roots() -> Array[String]:
