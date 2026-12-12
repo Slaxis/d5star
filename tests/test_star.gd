@@ -35,6 +35,10 @@ func tests() -> Array:
 		"test_a_glyph_skin_mounts_no_sprite_and_gives_its_glyph_and_colors",
 		"test_a_glyph_skin_takes_the_colors_of_a_palette",
 		"test_the_rally_dresses_its_ball_and_rackets_by_their_skins",
+		"test_a_glyph_skin_may_be_a_drawing_of_lines_with_a_legend_of_keys",
+		"test_cells_give_each_drawn_cell_with_the_color_of_its_key",
+		"test_a_glyph_of_one_character_is_one_cell_of_the_first_color",
+		"test_the_validator_says_a_legend_that_does_not_fit_its_glyph",
 	]
 
 func _make(name: String) -> Thing:
@@ -261,6 +265,44 @@ func test_the_rally_dresses_its_ball_and_rackets_by_their_skins(h: TestHelper) -
 		var sprite: SpriteThing2D = _child_of(node, "SpriteThing2D") as SpriteThing2D
 		h.assert_true(sprite != null and sprite.texture != null, "the %s is dressed" % name)
 		node.free()
+
+# The mascot is a drawing of three lines, and its legend says the key of each cell: the face, the arms, the body (D40).
+func test_a_glyph_skin_may_be_a_drawing_of_lines_with_a_legend_of_keys(h: TestHelper) -> void:
+	var mascot: Thing = _make("mascote")
+	var node: Node2D = Thing2D.mount(mascot)
+	h.assert_eq(node.get_child_count(), 0, "a drawing puts no node either")
+	node.free()
+	var drawn: Dictionary = (mascot.has_("skin")[0] as StarThing).call("glyph")
+	h.assert_eq(drawn["lines"], [" o ", "/|\\", "/ \\"], "its lines, as written")
+	h.assert_eq(drawn["legend"], [" c ", "bab", "b b"], "its legend, as written")
+	h.assert_eq(drawn["glyph"], [" o ", "/|\\", "/ \\"], "the glyph as written")
+
+# Cell by cell, left to right and top to bottom, with no empty one: the face in its colour, the arms in red.
+func test_cells_give_each_drawn_cell_with_the_color_of_its_key(h: TestHelper) -> void:
+	var cells: Array[Dictionary] = (_make("mascote").has_("skin")[0] as StarThing).call("cells")
+	h.assert_eq(cells.size(), 6, "six cells drawn, the spaces left empty")
+	h.assert_eq([cells[0]["x"], cells[0]["y"], cells[0]["glyph"], cells[0]["key"]], [1, 0, "o", "c"], "the face first")
+	h.assert_eq((cells[0]["color"] as Color).to_html(false), "ffd080", "in the face's colour")
+	h.assert_eq([cells[2]["glyph"], cells[2]["key"], (cells[2]["color"] as Color).to_html(false)], ["|", "a", "ff3030"], "the body's middle by its own key")
+	h.assert_eq(cells.map(func(c: Dictionary) -> String: return c["key"]), ["c", "b", "a", "b", "b", "b"], "each cell's key, in order")
+
+# A sign of one character, with no legend, is one cell in the first colour it writes.
+func test_a_glyph_of_one_character_is_one_cell_of_the_first_color(h: TestHelper) -> void:
+	var cells: Array[Dictionary] = (_make("letreiro").has_("skin")[0] as StarThing).call("cells")
+	h.assert_eq(cells.size(), 1, "one cell")
+	h.assert_eq([cells[0]["glyph"], cells[0]["key"], (cells[0]["color"] as Color).to_html(false)], ["@", "main", "ffd080"], "its character, key and colour")
+
+# A legend of another shape than its glyph, or with a key that has no colour, is said at the boot.
+func test_the_validator_says_a_legend_that_does_not_fit_its_glyph(h: TestHelper) -> void:
+	var sign: Thing = _make("letreiro")
+	var skin: StarThing = sign.has_("skin")[0] as StarThing
+	skin.data["glyph"] = ["ab", "c"]
+	skin.data["legend"] = ["xy", "zz"]
+	skin.data["colors"] = { "x": "#ffffff" }
+	var said: Array[String] = StarValidator.new().issues_of("thing.letreiro", sign)
+	h.assert_eq(said.size(), 2, "two lines: %s" % [said])
+	h.assert_true(said.any(func(l: String) -> bool: return l.contains("legend of another shape")), "the shape")
+	h.assert_true(said.any(func(l: String) -> bool: return l.contains("keys y, z")), "and the keys with no colour")
 
 func _child_of(node: Node, kind: String) -> Node:
 	for child: Node in node.get_children():
