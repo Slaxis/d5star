@@ -43,6 +43,8 @@ pra frente".
 | P19 | O mod quebrado | D29 | O major das Things |
 | P20 | O que a coisa é e o que ela tem | D30, D31, D32 | O major das Things |
 | P21 | Depois da 0.18 | T19 | |
+| P22 | O contrato dos campos | D35 | |
+| P23 | O determinismo | D36 | |
 
 ## Backlog
 
@@ -115,6 +117,8 @@ pra frente".
 | D32 | [D] 2026-12-11 (do D31; "1 concordo em ler com o is_") ler as Tags e os Effects de uma Thing: o thing method `is_()` sem nome devolve uma cópia do que ela carrega no `is` (as Tags e os Effects, na ordem), como o `has_()` sem nome devolve o que ela tem; com nome, continua `bool`. O sw1 lia o `_is` privado no inspetor e nos decretos. Junto, o S1 do D31: o README diz que uma subclasse não pode reusar os nomes privados da Thing (`_has`, `_is`, `_union`, `_host`) | 0.18.0 |
 | D33 | [P] 2026-12-11 (do D28; [D] "tudo recomendado") o que muda numa árvore só invalida aquela árvore: um `add` ou um `remove` marca "a recalcular" a Thing mexida e o que está abaixo dela, e o `Effect.epoch` global sai. Hoje todo `add`, em qualquer árvore, invalida a união das Tags de todas as Things do jogo e o `universe()` de toda mecânica; entre threads, um incremento perdido faz uma Thing não ver a própria mudança |  |
 | D34 | [P] 2026-12-11 (do D28; [D] "concorda que nosso sistema de eventos tem q ser analogo a um sistema de comunicação assincrono?", "vc ta certo", "tudo recomendado") o canal entrega na thread principal: dentro da árvore o `send` continua na hora, em ordem, com resposta (o evento é pergunta, o `held`, o determinismo); o que sai das Things, os ouvidos de um `Channel`, o `on_event` e a telemetria, é entregue na thread principal. Um evento mandado de outra thread entra numa fila e é entregue no próximo frame, na ordem mandada (`Channel.flush()`, que o `God` chama a cada frame); mandado da principal, nada muda. Quem ouve um canal é tela, log ou teste, e uma tela não pode ser chamada na thread do compositor |  |
+| D35 | [D] 2026-12-12 "o contrato da thing tem q cobrir todas as situações plausiveis e restringir comportamentos que furem isso"; "a gente faz .data -> ._data (acesso direto eh privado) e cria um setter getter". O campo se escreve por uma porta só: `data` vira `_data`, privado, a leitura é o `attr()` (que já existe) e a escrita um método da Thing; `Box.fill` e `Box.empty` passam por ela. A desenhar no plano: o nome do método e o da leitura crua (sem os efeitos); uma lista ou um mapa lido não pode ser alterado por dentro; as marcas de um `Event`, que é uma Thing, passam pela mesma porta; um validador do boot aponta o script que acessa `._data` de fora. Sem contador de escritas por ora (o Python pôs um em cada dicionário, PEP 509, e tirou, PEP 699): com a porta, somar um número depois é uma linha. Hoje: o tcs já lê tudo pelo `attr()`; o sw1 tem uns 3300 usos de `data` e o pf uns 600 |  |
+| D36 | [P] 2026-12-12 (da conversa do `changes`; o autor: "um hash disso seria uma maneira compacta de assinar") a assinatura do estado de uma árvore: um hash do que ela é, tem e guarda, calculado sob pedido, para conferir determinismo (a mesma semente dá a mesma sequência de hashes, turno a turno) e achar o turno em que duas partidas divergem. Não é para cache: para isso é o `changes` (D33) |  |
 
 ## Pedidos
 
