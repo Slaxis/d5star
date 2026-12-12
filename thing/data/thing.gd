@@ -111,6 +111,12 @@ var _is: Array[Tag] = []
 # of no other (D33).
 var _union: Tag = null
 var _union_ok: bool = false
+
+## How many times a Thing or a Tag came into it or left it, or into or out of
+## anything inside it (D33): what a game keeps of a tree, a price, a reach,
+## holds while this stays the same, `[proper_name, changes]`. It counts who
+## came and went, not what a field holds; and each tree counts its own.
+var changes: int = 0
 # What it listens to, read from `listens` once (D10b): the names, whether `*`
 # is one of them, and the place of each name a map gives (D27).
 var _listens: Array[StringName] = []
@@ -399,11 +405,13 @@ func add(thing: Thing) -> bool:
 		_is.append(thing as Tag)
 		thing._host = weakref(self)
 		_tree_changed()
+		_changed_inside()
 		(thing as Tag)._attached()
 		return true
 	_has.append(thing)
 	thing._host = weakref(self)
 	thing._tree_changed()
+	_changed_inside()
 	if thing is Mechanic:
 		mechanics.append(thing as Mechanic)
 		(thing as Mechanic).attach(self)
@@ -424,6 +432,7 @@ func remove(thing: Thing) -> void:
 		_is.erase(thing)
 		thing._host = null
 		_tree_changed()
+		_changed_inside()
 		return
 	if not _has.has(thing):
 		return
@@ -433,6 +442,7 @@ func remove(thing: Thing) -> void:
 	_has.erase(thing)
 	thing._host = null
 	thing._tree_changed()
+	_changed_inside()
 	_below_changed()
 
 ## Sends `id` (D27): an event `about` a Thing, or about nobody, that finds its
@@ -612,6 +622,16 @@ func _tree_changed() -> void:
 			todo.append(one)
 		for tag: Tag in at._is:
 			todo.append(tag)
+
+# Something came into it or left it (D33): it, and each Thing up its chain,
+# counts one more change.
+func _changed_inside() -> void:
+	var at: Thing = self
+	var seen: int = 0
+	while at != null and seen < 256:
+		at.changes += 1
+		at = at.host
+		seen += 1
 
 # What listens below it changed: it, and each Thing up its chain, works it out
 # again the next time an event asks.

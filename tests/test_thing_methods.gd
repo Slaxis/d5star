@@ -33,6 +33,9 @@ func tests() -> Array:
 		"test_an_add_in_one_tree_leaves_the_union_of_another_untouched",
 		"test_an_effect_around_reaches_what_is_below_after_it_comes",
 		"test_a_thing_moved_reads_the_effects_of_its_new_host",
+		"test_what_comes_or_goes_counts_in_the_thing_and_in_each_host_above",
+		"test_a_change_counts_in_no_sibling_and_in_no_other_tree",
+		"test_a_thing_moved_counts_in_the_host_it_left_and_in_the_one_it_came_to",
 		"test_a_tag_in_has_stops_the_boot",
 		"test_what_only_an_effect_writes_stops_the_boot_elsewhere",
 		"test_is_a_is_gone",
@@ -283,6 +286,58 @@ func test_a_thing_moved_reads_the_effects_of_its_new_host(h: TestHelper) -> void
 	plain.add(ball)
 	h.assert_eq(int(ball.attr("speed")), speed, "moved back, the ball reads as before")
 	h.assert_true(flight.universe() == null, "and its flight plays on none again")
+
+# Each Thing counts what came into it or left it, and into or out of anything inside it (D33): a Tag that comes to a
+# ball counts in the ball, in its racket and in the court above, one each; and one more each when it goes. What a
+# field holds is not counted.
+func test_what_comes_or_goes_counts_in_the_thing_and_in_each_host_above(h: TestHelper) -> void:
+	var court: Thing = God.things.create("esquerda") as Thing
+	var racket: Thing = God.things.create("esquerda") as Thing
+	var ball: Thing = God.things.create("bola") as Thing
+	court.add(racket)
+	racket.add(ball)
+	var before: Array[int] = [court.changes, racket.changes, ball.changes]
+	var slow := Effect.new()
+	slow.data = { "mods": { "speed": "-1" } }
+	ball.add(slow)
+	h.assert_eq([court.changes, racket.changes, ball.changes] as Array[int], [before[0] + 1, before[1] + 1, before[2] + 1] as Array[int],
+		"an effect that comes to the ball counts one in the ball, in its racket and in the court")
+	ball.remove(slow)
+	h.assert_eq([court.changes, racket.changes, ball.changes] as Array[int], [before[0] + 2, before[1] + 2, before[2] + 2] as Array[int],
+		"and one more in each when it goes")
+	ball.data["speed"] = 9
+	h.assert_eq(ball.changes, before[2] + 2, "a field written counts nothing: it counts who came and went")
+	racket.remove(ball)
+	h.assert_eq([court.changes, racket.changes, ball.changes] as Array[int], [before[0] + 3, before[1] + 3, before[2] + 2] as Array[int],
+		"a Thing that leaves counts in who lost it and above, not in itself")
+
+# A change counts up its own chain only: a sibling, and a Thing of another tree, count nothing.
+func test_a_change_counts_in_no_sibling_and_in_no_other_tree(h: TestHelper) -> void:
+	var court: Thing = God.things.create("esquerda") as Thing
+	var left: Thing = God.things.create("esquerda") as Thing
+	var right: Thing = God.things.create("esquerda") as Thing
+	var other: Thing = God.things.create("esquerda") as Thing
+	court.add(left)
+	court.add(right)
+	var was_court: int = court.changes
+	var was_right: int = right.changes
+	var was_other: int = other.changes
+	left.add(God.things.create("bola") as Thing)
+	h.assert_eq(court.changes, was_court + 1, "a ball that comes to the left racket counts in the court above it")
+	h.assert_eq(right.changes, was_right, "not in the racket beside it")
+	h.assert_eq(other.changes, was_other, "and not in a racket of another tree")
+
+# A Thing that changes host counts in both chains: in the one it left and in the one it came to.
+func test_a_thing_moved_counts_in_the_host_it_left_and_in_the_one_it_came_to(h: TestHelper) -> void:
+	var from: Thing = God.things.create("esquerda") as Thing
+	var to: Thing = God.things.create("esquerda") as Thing
+	var ball: Thing = God.things.create("bola") as Thing
+	from.add(ball)
+	var was_from: int = from.changes
+	var was_to: int = to.changes
+	to.add(ball)
+	h.assert_eq(from.changes, was_from + 1, "the racket the ball left counts one")
+	h.assert_eq(to.changes, was_to + 1, "and the racket it came to counts one")
 
 # A Tag stays in `is`: a Tag written in `has` stops the boot and says where to write it; and a Thing in `is` that is
 # no Tag stops it too.

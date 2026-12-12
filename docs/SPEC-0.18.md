@@ -373,4 +373,7 @@ plano", e, ao plano, "tudo recomendado":
 | 6 | [D] Dentro da árvore o evento é síncrono; [P] o que sai das coisas, o `Channel`, entrega na thread principal (D34): mandado de outra thread, é postado e entregue no próximo frame (`Channel.flush()`, pelo `God`), na ordem mandada. |
 | 7 | [P] O "já avisei" das marcas, a ordem de chegada das Tags e a conta dos nomes próprios passam cada um por uma tranca: são pequenos e fora do caminho quente. |
 | 8 | [P] Sai como `0.19.0`, com a w4v3s (A30, várias músicas ao mesmo tempo) em `0.2.1`. |
+| 9 | [P] Cada Thing conta o que entrou e saiu dela e do que está dentro dela, `changes` (D33, 2026-12-12): o sinal para o cache do jogo, no lugar do `Effect.epoch`, que o sw1 lia. O autor: "se eu fizer nome completo da thing + contagem isso é pra mim um \"id temporal\" da thing no jogo"; é o id temporal da composição, não do estado: um campo escrito não conta. |
+| 10 | [D] 2026-12-12: "o contrato da thing tem q cobrir todas as situações plausiveis e restringir comportamentos que furem isso"; "a gente faz .data -> ._data (acesso direto eh privado) e cria um setter getter". Vira o D35, item próprio: o Python, o RimWorld e o Qud passam os campos que importam por uma porta, e nenhum mantém um contador do estado inteiro (o Python pôs um em cada dicionário, PEP 509, e tirou, PEP 699). |
+| 11 | [D] 2026-12-12: um release leva aos jogos um plano de ação, e a lib não se prova rodando os jogos antigos: "a D5star pode quebrar os games pq nao tem problema, eu quero ela enxuta e nao um contrato versatil entre versões de games". |
 

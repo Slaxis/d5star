@@ -634,6 +634,16 @@ das Tags (`effect()`) e o universo de uma mecânica. Não existe mais o
 `Effect.epoch`, um número global que qualquer `add` movia para o jogo inteiro.
 Uma árvore é uma ilha: uma partida, um universo, uma composição.
 
+Para o cache do jogo, cada coisa conta o que entrou e saiu: `changes` soma um
+na coisa que ganhou ou perdeu uma coisa, uma Tag ou um Effect, e em cada host
+acima dela, até o topo. Uma conta cara que o jogo guarda (os hexels que uma
+tribo serve, o preço de um kit) vale enquanto o `changes` de quem ela olha é o
+mesmo: `partida.changes` para a partida inteira, `tribo.changes` para o que
+está na tribo. O par `[proper_name, changes]` diz "esta coisa, nesta
+composição". Ele conta **quem entrou e saiu, não o que um campo guarda**: um
+`data["vida"] = 3` não soma nada (a porta única dos campos é o D35), e a conta
+recomeça do zero numa partida carregada.
+
 **3. O canal entrega na thread principal (D34).** Dentro da árvore, um evento
 continua como sempre foi, em qualquer thread: na hora, em ordem, com resposta
 (quem manda lê o `held` e as marcas na volta). O que sai das coisas, as orelhas
