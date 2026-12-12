@@ -16,6 +16,8 @@
   { "id": "Thing.pixel", "chroma": "giz" },
   { "id": "Chroma.giz", "keys": { "main": "#ffffff" } },
   { "id": "Palette.lousa", "colors": { "main": "#203020", "giz": "#f0f0f0" } },
+  { "id": "Thing.mascote", "has": { "skin": { "glyph": [" o ", "/|\\", "/ \\"], "legend": [" c ", "bab", "b b"],
+    "colors": { "c": "#ffd080", "b": "#3060ff", "a": "#ff3030" } } } },
   { "id": "Thing.quadro", "has": { "skin": { "glyph": "#", "colors": "lousa" } } },
   { "id": "StarThing.collision_shape.segment_shape", "a": null, "b": null },
   { "id": "Mechanic.batida", "listens": ["Event.body_entered"] },

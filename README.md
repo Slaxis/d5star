@@ -558,7 +558,7 @@ As partes do módulo da lib:
 | `StarThing.collision_shape.rectangle_shape` | `width`, `height`, `offset` |
 | `StarThing.collision_shape.circle_shape` | `radius`, `offset` |
 | `StarThing.collision_shape.capsule_shape` | `radius`, `height` (a altura inteira), `offset` |
-| `StarThing.skin` | uma imagem, `asset` pintado pela chroma com `colors` (um mapa das chaves, cada uma `"#rrggbb"` ou Color, ou o id de uma paleta), `sheet` (`[colunas, linhas]`), `offset`; ou um caractere, `glyph` com `colors`, que não põe nó |
+| `StarThing.skin` | uma imagem, `asset` pintado pela chroma com `colors` (um mapa das chaves, cada uma `"#rrggbb"` ou Color, ou o id de uma paleta), `sheet` (`[colunas, linhas]`), `offset`; ou um desenho em caracteres, `glyph` (um caractere, ou as linhas do desenho) com `colors` e, nas linhas, a `legend` (D40), que não põe nó |
 | `StarThing.point_light` | `color` (`"#rrggbb"`), `energy`, `radius` (redonda, do centro à borda), `offset`; uma Thing tem quantas luzes quiser |
 
 - **O número de um corpo** é o dele, escrito na parte ou no lugar que a Thing
@@ -583,7 +583,15 @@ As partes do módulo da lib:
   `SpriteThing2D`, que o jogo repinta quando as cores mudam,
   `sprite.repaint({ "main": cor })`; uma pele de caractere não põe nó, e um
   jogo que desenha em caracteres, como a grade do Pocket Festival, lê
-  `pele.glyph()`: `{ "glyph": "@", "colors": { "main": Color(...) } }`. A
+  `pele.glyph()`: `{ "glyph": "@", "colors": { "main": Color(...) } }`. Um
+  desenho de várias linhas (D40) tem uma `legend` do mesmo formato, cuja letra
+  em cada célula é a chave da cor dela (um espaço é uma célula vazia), e
+  `pele.cells()` dá célula a célula `{ "x", "y", "glyph", "key", "color" }`:
+
+  ```json
+  "skin": { "glyph": [" o ", "/|\\", "/ \\"], "legend": [" c ", "bab", "b b"],
+            "colors": { "c": "#ffd080", "b": "#3060ff", "a": "#ff3030" } }
+  ``` A
   imagem de uma pele é a de um sprite, e a chroma é a dele (veja "As cores dos
   sprites"). O rally se veste assim: a bola e as raquetes são um pixel branco,
   a chave da chroma `giz`, e a bola fica laranja enquanto acelera.
