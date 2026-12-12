@@ -29,6 +29,12 @@ func tests() -> Array:
 		"test_the_validator_says_what_each_star_thing_finds_wrong",
 		"test_a_light_becomes_a_light_thing_2d_child_with_its_numbers",
 		"test_a_thing_may_have_a_light_and_a_body",
+		"test_a_skin_paints_its_asset_with_its_colors",
+		"test_a_thing_with_a_skin_mounts_a_sprite_child",
+		"test_repaint_changes_the_colors_of_the_sprite",
+		"test_a_glyph_skin_mounts_no_sprite_and_gives_its_glyph_and_colors",
+		"test_a_glyph_skin_takes_the_colors_of_a_palette",
+		"test_the_rally_dresses_its_ball_and_rackets_by_their_skins",
 	]
 
 func _make(name: String) -> Thing:
@@ -203,6 +209,58 @@ func test_a_thing_may_have_a_light_and_a_body(h: TestHelper) -> void:
 	var light: LightThing2D = _child_of(node, "LightThing2D") as LightThing2D
 	h.assert_eq([light.color, light.energy, light.texture.get_width()], [Color.WHITE, 1.0, 80], "and a white light of 40")
 	node.free()
+
+# The clown's skin paints the rally's pixel, drawn white, the key of the chalk, in its red.
+func test_a_skin_paints_its_asset_with_its_colors(h: TestHelper) -> void:
+	var skin: StarThing = _make("palhaco").has_("skin")[0] as StarThing
+	var image: Image = skin.call("texture").get_image()
+	h.assert_eq(image.get_pixel(0, 0).to_html(false), "ff3030", "the white key painted red")
+	h.assert_eq(God.media.chroma_of("pixel").thing_id, "giz", "by the chroma its sprite names")
+
+# The clown mounts as a RigidThing2D with its shape and a SpriteThing2D at its offset, which holds the skin.
+func test_a_thing_with_a_skin_mounts_a_sprite_child(h: TestHelper) -> void:
+	var node: Node2D = Thing2D.mount(_make("palhaco"))
+	var sprite: SpriteThing2D = _child_of(node, "SpriteThing2D") as SpriteThing2D
+	h.assert_true(node is RigidThing2D and _shape_of(node) != null, "the clown's body and shape")
+	h.assert_true(sprite != null, "and his sprite")
+	h.assert_eq(sprite.position, Vector2(0, -1), "at its offset")
+	h.assert_eq(sprite.thing.thing_id, "skin", "which holds his skin")
+	h.assert_eq(sprite.texture.get_image().get_pixel(1, 1).to_html(false), "ff3030", "painted red")
+	node.free()
+
+# The game changes the colours of a sprite: the clown in another costume.
+func test_repaint_changes_the_colors_of_the_sprite(h: TestHelper) -> void:
+	var node: Node2D = Thing2D.mount(_make("palhaco"))
+	var sprite: SpriteThing2D = _child_of(node, "SpriteThing2D") as SpriteThing2D
+	sprite.repaint({ "main": Color(0.0, 0.0, 1.0) })
+	h.assert_eq(sprite.texture.get_image().get_pixel(0, 0).to_html(false), "0000ff", "blue, given as a Color")
+	sprite.repaint({ "main": "#00ff00" })
+	h.assert_eq(sprite.texture.get_image().get_pixel(0, 0).to_html(false), "00ff00", "green, given as text")
+	node.free()
+
+# A sign is a glyph: no sprite, and the game that draws in characters reads its character and its colours.
+func test_a_glyph_skin_mounts_no_sprite_and_gives_its_glyph_and_colors(h: TestHelper) -> void:
+	var sign: Thing = _make("letreiro")
+	var node: Node2D = Thing2D.mount(sign)
+	h.assert_eq(node.get_child_count(), 0, "a glyph puts no node")
+	var drawn: Dictionary = (sign.has_("skin")[0] as StarThing).call("glyph")
+	h.assert_eq(drawn["glyph"], "@", "its character")
+	h.assert_eq((drawn["colors"]["main"] as Color).to_html(false), "ffd080", "and its colour, a Color")
+	node.free()
+
+# A glyph's colours may be a palette, by its id: the board takes the chalkboard's.
+func test_a_glyph_skin_takes_the_colors_of_a_palette(h: TestHelper) -> void:
+	var drawn: Dictionary = (_make("quadro").has_("skin")[0] as StarThing).call("glyph")
+	h.assert_eq(drawn["glyph"], "#", "the board's character")
+	h.assert_eq(drawn["colors"].keys(), ["main", "giz"], "the palette's colours, in order")
+
+# The rally's ball and rackets have skins: mounted, each is a Thing2D with a sprite of the rally's colours.
+func test_the_rally_dresses_its_ball_and_rackets_by_their_skins(h: TestHelper) -> void:
+	for name: String in ["bola", "esquerda", "direita"]:
+		var node: Node2D = Thing2D.mount(_make(name))
+		var sprite: SpriteThing2D = _child_of(node, "SpriteThing2D") as SpriteThing2D
+		h.assert_true(sprite != null and sprite.texture != null, "the %s is dressed" % name)
+		node.free()
 
 func _child_of(node: Node, kind: String) -> Node:
 	for child: Node in node.get_children():
