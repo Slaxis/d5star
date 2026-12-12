@@ -377,3 +377,21 @@ plano", e, ao plano, "tudo recomendado":
 | 10 | [D] 2026-12-12: "o contrato da thing tem q cobrir todas as situações plausiveis e restringir comportamentos que furem isso"; "a gente faz .data -> ._data (acesso direto eh privado) e cria um setter getter". Vira o D35, item próprio: o Python, o RimWorld e o Qud passam os campos que importam por uma porta, e nenhum mantém um contador do estado inteiro (o Python pôs um em cada dicionário, PEP 509, e tirou, PEP 699). |
 | 11 | [D] 2026-12-12: um release leva aos jogos um plano de ação, e a lib não se prova rodando os jogos antigos: "a D5star pode quebrar os games pq nao tem problema, eu quero ela enxuta e nao um contrato versatil entre versões de games". |
 
+## 19. StarThings: a prateleira de nós (tcs:R4, 2026-12-12)
+
+Depois da 0.19.0. O tcs escreveu o `MocoBody`, um `RigidBody2D` que guarda a Thing do Mocó e copia à mão os números
+dela, e pediu: "eu tinha um Adapter da Thing pra todos os nós Godot. KinematicBody. SolidBody. Shapes. etc. Eu
+precisava dos adapters pra poder acoplar things a coisas". O autor, à cabeça: "é papel da lib disponibilizar as nossas
+classes correspondentes aos nós godot que os jogos construidos em d5star precisem", e antes do plano: "Onde esses
+caras entram na hierarquia de things basicas? [...] como a prateleira de nós da D5Star muda com esse refactory".
+
+| # | Decisão |
+|---|---|
+| 1 | [D] O nó guarda a Thing; o nó não é a Thing (ela é dado desde a 0.18 e roda em qualquer thread). É o `ViewHost` generalizado para os nós do mundo. |
+| 2 | [D] Os nomes: o nome da Godot com "Thing", `RigidThing2D`, `StaticThing2D`, `AreaThing2D`, `CharacterThing2D`, `LightThing2D`, `SpriteThing2D`, e `Thing2D` para o que só tem posição ("genio"). |
+| 3 | [D] As partes são Things base no `has`, como o `Render` do Qud é um Part: `body`, `shape`, `light`, `skin` ("perfeito, exatamente isso"). `God.things.mount(thing)` escolhe o nó pelo `body` e põe um filho por parte; um jogo estende a classe quando precisa de comportamento próprio (`MocoBody extends RigidThing2D`). |
+| 4 | [P] Os fatos da física são eventos base, mandados à Thing: `touched` e `left` num corpo, `entered` e `exited` numa área, com `{other}`. Uma mecânica no JSON reage; ninguém liga sinal à mão. |
+| 5 | [D] A pele: "o pf tem q passar a desenhar com algo analogo ao \"ThingSkin\" (e todos os outros) pq é a logica dos chromas da lib recolorindo qualquer textura. então nesse release da D5star todos eles já tem q voltar a \"vestir\" os personagens da maneira certa". Ela cobre textura com chroma e caractere com cores; a `Grade` ASCII fica no pf ("isso"). |
+| 6 | [D] Só 2D por ora; o 3D entra quando um jogo pedir ("de acordo"). |
+| 7 | [D] A release se chama StarThings (P24 Os nós: D37, D38; P25 A pele: D39) e vem antes do D35. |
+
