@@ -2,7 +2,7 @@
 
 | Id | Feature | Depende de | Estado | Prova |
 |---|---|---|---|---|
-| T1 | O autor testa à mão, num jogo, a build de `dev` | | todo | 2026-12-03, 0.17.2: a D5Star Demo (`host.py --play`, o `rally` e o `rally_turbo`), "tudo ok" (fechou a release 0.17.2 A reorganização, tag `v0.17.2`); 2026-12-03, 0.17.6: "considera t1 feito" (T16, T17, T18, D4, D15, D5, D6, D7) |
+| T1 | O autor testa à mão, num jogo, a build de `dev` | | todo | 2026-12-03, 0.17.2: a D5Star Demo (`host.py --play`, o `rally` e o `rally_turbo`), "tudo ok" (fechou a release 0.17.2 A reorganização, tag `v0.17.2`); 2026-12-03, 0.17.6: "considera t1 feito" (T16, T17, T18, D4, D15, D5, D6, D7); 2026-12-11, 0.18.0-rc.7: o pf, o tcs e o sw1 migrados pelo /roadmap de cada um (has, is, is_(), has_(), Effect, o mod do jogador que sai sozinho), "todos rodaram ok, release pronto" (D29, D30, D31, D32 e o resto da 0.18.0, com a w4v3s 0.2.0-rc.5 e a n4m3x 0.1.0-rc.1) |
 | D1 | Outcome guarda `rolled` e `foe_rolled` | | dev | em `main` desde `afd3181`; o Pocket Festival e o Scrap Tribes já usam |
 | D2 | PathManager e AssetManager acham o arquivo exportado | | dev | em `main` desde `d58f38e`; o Scrap Tribes já usa |
 | T2 | O clone próprio, o Flow e o `CLAUDE.md` | | dev | `flow.py` abre o cabeçalho; `flow.py --workspace` lista a lib |
