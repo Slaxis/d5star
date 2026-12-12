@@ -1,2 +1,4 @@
 # Godot import cache — never belongs to the library
 .godot/
+# Flow's ledger: written after each batch, never committed
+/.claude/flow-ledger.jsonl
