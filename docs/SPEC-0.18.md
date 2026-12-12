@@ -394,4 +394,4 @@ caras entram na hierarquia de things basicas? [...] como a prateleira de nós da
 | 5 | [D] A pele: "o pf tem q passar a desenhar com algo analogo ao \"ThingSkin\" (e todos os outros) pq é a logica dos chromas da lib recolorindo qualquer textura. então nesse release da D5star todos eles já tem q voltar a \"vestir\" os personagens da maneira certa". Ela cobre textura com chroma e caractere com cores; a `Grade` ASCII fica no pf ("isso"). |
 | 6 | [D] Só 2D por ora; o 3D entra quando um jogo pedir ("de acordo"). |
 | 7 | [D] A release se chama StarThings (P24 Os nós: D37, D38; P25 A pele: D39) e vem antes do D35. |
-
+| 8 | [D] 2026-12-12: a pele cobre também a arte de caracteres em várias linhas, com a chave da chroma de cada letra, antes de a StarThings fechar (D40, "de acordo"): o boneco do pf se veste por ela. |
