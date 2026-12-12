@@ -30,6 +30,9 @@ func tests() -> Array:
 		"test_a_tag_that_does_not_reach_is_refused",
 		"test_an_effect_is_a_tag_while_it_lasts",
 		"test_an_effect_of_a_host_counts_inside_only_around",
+		"test_an_add_in_one_tree_leaves_the_union_of_another_untouched",
+		"test_an_effect_around_reaches_what_is_below_after_it_comes",
+		"test_a_thing_moved_reads_the_effects_of_its_new_host",
 		"test_a_tag_in_has_stops_the_boot",
 		"test_what_only_an_effect_writes_stops_the_boot_elsewhere",
 		"test_is_a_is_gone",
@@ -218,6 +221,68 @@ func test_an_effect_of_a_host_counts_inside_only_around(h: TestHelper) -> void:
 	aura.data = { "around": true, "mods": { "speed": "+2" } }
 	racket.add(aura)
 	h.assert_eq(int(ball.attr("speed")), speed + 2, "one around does")
+
+# What comes or goes in one tree is no news to another (D33): the union a Thing worked out stands, the same object,
+# while Things and Tags come and go in a tree that is not its own; and it is worked out again when one comes to its own.
+func test_an_add_in_one_tree_leaves_the_union_of_another_untouched(h: TestHelper) -> void:
+	var here: Thing = God.things.create("esquerda") as Thing
+	var there: Thing = God.things.create("esquerda") as Thing
+	# Two effects: their union is an Effect made of both, a new one each time it is worked out.
+	for n: int in 2:
+		var slow := Effect.new()
+		slow.data = { "stack": "add", "mods": { "speed": "-1" } }
+		here.add(slow)
+	var union: Tag = here.effect()
+	h.assert_true(union != null and is_same(here.effect(), union), "the racket here feels its effects, and keeps their union")
+	var ball: Thing = God.things.create("bola") as Thing
+	there.add(ball)
+	var aura := Effect.new()
+	aura.data = { "around": true, "mods": { "speed": "+2" } }
+	there.add(aura)
+	there.remove(ball)
+	h.assert_true(is_same(here.effect(), union), "a ball and an effect that come and go there leave the union here as it was")
+	var more := Effect.new()
+	more.data = { "stack": "add", "mods": { "speed": "-1" } }
+	here.add(more)
+	h.assert_true(not is_same(here.effect(), union), "an effect that comes here makes it anew")
+
+# An effect around that comes to a host reaches what was already below it, at any depth, though each had read its
+# fields before; and leaves them when it goes.
+func test_an_effect_around_reaches_what_is_below_after_it_comes(h: TestHelper) -> void:
+	var court: Thing = God.things.create("esquerda") as Thing
+	var racket: Thing = God.things.create("esquerda") as Thing
+	var ball: Thing = God.things.create("bola") as Thing
+	court.add(racket)
+	racket.add(ball)
+	var speed: int = int(ball.attr("speed"))
+	var aura := Effect.new()
+	aura.data = { "around": true, "mods": { "speed": "+2" } }
+	court.add(aura)
+	h.assert_eq(int(ball.attr("speed")), speed + 2, "the ball, two hosts below, feels the aura that came after it read its speed")
+	court.remove(aura)
+	h.assert_eq(int(ball.attr("speed")), speed, "and reads as before once the aura goes")
+
+# A Thing that changes host reads the effects of the new one, and what is inside it too: the ball moved with its
+# flight, and the flight finds the universe its ball's new host is in.
+func test_a_thing_moved_reads_the_effects_of_its_new_host(h: TestHelper) -> void:
+	var plain: Thing = God.things.create("esquerda") as Thing
+	var charged: Thing = God.things.create("esquerda") as Thing
+	var aura := Effect.new()
+	aura.data = { "around": true, "mods": { "speed": "+2" } }
+	charged.add(aura)
+	var ball: Thing = God.things.create("bola") as Thing
+	var flight: Mechanic = ball.has_(&"voo")[0] as Mechanic
+	plain.add(ball)
+	var speed: int = int(ball.attr("speed"))
+	h.assert_true(flight.universe() == null, "in a racket on no universe, the flight plays on none")
+	charged.add(ball)
+	h.assert_eq(int(ball.attr("speed")), speed + 2, "moved to the charged racket, the ball feels its aura")
+	var match_: Universe = Universe.new()
+	match_.put(charged)
+	h.assert_true(flight.universe() == match_, "the racket put on a universe, the flight inside its ball plays on it")
+	plain.add(ball)
+	h.assert_eq(int(ball.attr("speed")), speed, "moved back, the ball reads as before")
+	h.assert_true(flight.universe() == null, "and its flight plays on none again")
 
 # A Tag stays in `is`: a Tag written in `has` stops the boot and says where to write it; and a Thing in `is` that is
 # no Tag stops it too.
