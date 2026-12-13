@@ -15,6 +15,7 @@ class_name MediaHub
 
 var _drawn: Dictionary = {}      # sprite id -> its image as drawn, RGBA8
 var _painted: Dictionary = {}    # sprite id and colours -> its texture
+var _composed: Dictionary = {}   # what a Drawing shows -> what it made of it, its texture and its centre
 var _chromas: Dictionary = {}    # id -> Chroma, or null when no module has it
 var _palettes: Dictionary = {}   # id -> Palette, or null when no module has it
 
@@ -26,6 +27,7 @@ func on_module_changed(_module_id: String) -> void:
 func forget() -> void:
 	_drawn.clear()
 	_painted.clear()
+	_composed.clear()
 	_chromas.clear()
 	_palettes.clear()
 
@@ -61,6 +63,13 @@ func paint(asset_id: String, colors: Variant = {}) -> Texture2D:
 		var image: Image = painted(asset_id, colors)
 		_painted[key] = ImageTexture.create_from_image(image) if not image.is_empty() else null
 	return _painted[key]
+
+# What a Drawing made of the picture it shows, by `key` (D41): `make` runs once, and two Things that look the same
+# share what it made, kept until the module changes. The hub only keeps it; the Drawing puts it together.
+func composed(key: String, make: Callable) -> Dictionary:
+	if not _composed.has(key):
+		_composed[key] = make.call()
+	return _composed[key]
 
 # The image of a sprite painted as `paint` paints it, a new one for whoever puts
 # it together with others; empty when the sprite has no image.
