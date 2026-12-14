@@ -97,9 +97,11 @@ var _errors: Array[String] = []      # the Things the last activation could not 
 var _error_paths: Array[String] = [] # the file of each of those lines, in the same order (D29)
 var _things: Dictionary = {}         # name -> the layers of the Thing of its last read, as written
 var _paths: Dictionary = {}          # name -> the files that wrote it, every layer (D29)
-## Whether a path of the content is left out, a mod of the player that broke
-## (D29, pf:R25): the Drive hands the ModuleManager's; unset, nothing is.
-var left_out: Callable = Callable()
+## The walk of a folder and the listing of one, the PathManager's `files` and
+## `entries`, which the Drive hands at boot (D43): what the walk skips, a mod of
+## the player that broke (D29), no Thing of it is read.
+var files: Callable = Callable()
+var entries: Callable = Callable()
 
 func _read_json(path: String) -> Dictionary:
 	if path == "":
@@ -126,16 +128,10 @@ func scan() -> void:
 func _scan_defs(root: String) -> void:
 	if root == "":
 		return
-	var dir: DirAccess = DirAccess.open(root)
-	if dir == null:
+	if not entries.is_valid():
+		_error("", "no listing of a folder: the Drive hands the PathManager's at boot")
 		return
-	dir.list_dir_begin()
-	while true:
-		var entry: String = dir.get_next()
-		if entry == "":
-			break
-		if entry.begins_with(".") or dir.current_is_dir():
-			continue
+	for entry: String in entries.call(root)["files"]:
 		if entry.get_extension().to_lower() != GD_EXT:
 			continue
 		var def_id: String = _key(entry.get_basename())
@@ -157,7 +153,6 @@ func _scan_defs(root: String) -> void:
 		if not raw.is_empty():
 			def.load_data(raw)
 		_defs[def_id] = def
-	dir.list_dir_end()
 
 func _reset_def(def_id: String) -> void:
 	var script: GDScript = _scripts.get(def_id, null)
@@ -297,39 +292,13 @@ func layers(thing_id: String) -> Array[Dictionary]:
 # list). Each Thing comes as { "thing": Dictionary, "path": String }.
 func _read_things(content_roots: Array[String]) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
+	if not files.is_valid():
+		_error("", "no walk of a folder: the Drive hands the PathManager's at boot")
+		return found
 	for i: int in range(content_roots.size() - 1, -1, -1):
-		_read_dir(content_roots[i] + "/" + def_things_subdir, found)
+		for path: String in files.call(content_roots[i] + "/" + def_things_subdir, JSON_EXT):
+			_read_file(path, found)
 	return found
-
-func _read_dir(dir_path: String, found: Array[Dictionary]) -> void:
-	var dir: DirAccess = DirAccess.open(dir_path)
-	if dir == null:
-		return
-	var files: Array[String] = []
-	var subdirs: Array[String] = []
-	dir.list_dir_begin()
-	while true:
-		var entry: String = dir.get_next()
-		if entry == "":
-			break
-		if entry.begins_with("."):
-			continue
-		if dir.current_is_dir():
-			subdirs.append(entry)
-		elif entry.get_extension().to_lower() == JSON_EXT:
-			files.append(entry)
-	dir.list_dir_end()
-	files.sort()
-	subdirs.sort()
-	for file_name: String in files:
-		if not _is_left_out(dir_path + "/" + file_name):
-			_read_file(dir_path + "/" + file_name, found)
-	for sub_dir: String in subdirs:
-		if not _is_left_out(dir_path + "/" + sub_dir):
-			_read_dir(dir_path + "/" + sub_dir, found)
-
-func _is_left_out(path: String) -> bool:
-	return left_out.is_valid() and bool(left_out.call(path))
 
 func _read_file(path: String, found: Array[Dictionary]) -> void:
 	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
