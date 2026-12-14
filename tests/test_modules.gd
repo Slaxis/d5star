@@ -87,6 +87,7 @@ func test_a_manager_takes_the_new_module_on_its_own(h: TestHelper) -> void:
 	_module("mod", ["base"], true, { "things/k.json": [{ "id": "K.b" }] })
 	var modules: ModuleManager = _modules()
 	var defs: DefManager = DefManager.new()
+	_walks(defs)
 	defs.defs_root = ROOT + "/no_defs"
 	defs.scan()
 	var paths: PathManager = PathManager.new()
@@ -199,6 +200,7 @@ func test_the_blackboard_keeps_nothing_of_the_module(h: TestHelper) -> void:
 # `addons/placar`, as a game mounts the w4v3s.
 func test_a_library_brings_a_module_by_its_module_folder(h: TestHelper) -> void:
 	var modules: ModuleManager = ModuleManager.new()
+	_walks(modules)
 	var placar: ModuleInfo = modules.get_module("placar")
 	h.assert_true(placar != null, "the library's module is found by its id")
 	h.assert_eq(placar.native_path if placar else "", "res://addons/placar/module", "in the library's module folder")
@@ -257,6 +259,7 @@ func test_every_module_loads_the_library_s_own_module_without_asking(h: TestHelp
 	h.assert_eq(modules.resolve_load_order("mod"), ["base", "mod"] as Array[String], "with no own module, nothing more")
 	_wipe(ROOT)
 	var real: ModuleManager = ModuleManager.new()
+	_walks(real)
 	var own: ModuleInfo = real.get_module("d5star")
 	h.assert_eq(own.native_path if own else "", "res://addons/d5star/module", "the D5Star's module is its `module/` folder")
 
@@ -310,6 +313,7 @@ func _module(id: String, requires: Array, with_content: bool = true, files: Dict
 # A ModuleManager of its own, that sees only the modules under ROOT.
 func _modules() -> ModuleManager:
 	var modules: ModuleManager = ModuleManager.new()
+	_walks(modules)
 	modules.native_root = ROOT + "/native"
 	modules.user_root = ROOT + "/user"
 	modules.library_root = ROOT + "/libs"
@@ -330,3 +334,13 @@ func _wipe(path: String) -> void:
 	for file: String in dir.get_files():
 		DirAccess.remove_absolute(path + "/" + file)
 	DirAccess.remove_absolute(path)
+
+# A manager of its own walks its folders as the Drive's do: by a PathManager's (D43).
+func _walks(manager: D5Manager) -> void:
+	var paths: PathManager = PathManager.new()
+	manager.set_meta(&"paths", paths)    # a Callable keeps no RefCounted alive
+	if manager is DefManager:
+		(manager as DefManager).files = paths.files
+		(manager as DefManager).entries = paths.entries
+	elif manager is ModuleManager:
+		(manager as ModuleManager).entries = paths.entries

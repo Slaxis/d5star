@@ -44,11 +44,10 @@ var _content_roots: Array[String] = []
 # first: a scene is looked for in each (D15).
 var _module_roots: Array[String] = []
 var _resolvers: Dictionary = {}
-# The files of each content root by their name, as a walk of the root meets
-# them first: the walk takes the entries in the order the folder lists them
-# and goes into a folder as soon as it meets it, as every lookup once walked
-# it. Made again when the module changes, so a file written into the content
-# after that is found from the next change on.
+# The files of each content root by their name, the first the walk of the root
+# (`files`, D43) meets: a file of a folder before a file of its folders, each
+# by name. Made again when the module changes, so a file written into the
+# content after that is found from the next change on.
 var _files: Array[Dictionary] = []
 ## Whether a path of the content is left out, a mod of the player that broke
 ## (D29, pf:R25): its files are no one's; the Drive hands the ModuleManager's.
@@ -87,37 +86,89 @@ func _make_file_name(path: String, extension: String) -> String:
 	return path + suffix
 
 func _index(root: String, found: Dictionary) -> void:
+	for path: String in files(root):
+		var named: String = path.get_file()
+		if not found.has(named):
+			found[named] = path
+
+# --- The walk of a folder (D43) ---
+#
+# The one walk of the library: every manager that reads a folder of the module
+# reads it here, through the Callable the Drive hands it at boot, as it hands
+# the `left_out` of the ModuleManager. No manager knows another.
+
+## The files under `root` and its folders, as a game reads them: in each
+## folder its files first and then its folders, each by name, so a game reads
+## its module in the same order on every system. A name that starts with a dot,
+## or a path the game left out (a mod of the player that broke, D29), is
+## skipped; a file an exported game converted, `x.png.import` or `x.gd.remap`,
+## comes once, by the name the game opens, `x.png`. `ext` keeps only the files
+## of that extension; "" keeps every one.
+func files(root: String, ext: String = "") -> Array[String]:
+	var out: Array[String] = []
+	_walk(_openable(root), ext.to_lower(), out)
+	return out
+
+## The files and the folders of one folder, each by name, with no name that
+## starts with a dot: `{ "files": [...], "folders": [...] }`, both empty when
+## the folder does not open.
+func entries(dir_path: String) -> Dictionary:
+	var found_files: Array[String] = []
+	var folders: Array[String] = []
+	var dir: DirAccess = DirAccess.open(dir_path) if dir_path != "" else null
+	if dir != null:
+		dir.list_dir_begin()
+		while true:
+			var entry: String = dir.get_next()
+			if entry == "":
+				break
+			if entry.begins_with("."):
+				continue
+			if dir.current_is_dir():
+				folders.append(entry)
+			else:
+				found_files.append(entry)
+		dir.list_dir_end()
+	found_files.sort()
+	folders.sort()
+	return { "files": found_files, "folders": folders }
+
+# A root as it opens: itself, or its path on the disk when only that opens
+# (a folder of user:// or outside res://); "" when neither does.
+func _openable(root: String) -> String:
 	if root == "":
+		return ""
+	if DirAccess.open(root) != null:
+		return root
+	var global_root: String = ProjectSettings.globalize_path(root)
+	return global_root if DirAccess.open(global_root) != null else ""
+
+func _walk(dir_path: String, ext: String, out: Array[String]) -> void:
+	if dir_path == "":
 		return
-	var dir: DirAccess = DirAccess.open(root)
-	if dir == null:
-		var global_root: String = ProjectSettings.globalize_path(root)
-		dir = DirAccess.open(global_root)
-		if dir == null:
-			return
-		root = global_root
-	dir.list_dir_begin()
-	while true:
-		var entry: String = dir.get_next()
-		if entry == "":
-			break
-		if entry == "." or entry == ".." or entry.begins_with("."):
-			continue
-		var entry_path: String = root + "/" + entry
-		if left_out.is_valid() and bool(left_out.call(entry_path)):
-			continue
-		if dir.current_is_dir():
-			_index(entry_path, found)
-			continue
-		# An exported game keeps no source of an imported file: its folder lists
-		# `x.png.import` (or `x.tscn.remap`), and ResourceLoader opens `x.png`.
+	var listed: Dictionary = entries(dir_path)
+	var seen: Dictionary = {}
+	for entry: String in listed["files"]:
 		var named: String = entry
+		var path: String = dir_path + "/" + entry
 		if entry.ends_with(".import") or entry.ends_with(".remap"):
 			named = entry.get_basename()
-			entry_path = entry_path.get_basename()
-		if not found.has(named):
-			found[named] = entry_path
-	dir.list_dir_end()
+			path = path.get_basename()
+		if seen.has(named):
+			continue
+		seen[named] = true
+		if _is_left_out(path):
+			continue
+		if ext != "" and named.get_extension().to_lower() != ext:
+			continue
+		out.append(path)
+	for folder: String in listed["folders"]:
+		var path: String = dir_path + "/" + folder
+		if not _is_left_out(path):
+			_walk(path, ext, out)
+
+func _is_left_out(path: String) -> bool:
+	return left_out.is_valid() and bool(left_out.call(path))
 
 # A file of the content by its name: the active module's first, then the
 # modules it requires, so a mod's file takes the place of the game's.

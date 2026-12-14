@@ -406,3 +406,18 @@ caras entram na hierarquia de things basicas? [...] como a prateleira de nós da
 | 14 | [P] Uma Thing com corpo próprio (um `collider`) fica fora do desenho de quem a tem: é um nó próprio. |
 | 15 | [P] O desenho inteiro é uma imagem só, guardada pelo que mostra; o `offset` de uma pele passa a ser o lugar da camada no desenho, e o `SpriteThing2D` o mostra pelo `offset` do sprite, não pela `position`. |
 | 16 | [P] A folha é dado, em `thing/data`; quem pinta e guarda é o `painter` que o God entrega no boot (o `MediaHub`), como o catálogo (D14a). O sombreamento, a pose e o sorteio do que a pessoa veste continuam no jogo: uma parte dele desenha do seu jeito pelo `draw`. |
+
+## 20. Uma só varredura de pasta (D43, 2026-12-13)
+
+Do `/canon` de 2026-12-13: a lib percorria pastas em seis lugares, cada um com as suas regras e na ordem que o disco
+dava, que muda do Windows para o Linux. O primeiro plano pôs a varredura numa classe `Folder`, em `util/`; o autor:
+"quem diabo é 'Folder' [...] Drive ter um _scan_files me parece um ponto de entrada pra camada acima, e ele delega
+pros Managers especializados cada coisa. oq me parece é que com um command genérico o Drive só deveria rotear um
+pedido pro Manager e o Manager devolver".
+
+| # | Decisão |
+|---|---|
+| 1 | [D] 2026-12-13: o `Drive` roteia, o manager especializado faz. Quem percorre pastas é o `PathManager` (`files`, `entries`); o `Drive` pede a ele e devolve, e entrega a varredura aos outros managers no boot, como entrega o `left_out` do `ModuleManager`. Nenhum manager conhece outro. |
+| 2 | [P] Em cada pasta, primeiro os arquivos e depois as subpastas, os dois por nome: a ordem em que o `DefManager` já lia as Things, agora a de todos. |
+| 3 | [P] Um arquivo que o jogo exportado converteu vem uma vez, pelo nome que o jogo abre (`x.png.import` e `x.gd.remap` dão `x.png` e `x.gd`). |
+| 4 | [P] O `AssetManager` passa a pular o que o jogo deixou de fora, como os outros: ele só lê as pastas da própria lib. |

@@ -387,6 +387,7 @@ func _manager(name: String, scripts: Dictionary = {}) -> DefManager:
 	for id: String in scripts:
 		_write(folder + "/" + id + ".gd", String(scripts[id]))
 	var defs: DefManager = DefManager.new()
+	_walks(defs)
 	defs.defs_root = folder
 	defs.natives = Drive.natives()
 	defs.scan()
@@ -407,3 +408,13 @@ func _wipe(path: String) -> void:
 	for file: String in dir.get_files():
 		DirAccess.remove_absolute(path + "/" + file)
 	DirAccess.remove_absolute(path)
+
+# A manager of its own walks its folders as the Drive's do: by a PathManager's (D43).
+func _walks(manager: D5Manager) -> void:
+	var paths: PathManager = PathManager.new()
+	manager.set_meta(&"paths", paths)    # a Callable keeps no RefCounted alive
+	if manager is DefManager:
+		(manager as DefManager).files = paths.files
+		(manager as DefManager).entries = paths.entries
+	elif manager is ModuleManager:
+		(manager as ModuleManager).entries = paths.entries

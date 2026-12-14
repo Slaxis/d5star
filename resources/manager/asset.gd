@@ -1,4 +1,4 @@
-# Asset manager: scans folders for .gd/.tscn assets and caches by id.
+# Asset manager: the .gd and .tscn assets of a folder, by id, as the PathManager walks it (D43).
 extends D5Manager
 class_name AssetManager
 
@@ -8,26 +8,15 @@ func manager_id() -> String: return ID
 
 var assets: Dictionary = {}
 
+## The walk of a folder, the PathManager's `files` the Drive hands at boot (D43).
+var files: Callable = Callable()
+
 func _scan_assets(asset_path: String, assets_by_id: Dictionary) -> void:
-	var dir: DirAccess = DirAccess.open(asset_path)
-	if dir == null:
-		push_error("Drive: Failed to open directory: " + asset_path)
+	if not files.is_valid():
+		push_error("AssetManager: no walk of a folder; the Drive hands the PathManager's at boot")
 		return
-	dir.list_dir_begin()
-	while true:
-		var entry: String = dir.get_next()
-		if entry == "":
-			break
-		if entry == "." or entry == ".." or entry.begins_with("."):
-			continue
-		var entry_path: String = asset_path + "/" + entry
-		if dir.current_is_dir():
-			_scan_assets(entry_path, assets_by_id)
-			continue
-		# An exported game lists a scene it converted as `x.tscn.remap`.
-		if entry.ends_with(".remap"):
-			entry = entry.get_basename()
-			entry_path = entry_path.get_basename()
+	for entry_path: String in files.call(asset_path):
+		var entry: String = entry_path.get_file()
 		var ext: String = entry.get_extension().to_lower()
 		if ext != "tscn" and ext != "gd":
 			continue
@@ -40,7 +29,6 @@ func _scan_assets(asset_path: String, assets_by_id: Dictionary) -> void:
 			assets_by_id[asset_id] = asset
 		elif not assets_by_id.has(asset_id) or assets_by_id[asset_id].kind != "tscn":
 			assets_by_id[asset_id] = asset
-	dir.list_dir_end()
 
 func list(asset_path: String) -> Array[Asset]:
 	var assets_by_id: Dictionary = {}
