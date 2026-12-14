@@ -12,8 +12,8 @@ func tests() -> Array:
 		"test_a_state_sees_only_what_it_accepts",
 		"test_a_muted_driver_gives_an_empty_command",
 		"test_two_things_have_two_drivers_and_no_command_crosses",
-		"test_the_input_driver_registers_its_keys_from_data",
-		"test_the_input_driver_reads_an_axis_a_hold_and_a_press_once",
+		"test_the_keys_driver_registers_its_keys_from_data",
+		"test_the_keys_driver_reads_an_axis_a_hold_and_a_press_once",
 	]
 
 func test_a_thing_is_driven_by_the_driver_it_has_one_command_a_frame(h: TestHelper) -> void:
@@ -65,7 +65,7 @@ func test_two_things_have_two_drivers_and_no_command_crosses(h: TestHelper) -> v
 	h.assert_eq([Driver.drive(one, DT), Driver.drive(other, DT)], [{ "virar": -1.0 }, {}], "one command each")
 	h.assert_eq([one.data["visto"], other.data["visto"]], [{ "virar": -1.0 }, {}], "each state hears its own")
 
-func test_the_input_driver_registers_its_keys_from_data(h: TestHelper) -> void:
+func test_the_keys_driver_registers_its_keys_from_data(h: TestHelper) -> void:
 	var cart: Thing = God.things.create("carrinho_de_teclado")
 	Driver.drive(cart, DT)
 	h.assert_true(InputMap.has_action("virar:-") and InputMap.has_action("virar:+"), "an axis, under its two names")
@@ -73,7 +73,7 @@ func test_the_input_driver_registers_its_keys_from_data(h: TestHelper) -> void:
 	h.assert_eq(_keys("virar:+"), [KEY_RIGHT], "the second to +1")
 	h.assert_eq([_keys("buzina"), _keys("turbo")], [[KEY_H], [KEY_SHIFT]], "a press and a hold under their names")
 
-func test_the_input_driver_reads_an_axis_a_hold_and_a_press_once(h: TestHelper) -> void:
+func test_the_keys_driver_reads_an_axis_a_hold_and_a_press_once(h: TestHelper) -> void:
 	var cart: Thing = God.things.create("carrinho_de_teclado")
 	Driver.drive(cart, DT)
 	Input.action_press("virar:+")

@@ -1,4 +1,4 @@
-# Driver.input — the keys of the player (D42): each action of its `actions` says how it is played and by which keys,
+# Driver.keys — the keys of the player (D42): each action of its `actions` says how it is played and by which keys,
 #   "actions": { "move": { "axis": ["A", "D"] }, "jump": { "press": ["Space"] }, "sprint": { "hold": ["Shift"] } }
 # an axis from -1 (its first key) to 1 (its second), a button held, or a press that counts once, on the frame it goes
 # down. The keys go to the project's input map the first time, under the action's name (an axis under `<action>:-` and
@@ -34,7 +34,7 @@ static func _mapped(name: String, keys: Variant) -> StringName:
 	for key_name: Variant in (keys if keys is Array else [keys]):
 		var code: Key = OS.find_keycode_from_string(String(key_name))
 		if code == KEY_NONE:
-			push_error("Driver.input: no key '%s' for '%s'" % [key_name, name])
+			push_error("Driver.keys: no key '%s' for '%s'" % [key_name, name])
 			continue
 		var key := InputEventKey.new()
 		key.physical_keycode = code

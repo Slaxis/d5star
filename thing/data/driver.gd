@@ -9,7 +9,7 @@
 # game whose states are not yet parts of the Thing. A state sees only what it accepts (`Driver.only`). Nobody outside
 # writes on the Thing.
 #
-# The driver of the lib's module: `Driver.input`, the keys of each action in data; `Driver.hands`, the plain driver,
+# The driver of the lib's module: `Driver.keys`, the keys of each action in data; `Driver.hands`, the plain driver,
 # which holds what a test or a tool presses. A game's pilot extends Driver and writes `fill`.
 extends Thing
 class_name Driver

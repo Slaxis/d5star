@@ -439,3 +439,4 @@ palhaço".
 | 5 | [P] O driver é uma parte da Thing (`has`), o primeiro `Driver` que ela tem; trocar quem dirige é composição. |
 | 6 | [P] Um toque vale no quadro em que a tecla desce, contado pelo próprio driver, e não pelo quadro da Godot: dois `drive` no mesmo quadro não o contam duas vezes. |
 | 7 | [P] Um driver mudo ainda envia o comando, vazio. |
+| 8 | [P] O driver das teclas se chama `Driver.keys`, e não `input`: na lib, um nome é uma Thing só, e o sw1 já tem o `Event.ui.input`. |

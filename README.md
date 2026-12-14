@@ -673,12 +673,12 @@ Thing, e quem muda o que ela faz é o estado, chamando os verbos dela.
 
 ```json
 { "id": "Thing.moco", "has": { "teclado": {}, "Mechanic.parado": {} } },
-{ "id": "Driver.input.teclado",
+{ "id": "Driver.keys.teclado",
   "actions": { "move": { "axis": ["A", "D"] }, "jump": { "press": ["Space"] }, "sprint": { "hold": ["Shift"] } } },
 { "id": "Mechanic.parado", "listens": ["Event.command"], "accepts": ["move", "jump"] }
 ```
 
-- **`Driver.input`** lê as teclas de cada ação do dado. Na primeira vez, ele as
+- **`Driver.keys`** lê as teclas de cada ação do dado. Na primeira vez, ele as
   põe no input map com o nome da ação (um eixo vira `<ação>:-` e `<ação>:+`).
   Se o projeto já tem uma ação com esse nome, vale a do projeto.
 - **`Driver.hands`** é o driver simples: guarda o que um teste ou uma

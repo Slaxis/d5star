@@ -44,7 +44,7 @@
   { "id": "Mechanic.apito", "listens": ["Event.body_entered", "Event.body_exited"] },
   { "id": "Thing.carrinho", "comandos": 0, "visto": {}, "has": { "Driver.hands": {}, "Mechanic.volante": {} } },
   { "id": "Thing.carrinho_de_teclado", "comandos": 0, "visto": {}, "has": { "teclado_rally": {}, "Mechanic.volante": {} } },
-  { "id": "Driver.input.teclado_rally",
+  { "id": "Driver.keys.teclado_rally",
     "actions": { "virar": { "axis": ["Left", "Right"] }, "buzina": { "press": ["H"] }, "turbo": { "hold": ["Shift"] } } },
   { "id": "Mechanic.volante", "listens": ["Event.command"], "accepts": ["virar", "buzina"] }
 ]
