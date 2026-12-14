@@ -1,6 +1,6 @@
 """The names of D5Star 0.17 a project still writes, by the guide of the migration (T20a).
 
-The table "O que não existe mais" of `docs/GUIA-0.18.md` is the list, the same one the suite reads to know the
+The table "O que não existe mais" of `docs/archive/GUIA-0.18.md` is the list, the same one the suite reads to know the
 library writes none of them: a name in backticks in its first column is code (`big_thing`, `.above`, `Table`), and
 a name in quotes is a key of the content (`"def"`). This counts, in a game or a lib, the lines of code that still
 write each name (its .gd, with the comments and the texts left out) and the keys its content still writes (its
@@ -17,7 +17,7 @@ import re
 import sys
 from pathlib import Path
 
-GUIDE = Path(__file__).resolve().parent.parent / "docs" / "GUIA-0.18.md"
+GUIDE = Path(__file__).resolve().parent.parent / "docs" / "archive" / "GUIA-0.18.md"
 TABLE = "O que não existe mais"
 SKIP = {"addons", "engine", ".godot", ".git"}
 TEXT = re.compile(r"\"[^\"]*\"|'[^']*'")

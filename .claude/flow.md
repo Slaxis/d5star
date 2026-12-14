@@ -5,7 +5,7 @@ disagree, this file wins here.
 
 ## What it is
 
-D5Star is a data-driven game library for Godot 4.7: everything a game defines lives in JSON, and the engine's code
+D5Star is a data-driven game library for Godot 4.8: everything a game defines lives in JSON, and the engine's code
 never knows the name of anything of a game. Games mount it as a git submodule at `res://addons/d5star/`, pinned to a
 tag. `README.md` is the reference.
 
@@ -29,10 +29,9 @@ cites its id, and the author's hand test of `dev` is the gate. The history the g
 | `channel/`, `media/`, `util/` | the channel, chroma and palette, `D5` (the d5*), `SeedRng` and `Kept`, a table the boot fills and every thread reads (D28) |
 | `README.md` | the reference, in Portuguese |
 | `docs/ROADMAP.md`, `docs/CHECKLIST.md` | the plan |
-| `docs/GUIA-0.18.md` | the guide of the migration from 0.17, what each game and lib changes (T20a) |
+| `docs/SPEC.md` | the doc of decisions: the author's spec (`[D]`) and the head's proposals (`[P]`), one section per round; the sections keep their numbers |
+| `docs/archive/` | what was done and stays for reference: `GUIA-0.18.md`, the migration from 0.17 (T20a), which `test_guide` and `old_names.py` still read |
 | `tools/` | `host.py`, the D5Star Demo; `old_names.py`, what a project still writes of 0.17, by the guide |
-
-The longer contract (Thing, Mechanic, Event, Effect, Dice, Table) is still `docs/D5STAR.md` of Scrap Tribes.
 
 ## Ids and areas
 
