@@ -34,6 +34,7 @@ const SUITES: Array[String] = [
 	"res://addons/d5star/tests/test_threads.gd",
 	"res://addons/d5star/tests/test_star.gd",
 	"res://addons/d5star/tests/test_paths.gd",
+	"res://addons/d5star/tests/test_driver.gd",
 ]
 
 func _ready() -> void:
