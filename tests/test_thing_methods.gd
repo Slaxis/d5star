@@ -45,7 +45,7 @@ func tests() -> Array:
 # after it; its tag is what it is, not what it has.
 func test_has_lists_what_a_thing_holds(h: TestHelper) -> void:
 	var ball: Thing = God.things.create("bola") as Thing
-	h.assert_eq(_ids(ball.has_()), ["voo"], "the ball has its flight, as its JSON writes it, and not its tag")
+	h.assert_eq(_ids(ball.has_()), ["voo", "skin"], "the ball has its flight and its skin (D39), as its JSON writes them, and not its tag")
 	var racket: Thing = God.things.create("esquerda") as Thing
 	racket.add(ball)
 	h.assert_true(racket.has_().has(ball), "a Thing put in with add is among what its host has")
@@ -67,10 +67,10 @@ func test_has_gives_a_copy_and_changing_it_changes_nothing(h: TestHelper) -> voi
 	var ball: Thing = God.things.create("bola") as Thing
 	var given: Array[Thing] = ball.has_()
 	given.clear()
-	h.assert_eq(ball.has_().size(), 1, "emptying the list empties nothing of the ball")
+	h.assert_eq(ball.has_().size(), 2, "emptying the list empties nothing of the ball")
 	var also: Array[Thing] = ball.has_()
 	also.append(God.things.create("esquerda") as Thing)
-	h.assert_eq(_ids(ball.has_()), ["voo"], "and a Thing put in the list is not in the ball")
+	h.assert_eq(_ids(ball.has_()), ["voo", "skin"], "and a Thing put in the list is not in the ball")
 	var named: Array[Thing] = ball.has_(&"voo")
 	named.clear()
 	h.assert_eq(_ids(ball.has_(&"voo")), ["voo"], "a list by a name is a copy too")
@@ -90,7 +90,7 @@ func test_has_answers_only_the_first_level(h: TestHelper) -> void:
 	var ball: Thing = God.things.create("bola") as Thing
 	racket.add(ball)
 	var flight: Thing = ball.has_(&"voo")[0]
-	h.assert_eq(_ids(racket.has_()), ["maquina", "bola"], "the racket has its player and the ball, and no more")
+	h.assert_eq(_ids(racket.has_()), ["maquina", "skin", "bola"], "the racket has its player, its skin and the ball, and no more")
 	h.assert_true(not racket.has_().has(flight), "the ball's flight is not among what the racket has")
 	h.assert_eq(_ids(racket.has_(&"voo")), [], "asked by name, the ball's flight is not the racket's")
 
@@ -139,7 +139,7 @@ func test_a_tag_brings_its_mechanics_to_its_host(h: TestHelper) -> void:
 		{ "id": "Thing.fera", "is": ["selvagem"], "has": ["Mechanic.jogador.maquina"] }])
 	var racket: Thing = God.things.create("esquerda") as Thing
 	h.assert_true(racket.add(God.things.create("selvagem") as Thing), "the racket takes the tag")
-	h.assert_eq(_ids(racket.has_()), ["maquina", "voo", "bola"], "and has what the tag brought, in its order")
+	h.assert_eq(_ids(racket.has_()), ["maquina", "skin", "voo", "bola"], "and has what the tag brought, in its order")
 	var flight: Thing = racket.has_(&"voo")[0]
 	h.assert_true(flight.host == racket and racket.mechanics.has(flight), "the flight's host is the racket: it plugs in")
 	var beast: Thing = God.things.create("fera") as Thing
@@ -156,7 +156,7 @@ func test_taking_a_tag_off_takes_off_what_it_brought(h: TestHelper) -> void:
 	racket.add(wild)
 	var flight: Thing = racket.has_(&"voo")[0]
 	racket.remove(wild)
-	h.assert_eq(_ids(racket.has_()), ["maquina"], "the flight it brought is gone, the racket's player stays")
+	h.assert_eq(_ids(racket.has_()), ["maquina", "skin"], "the flight it brought is gone, the racket's player and skin stay")
 	h.assert_true(flight.host == null and not racket.mechanics.has(flight), "and the flight plugged out")
 	h.assert_eq(int(racket.attr("pace")), pace, "its mods are gone too")
 	h.assert_true(not racket.is_(&"selvagem") and wild.host == null, "and the racket is no longer wild")

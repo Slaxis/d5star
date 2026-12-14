@@ -211,8 +211,8 @@ id a escrever. O def é a raiz: uma nativa, ou um Def do jogo, que não dá dado
 nenhum às coisas dele (`Flow.rally_flow`). O nome, o último pedaço, é único,
 como um `class_name`, e uma coisa se acha pelo nome ou pelo id inteiro; um id
 sem ponto é um nome, e numa camada de mod muda só o que escreve. As nativas
-da lib são sete, em `"natives"` no `engine.json`: `thing`, `mechanic`,
-`event`, `effect`, `universe`, `tag` e `species`; um jogo acrescenta as suas
+da lib são nove, em `"natives"` no `engine.json`: `thing`, `mechanic`,
+`event`, `effect`, `universe`, `tag`, `species`, `view` e `star_thing`; um jogo acrescenta as suas
 no `res://d5star.json`. O dado e a partida são coisas do módulo da lib
 (D13a), e a cadeia passa por elas: `Thing.dice.rally`, `Universe.match.quadra`.
 
@@ -505,6 +505,150 @@ como arquivo, e `God.media.texture(id)` a devolve como devolve a do jogo.
 
 ---
 
+## Os nós: a StarThing (StarThings)
+
+Uma Thing é dado e roda em qualquer thread (0.18, 0.19); um nó da Godot vive na
+árvore de cena, na thread principal. A **StarThing** é o contrato das coisas
+que sabem se montar na prateleira de nós da Godot (D37, tcs:R4: "é papel da lib
+disponibilizar as nossas classes correspondentes aos nós godot que os jogos
+construidos em d5star precisem"). Como o `Render` do Caves of Qud é um Part, as
+partes do nó de uma Thing são StarThings no `has` dela:
+
+```json
+{ "id": "Thing.caixote", "mass": 2, "friction": 0.3,
+  "has": { "rigid_body": { "bounce": 0.4 }, "circle_shape": { "radius": 3 }, "Mechanic.batida": {} } }
+```
+
+```gdscript
+var no: Node2D = Thing2D.mount(caixote)        # o nó que o corpo dela responde, com as partes postas
+Thing2D.mount(moco, MocoBody.new())            # num nó do jogo, que estende um da prateleira
+Thing2D.refresh(no)                            # depois que o jogo mudou um campo: os números de novo
+```
+
+**Quem monta é a parte, nunca o `God`** ("god nao pode saber como monta tudo.
+ele tem q delegar pra propria StarThing como se montar"). `Thing2D.mount`
+pergunta a cada StarThing da Thing, na ordem escrita: a que responde `node()`,
+um corpo, dá o nó que a Thing vira (sem corpo, um `Thing2D`); depois cada
+`mount(no)` põe a sua peça. Uma StarThing reescreve só os ganchos dela:
+
+| Gancho | O que faz |
+|---|---|
+| `node()` | o nó que a Thing vira, novo; só um corpo responde, as outras partes `null` |
+| `mount(no)` | põe a sua peça no nó: um filho, ou o que ela ajusta no próprio nó |
+| `refresh(no)` | ajusta de novo os seus números, depois que um campo mudou |
+| `problems()` | o que está escrito errado nela, para o boot (`StarValidator`) |
+
+**O nó guarda a Thing** (`thing`); a Thing nunca sabe o seu nó. A prateleira:
+
+| Nó | da Godot | Quem o dá |
+|---|---|---|
+| `Thing2D` | Node2D | uma Thing sem corpo; e o lugar do `mount` |
+| `RigidThing2D` | RigidBody2D | `rigid_body` |
+| `StaticThing2D` | StaticBody2D | `static_body` |
+| `AreaThing2D` | Area2D | `area` |
+| `CharacterThing2D` | CharacterBody2D | `character_body` |
+| `LightThing2D` | PointLight2D | `point_light`, um filho do nó |
+| `SpriteThing2D` | Sprite2D | a primeira `skin` da Thing: o desenho inteiro dela, um filho do nó |
+
+As partes do módulo da lib:
+
+| Parte | Campos |
+|---|---|
+| `StarThing.collider.rigid_body`, `.static_body`, `.area`, `.character_body` | `friction`, `bounce` (o PhysicsMaterial), `mass`, `gravity` (de um corpo rígido) |
+| `StarThing.collision_shape.rectangle_shape` | `width`, `height`, `offset` |
+| `StarThing.collision_shape.circle_shape` | `radius`, `offset` |
+| `StarThing.collision_shape.capsule_shape` | `radius`, `height` (a altura inteira), `offset` |
+| `StarThing.skin` | uma imagem, `asset` pintado pela chroma com `colors` (um mapa das chaves, cada uma `"#rrggbb"` ou Color, ou o id de uma paleta), `sheet` (`[colunas, linhas]`), `offset`; ou um desenho em caracteres, `glyph` (um caractere, ou as linhas do desenho) com `colors` e, nas linhas, a `legend` (D40), que não põe nó; e, nos dois, `layer`, `layers` (uma pele de várias camadas) e `hides` (os nomes das Things que ela esconde no desenho) (D41) |
+| `StarThing.point_light` | `color` (`"#rrggbb"`), `energy`, `radius` (redonda, do centro à borda), `offset`; uma Thing tem quantas luzes quiser |
+
+- **O número de um corpo** é o dele, escrito na parte ou no lugar que a Thing
+  dá a ela no `has`; sem ele, o campo de mesmo nome da Thing, então um efeito
+  nela muda a massa; sem nenhum, o nó fica como a Godot o fez. O tamanho de
+  uma forma é só dela (o `width` de uma Thing costuma ser outra coisa).
+- **Os toques são eventos**, `Event.body_entered` e `Event.body_exited`, que a
+  Thing ouve como qualquer evento (`route` de quem enviou), com a Thing do
+  outro nó como alvo (`e.target`, `null` quando o outro não guarda Thing). Um
+  corpo rígido liga o `contact_monitor`; uma área diz o que entra e sai dela;
+  um `StaticThing2D`, a quem a Godot não diz nada, ouve o toque também, com o
+  outro como alvo, e uma plataforma sabe quem pisou nela; um
+  `CharacterThing2D` se move por `slide()`, que chama o `move_and_slide` e diz
+  cada colisor novo e cada um que saiu. Ninguém liga sinal à mão.
+- **Uma Thing tem um corpo e quantas formas quiser.** Dois corpos, ou uma forma
+  sem tamanho, o boot diz, com a Thing (`StarValidator`).
+- **Um nó se monta na thread principal.** Fora dela o `mount` recusa e diz
+  por quê; a Thing pode ser jogada noutra thread, e o que ela diz chega à tela
+  pelo canal (D34).
+- **A pele veste o personagem pela chroma** (D39: "é a logica dos chromas da
+  lib recolorindo qualquer textura"). Uma pele de imagem põe um
+  `SpriteThing2D`, que o jogo repinta quando as cores mudam,
+  `sprite.repaint({ "main": cor })`; uma pele de caractere não põe nó, e um
+  jogo que desenha em caracteres, como a grade do Pocket Festival, lê
+  `pele.glyph()`: `{ "glyph": "@", "colors": { "main": Color(...) } }`. Um
+  desenho de várias linhas (D40) tem uma `legend` do mesmo formato, cuja letra
+  em cada célula é a chave da cor dela (um espaço é uma célula vazia), e
+  `pele.cells()` dá célula a célula `{ "x", "y", "glyph", "key", "color" }`:
+
+  ```json
+  "skin": { "glyph": [" o ", "/|\\", "/ \\"], "legend": [" c ", "bab", "b b"],
+            "colors": { "c": "#ffd080", "b": "#3060ff", "a": "#ff3030" } }
+  ``` A
+  imagem de uma pele é a de um sprite, e a chroma é a dele (veja "As cores dos
+  sprites"). O rally se veste assim: a bola e as raquetes são um pixel branco,
+  a chave da chroma `giz`, e a bola fica laranja enquanto acelera.
+- **Uma Thing se desenha pelo que tem** (D41, sw1:R17: "a thing que desenha
+  [...] tem q desenhar todas as things do host conjuntamente"; "é o
+  StarThing.draw. Todo host sabe se desenhar recursivamente buscando skins").
+  Ninguém media: `StarThing.drawing_of(thing)` desce a Thing, e cada parte
+  que acha se desenha numa folha (`Drawing`), como cada uma se monta no nó. O
+  Zé não tem nada de seu a desenhar; é desenhado pelo corpo, pelo cabelo e
+  pela jaqueta que tem, cada um uma Thing com a sua `skin`, e o que eles têm
+  entra do mesmo jeito, árvore abaixo. O que saiu do `has` não é desenhado.
+
+  ```json
+  { "id": "Thing.ze", "colors": { "tribo": "#aa2020", "origem": "#c08050" },
+    "has": { "skin": {}, "body_male": {}, "dreads": {}, "jacket": {}, "cape": {} } },
+  { "id": "Thing.wear.jacket", "has": { "skin": { "asset": "jacket", "layer": 3, "colors": { "main": "tribo" } } } },
+  { "id": "Thing.wear.helmet", "has": { "skin": { "asset": "helmet", "layer": 4, "hides": ["hair"] } } },
+  { "id": "Thing.wear.cape",   "has": { "skin": { "layers": [ { "asset": "cape_back", "layer": -1 },
+                                                               { "asset": "cape", "layer": 5 } ] } } }
+  ```
+
+  - **`layer`** diz a ordem: a menor primeiro e, na mesma, quem foi escrito
+    primeiro. **`layers`** é uma pele de várias camadas, um mapa para cada,
+    com o que ela escreve de `asset`, `glyph`, `legend`, `colors`, `offset`
+    e `layer`, e o da pele para o resto: a capa atrás e na frente do corpo.
+  - **Uma cor sem `#` é um papel**: a cor que uma Thing acima dá por esse
+    nome no `colors` dela, a mais próxima primeiro (`parte.role("tribo")`).
+    A parte diz qual chave leva qual papel; quem a tem diz a cor, e um
+    scrapper dentro da tribo leva a cor da tribo.
+  - **`hides`** são os nomes, como o `is_` os lê, das Things cujo desenho a
+    pele esconde: o capacete sabe que esconde o cabelo, e o cabelo não sabe
+    de nada e continua no `has`.
+  - **Uma Thing com corpo próprio**, um `collider` no `has`, é um nó próprio
+    e fica fora do desenho de quem a tem: a pessoa dentro da tribo.
+  - **O que a folha dá**: `drawing.texture()`, uma imagem só, guardada pelo
+    que mostra, então duas Things iguais dividem a mesma; `drawing.picture()`,
+    a `Image`; `drawing.center()`, onde fica o centro dela;
+    `drawing.cells()`, as células de um desenho em caracteres, a camada mais
+    alta por cima; `drawing.layers()`, o que cada parte pôs.
+  - **No nó**, a primeira `skin` da Thing põe um `SpriteThing2D` com o
+    desenho inteiro (uma `skin` vazia, `{}`, basta a quem só tem partes), e
+    `Thing2D.refresh(no)` o refaz depois que uma parte entrou ou saiu.
+  - **Uma parte desenha do seu jeito** pelo gancho `draw(on)`: põe na folha
+    um sprite (`on.put_sprite`), uma imagem que ela mesma fez
+    (`on.put_image`, com a `key` que diz o que mostra, para ser guardada) ou
+    células (`on.put_glyphs`), e esconde outras (`on.hide`). O rally traz o
+    `carimbo`, um pixel preto por cima da pele.
+  - **Um `glyph` que começa com o símbolo de uma operação do conteúdo** (`/`,
+    `+`, `-`, `*`) se escreve em linhas, `["/|\\"]`: sozinho, o conteúdo o lê
+    como a operação.
+- **Um módulo traz a sua parte** do jeito que a lib traz as dela, o JSON e o
+  `<id>.gd`, que estende `StarThing` ou uma das partes, sem mudar a lib: o
+  rally traz `segment_shape`, uma `SegmentShape2D` (`extends
+  "res://addons/d5star/module/content/things/star/collision_shape.gd"`).
+
+---
+
 ## As cores dos sprites: chroma e paleta
 
 A lib serve a jogos que recolorem os sprites de jeitos diferentes: um com um tom
@@ -672,29 +816,32 @@ compilação, o estresse morria com um objeto já liberado.
 ## ⚠️ Nomes reservados
 
 GDScript **não tem namespace**. Todo `class_name` da lib ocupa o registro
-global do projeto inteiro. Um jogo que declarar qualquer um destes 75 nomes
+global do projeto inteiro. Um jogo que declarar qualquer um destes 85 nomes
 colide com a engine:
 
 ```
-AddOperator       AncestorValidator       Asset             AssetManager
-Box               Channel                 Chroma            ClassRefValidator
-Codex             Content                 D5                D5Hub
-D5Manager         Def                     DefManager        Dice
-Directories       DirectoriesParser       DivideOperator    DrawValidator
-EarsValidator     Effect                  EffectValidator   Event
-Flow              Game                    HasValidator      HookValidator
-JsonLoader        Kept                    KindDef           Lang
-Loader            Match                   Mechanic          MediaHub
-Menu              ModuleInfo              ModuleManager     MultiplyOperator
-Overlay           Palette                 Parser            ParserManager
-PathManager       Record                  Refs              RefsValidator
-ResourceManager   RuleHub                 RulesParser       SaveHub
-SceneFlow         SceneLoader             ScriptBindingValidatorScriptLoader
-SeedRng           ShaderLoader            SoundLoader       Species
-SpeciesValidator  SubtractOperator        Tag               TextureLoader
-Thing             ThingAssembler          ThingCatalog      ThingHub
-ThingOperator     ThingType               Universe          Validator
-View              ViewHost                World
+AddOperator             AncestorValidator       AreaThing2D             Asset
+AssetManager            Box                     Channel                 CharacterThing2D
+Chroma                  ClassRefValidator       Codex                   Content
+D5                      D5Hub                   D5Manager               Def
+DefManager              Dice                    Directories             DirectoriesParser
+DivideOperator          DrawValidator           Drawing                 EarsValidator
+Effect                  EffectValidator         Event                   Flow
+Game                    HasValidator            HookValidator           JsonLoader
+Kept                    KindDef                 Lang                    LightThing2D
+Loader                  Match                   Mechanic                MediaHub
+Menu                    ModuleInfo              ModuleManager           MultiplyOperator
+Overlay                 Palette                 Parser                  ParserManager
+PathManager             Record                  Refs                    RefsValidator
+ResourceManager         RigidThing2D            RuleHub                 RulesParser
+SaveHub                 SceneFlow               SceneLoader             ScriptBindingValidator
+ScriptLoader            SeedRng                 ShaderLoader            SoundLoader
+Species                 SpeciesValidator        SpriteThing2D           StarThing
+StarValidator           StaticThing2D           SubtractOperator        Tag
+TextureLoader           Thing                   Thing2D                 ThingAssembler
+ThingCatalog            ThingHub                ThingOperator           ThingType
+Universe                Validator               View                    ViewHost
+World
 ```
 
 Três nomes já foram cedidos aos jogos de propósito, porque eram genéricos

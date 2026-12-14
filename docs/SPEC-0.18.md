@@ -377,3 +377,29 @@ plano", e, ao plano, "tudo recomendado":
 | 10 | [D] 2026-12-12: "o contrato da thing tem q cobrir todas as situações plausiveis e restringir comportamentos que furem isso"; "a gente faz .data -> ._data (acesso direto eh privado) e cria um setter getter". Vira o D35, item próprio: o Python, o RimWorld e o Qud passam os campos que importam por uma porta, e nenhum mantém um contador do estado inteiro (o Python pôs um em cada dicionário, PEP 509, e tirou, PEP 699). |
 | 11 | [D] 2026-12-12: um release leva aos jogos um plano de ação, e a lib não se prova rodando os jogos antigos: "a D5star pode quebrar os games pq nao tem problema, eu quero ela enxuta e nao um contrato versatil entre versões de games". |
 
+## 19. StarThings: a prateleira de nós (tcs:R4, 2026-12-12)
+
+Depois da 0.19.0. O tcs escreveu o `MocoBody`, um `RigidBody2D` que guarda a Thing do Mocó e copia à mão os números
+dela, e pediu: "eu tinha um Adapter da Thing pra todos os nós Godot. KinematicBody. SolidBody. Shapes. etc. Eu
+precisava dos adapters pra poder acoplar things a coisas". O autor, à cabeça: "é papel da lib disponibilizar as nossas
+classes correspondentes aos nós godot que os jogos construidos em d5star precisem", e antes do plano: "Onde esses
+caras entram na hierarquia de things basicas? [...] como a prateleira de nós da D5Star muda com esse refactory".
+
+| # | Decisão |
+|---|---|
+| 1 | [D] O nó guarda a Thing; o nó não é a Thing (ela é dado desde a 0.18 e roda em qualquer thread). É o `ViewHost` generalizado para os nós do mundo. |
+| 2 | [D] Os nomes: o nome da Godot com "Thing", `RigidThing2D`, `StaticThing2D`, `AreaThing2D`, `CharacterThing2D`, `LightThing2D`, `SpriteThing2D`, e `Thing2D` para o que só tem posição ("genio"). |
+| 3 | [D] As partes são Things base no `has`, como o `Render` do Qud é um Part ("perfeito, exatamente isso"). [D] Quem monta é a parte: "god nao pode saber como monta tudo. ele tem q delegar pra propria StarThing como se montar"; "StarThing é o contrato das coisas que tem q se montar da prateleira do godot". A `StarThing` (nativa `star_thing`) tem os ganchos `node()`, `mount(no)`, `refresh(no)` e `problems()`; `Thing2D.mount(thing)` só pergunta a cada parte, e um jogo estende a classe quando precisa de comportamento próprio (`MocoBody extends RigidThing2D`). [P] Os ids espelham a Godot, porque `body` já é uma Thing do sw1 (`Thing.figure.body`): `StarThing.collider.rigid_body`, `.static_body`, `.area`, `.character_body`; `StarThing.collision_shape.rectangle_shape`, `.circle_shape`, `.capsule_shape`; `StarThing.point_light`; `StarThing.skin`. |
+| 4 | [P] Os fatos da física são eventos base, mandados à Thing: `Event.body_entered` e `Event.body_exited`, os nomes da Godot (`touched` e `entered` colidiam com o sw1, que tem `Event.entered`), com a Thing do outro nó como alvo (`e.target`). Um `StaticThing2D`, a quem a Godot não diz nada, ouve também. Uma mecânica no JSON reage; ninguém liga sinal à mão. |
+| 5 | [D] A pele: "o pf tem q passar a desenhar com algo analogo ao \"ThingSkin\" (e todos os outros) pq é a logica dos chromas da lib recolorindo qualquer textura. então nesse release da D5star todos eles já tem q voltar a \"vestir\" os personagens da maneira certa". Ela cobre textura com chroma e caractere com cores; a `Grade` ASCII fica no pf ("isso"). |
+| 6 | [D] Só 2D por ora; o 3D entra quando um jogo pedir ("de acordo"). |
+| 7 | [D] A release se chama StarThings (P24 Os nós: D37, D38; P25 A pele: D39) e vem antes do D35. |
+| 8 | [D] 2026-12-12: a pele cobre também a arte de caracteres em várias linhas, com a chave da chroma de cada letra, antes de a StarThings fechar (D40, "de acordo"): o boneco do pf se veste por ela. |
+| 9 | [D] 2026-12-12: a pele composta é parte da StarThings (sw1:R17, D41: "considera isso como parte da starthings q ficou faltando"): a pele que aglomera as peles do que o host tem é da lib, e o host nunca sabe como é desenhado. |
+| 10 | [D] 2026-12-12: não há pele mediadora; toda Thing se desenha pelo que tem (D41). O autor: "pq nao pode ser o componente nativo de qualquer 'skin' quando acoplado a um host Thing fazer o composite das child things desse host?" e, depois: "isso é analogo ao StarThing.mount. é o StarThing.draw. Todo host sabe se desenhar recursivamente buscando skins". O gancho `draw(on)` é da `StarThing`; `StarThing.drawing_of(thing)` desce a árvore e cada parte põe as suas camadas na folha (`Drawing`). |
+| 11 | [D] 2026-12-12: uma coisa pode ter várias camadas ("deixa mais aberto, uma coisa pode ser multilayer"): `layers` na pele, e quantas peles a Thing quiser. |
+| 12 | [D] 2026-12-12: quem esconde sabe quem esconde ("eu conheço quem eu escondo e quem é escondido nao precisa esconder"): `hides` na pele, pelos nomes das Things. |
+| 13 | [P] Uma cor sem `#` é um papel, lido no `colors` da Thing acima, a mais próxima primeiro, como o ST escreveu (`colors: { main: "tribo" }`). |
+| 14 | [P] Uma Thing com corpo próprio (um `collider`) fica fora do desenho de quem a tem: é um nó próprio. |
+| 15 | [P] O desenho inteiro é uma imagem só, guardada pelo que mostra; o `offset` de uma pele passa a ser o lugar da camada no desenho, e o `SpriteThing2D` o mostra pelo `offset` do sprite, não pela `position`. |
+| 16 | [P] A folha é dado, em `thing/data`; quem pinta e guarda é o `painter` que o God entrega no boot (o `MediaHub`), como o catálogo (D14a). O sombreamento, a pose e o sorteio do que a pessoa veste continuam no jogo: uma parte dele desenha do seu jeito pelo `draw`. |

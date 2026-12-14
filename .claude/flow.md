@@ -23,9 +23,9 @@ cites its id, and the author's hand test of `dev` is the gate. The history the g
 | `plugin.cfg`, `plugin/` | the EditorPlugin: it registers the 5 autoloads; `plugin.cfg` holds the version |
 | `engine.json` | the lib's own layout: parsers, loaders, validators, operators, the natives |
 | `globals/` | the autoloads (`Log`, `Drive`, `God`, `The`, `I18n`) and what they own |
-| `thing/` | Thing, Mechanic, Event, Effect, Universe, Tag, Species; the catalog that builds them |
+| `thing/` | Thing, Mechanic, Event, Effect, Universe, Tag, Species, StarThing; the catalog that builds them |
 | `resources/` | the managers: modules, defs, paths, assets; `content/`, the format of the content (`Content`, the operators of the merge) |
-| `scene/`, `game/` | View, ViewHost, the scene flow; `game/game.tscn`, where a game boots |
+| `scene/`, `game/` | View, ViewHost, the scene flow; `scene/node/`, the shelf of nodes a StarThing mounts (Thing2D and its kin); `game/game.tscn`, where a game boots |
 | `channel/`, `media/`, `util/` | the channel, chroma and palette, `D5` (the d5*), `SeedRng` and `Kept`, a table the boot fills and every thread reads (D28) |
 | `README.md` | the reference, in Portuguese |
 | `docs/ROADMAP.md`, `docs/CHECKLIST.md` | the plan |

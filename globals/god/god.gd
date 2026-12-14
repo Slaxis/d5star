@@ -34,6 +34,8 @@ func _ready() -> void:
 	# The catalog, the same way: a Thing finds what it inherits, and makes what it
 	# lends, without calling God (D14a).
 	Thing.catalog = things.catalog()
+	# And the painter of a Drawing: the sheet of a Thing is data, and never calls God (D41).
+	Drawing.painter = media
 	for hub: D5Hub in hubs():
 		Drive.active_module_changed.connect(hub.on_module_changed)
 	Drive.active_module_changed.connect(_leave_out_broken_mods)
