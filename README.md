@@ -659,6 +659,37 @@ As partes do módulo da lib:
 
 ---
 
+## Quem dirige: o Driver (D42)
+
+Quem dirige uma Thing é um `Driver` que ela tem (`has`), um por Thing e nunca
+um singleton, então muitas Things são dirigidas ao mesmo tempo: o jogador, os
+pilotos, um enxame. Uma vez por quadro, o jogo chama
+`Driver.drive(thing, delta)`. O driver monta o comando, cada ação e o seu
+valor: um eixo de -1 a 1, um botão segurado ou um toque, que vale uma vez. O
+`drive` envia o comando à Thing como `Event.command`, que começa nela e desce
+pelo que ela tem, e o devolve. O estado da Thing ouve o evento e vê só o que
+aceita: `Driver.only(e.data["actions"], accepts)`. Ninguém de fora escreve na
+Thing, e quem muda o que ela faz é o estado, chamando os verbos dela.
+
+```json
+{ "id": "Thing.moco", "has": { "teclado": {}, "Mechanic.parado": {} } },
+{ "id": "Driver.input.teclado",
+  "actions": { "move": { "axis": ["A", "D"] }, "jump": { "press": ["Space"] }, "sprint": { "hold": ["Shift"] } } },
+{ "id": "Mechanic.parado", "listens": ["Event.command"], "accepts": ["move", "jump"] }
+```
+
+- **`Driver.input`** lê as teclas de cada ação do dado. Na primeira vez, ele as
+  põe no input map com o nome da ação (um eixo vira `<ação>:-` e `<ação>:+`).
+  Se o projeto já tem uma ação com esse nome, vale a do projeto.
+- **`Driver.hands`** é o driver simples: guarda o que um teste ou uma
+  ferramenta aperta (`press`, `hold`, `release`).
+- **Um piloto do jogo** estende `Driver` e escreve `fill(command, host, delta)`.
+- **`muted`** no dado do driver: o comando sai vazio, mas o evento ainda vai,
+  e o estado ouve que ninguém aperta nada.
+- **Trocar quem dirige** é tirar um driver e pôr outro (`remove`, `add`).
+- **O custo:** 20 µs por `drive` com um estado ouvindo e 10 µs sem ninguém;
+  100 Things dirigidas custam uns 2 ms por quadro.
+
 ## As cores dos sprites: chroma e paleta
 
 A lib serve a jogos que recolorem os sprites de jeitos diferentes: um com um tom
@@ -826,7 +857,7 @@ compilação, o estresse morria com um objeto já liberado.
 ## ⚠️ Nomes reservados
 
 GDScript **não tem namespace**. Todo `class_name` da lib ocupa o registro
-global do projeto inteiro. Um jogo que declarar qualquer um destes 85 nomes
+global do projeto inteiro. Um jogo que declarar qualquer um destes 86 nomes
 colide com a engine:
 
 ```
@@ -835,23 +866,23 @@ AssetManager            Box                     Channel                 Characte
 Chroma                  ClassRefValidator       Codex                   Content
 D5                      D5Hub                   D5Manager               Def
 DefManager              Dice                    Directories             DirectoriesParser
-DivideOperator          DrawValidator           Drawing                 EarsValidator
-Effect                  EffectValidator         Event                   Flow
-Game                    HasValidator            HookValidator           JsonLoader
-Kept                    KindDef                 Lang                    LightThing2D
-Loader                  Match                   Mechanic                MediaHub
-Menu                    ModuleInfo              ModuleManager           MultiplyOperator
-Overlay                 Palette                 Parser                  ParserManager
-PathManager             Record                  Refs                    RefsValidator
-ResourceManager         RigidThing2D            RuleHub                 RulesParser
-SaveHub                 SceneFlow               SceneLoader             ScriptBindingValidator
-ScriptLoader            SeedRng                 ShaderLoader            SoundLoader
-Species                 SpeciesValidator        SpriteThing2D           StarThing
-StarValidator           StaticThing2D           SubtractOperator        Tag
-TextureLoader           Thing                   Thing2D                 ThingAssembler
-ThingCatalog            ThingHub                ThingOperator           ThingType
-Universe                Validator               View                    ViewHost
-World
+DivideOperator          DrawValidator           Drawing                 Driver
+EarsValidator           Effect                  EffectValidator         Event
+Flow                    Game                    HasValidator            HookValidator
+JsonLoader              Kept                    KindDef                 Lang
+LightThing2D            Loader                  Match                   Mechanic
+MediaHub                Menu                    ModuleInfo              ModuleManager
+MultiplyOperator        Overlay                 Palette                 Parser
+ParserManager           PathManager             Record                  Refs
+RefsValidator           ResourceManager         RigidThing2D            RuleHub
+RulesParser             SaveHub                 SceneFlow               SceneLoader
+ScriptBindingValidator  ScriptLoader            SeedRng                 ShaderLoader
+SoundLoader             Species                 SpeciesValidator        SpriteThing2D
+StarThing               StarValidator           StaticThing2D           SubtractOperator
+Tag                     TextureLoader           Thing                   Thing2D
+ThingAssembler          ThingCatalog            ThingHub                ThingOperator
+ThingType               Universe                Validator               View
+ViewHost                World
 ```
 
 Três nomes já foram cedidos aos jogos de propósito, porque eram genéricos
