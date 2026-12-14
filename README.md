@@ -1,5 +1,7 @@
 # D5Star
 
+[![suite](https://github.com/Slaxis/d5star/actions/workflows/suite.yml/badge.svg?branch=dev)](https://github.com/Slaxis/d5star/actions/workflows/suite.yml)
+
 Biblioteca data-driven de criação de jogos em Godot 4.8. Tudo que o jogo
 define vive em JSON; o código da engine é genérico e nunca sabe o nome de
 nada específico de um jogo.

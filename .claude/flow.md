@@ -71,6 +71,10 @@ The library runs with no game in the D5Star Demo (`T3`, `README.md`, "A demo"): 
 python tools/host.py --run res://addons/d5star/tests/run.tscn
 ```
 
+The same suite runs on GitHub at every push to `dev`, `main` and `feature/*` (`T21`, `.github/workflows/suite.yml`),
+on Linux, with the Godot of `GODOT_VERSION` in that file: moving Godot is a commit there, not Steam's update. A red run
+there is red here.
+
 A script error, a warning, or a scene that does not quit in 120 s is red. A change to the bus, the events or the
 Things' talk (D5 to D10) also runs `tests/bench.tscn`: more than 1.25 times the kept median is red (`T18`). A change that alters the match on purpose
 records it again (`--run ... run.tscn record`) and says so in its commit. A change a game reads is still proved in

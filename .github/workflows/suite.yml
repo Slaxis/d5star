@@ -37,6 +37,11 @@ jobs:
         shell: bash
         run: GODOT="$HOME/godot/godot" python3 tools/host.py --dir "$RUNNER_TEMP/demo" --run res://addons/d5star/tests/run.tscn 2>&1 | tee suite.log
 
+      - name: The count, as a note on the run
+        if: always()
+        shell: bash
+        run: echo "::notice title=suite::$(grep -a -E 'passed · .* failed' suite.log | tail -1 || echo 'no result line')"
+
       - name: The log
         if: always()
         uses: actions/upload-artifact@v4
