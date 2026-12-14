@@ -153,6 +153,14 @@ mesmo id de um de lib é o que vale, sem aviso; a pasta `user://modules/<id>`
 continua sobrepondo o conteúdo dos dois. `libraries` e `library_module` no
 `d5star.json` mudam onde as libs ficam e o nome da pasta do módulo.
 
+**A ordem em que a pasta é lida** (D43). Quem percorre as pastas do módulo é o
+`PathManager`, e só ele: em cada pasta, primeiro os arquivos e depois as
+subpastas, os dois por nome, então o jogo lê o módulo na mesma ordem no
+Windows, no Linux e num jogo exportado. Um nome que começa com ponto fica de
+fora, e um arquivo que o jogo exportado converteu (`x.png.import`,
+`x.gd.remap`) vem uma vez, pelo nome que o jogo abre. Quando dois arquivos
+têm o mesmo nome, o `PathManager` acha o da pasta mais rasa.
+
 **O módulo da própria lib** (D13a). A D5Star traz o módulo `d5star`, em
 `addons/d5star/module/`, com as coisas comuns a todo jogo: o dado
 (`Thing.dice`) e a partida (`Universe.match`). Todo módulo o carrega sem
