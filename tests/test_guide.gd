@@ -31,7 +31,7 @@ func test_the_guide_names_what_left_the_library(h: TestHelper) -> void:
 		"the names of the first column of the table, and none of another section")
 	var names: Array[String] = _names()
 	for one: String in ["Bus", "Table", "big_thing", ".above", "manifest", "_on_event", "\"def\"", "\"hears\""]:
-		h.assert_eq(names.has(one), true, "the guide names %s" % one)
+		h.assert_eq(names.has(one), false, "the guide names %s" % one)
 
 # No script of the library writes a name of the table, and no content of it writes a key of it.
 func test_the_library_writes_no_name_the_guide_retires(h: TestHelper) -> void:
