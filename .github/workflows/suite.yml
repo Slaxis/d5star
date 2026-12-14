@@ -1,0 +1,45 @@
+# T21: the suite on every push, with no screen, on a Godot fixed here (not the one Steam installed last night).
+# To move Godot, change GODOT_VERSION: it is a release of godotengine/godot-builds.
+name: suite
+
+on:
+  push:
+    branches: [dev, main, "feature/**"]
+
+env:
+  GODOT_VERSION: 4.8-stable
+
+jobs:
+  suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Godot, from the cache
+        id: godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+
+      - name: Godot, downloaded
+        if: steps.godot.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          mkdir -p ~/godot
+          curl -sSfL -o /tmp/godot.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          mv ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 ~/godot/godot
+          chmod +x ~/godot/godot
+
+      - name: The suite
+        shell: bash
+        run: GODOT="$HOME/godot/godot" python3 tools/host.py --dir "$RUNNER_TEMP/demo" --run res://addons/d5star/tests/run.tscn 2>&1 | tee suite.log
+
+      - name: The log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: suite-log
+          path: suite.log

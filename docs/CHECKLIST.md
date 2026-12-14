@@ -41,7 +41,7 @@
 | D44 | O núcleo sem ciclo: `thing/data` declara o contrato do catálogo, `thing/adapters` o implementa |  | todo | |
 | D45 | A ordem dos eventos fora do `thing.gd`, numa classe estática | D35 | todo | |
 | D46 | A inferência da def fora do `def.gd` |  | todo | |
-| T21 | A suíte numa CI do GitHub, com a Godot 4.8 fixa |  | todo | |
+| T21 | A suíte numa CI do GitHub, com a Godot 4.8 fixa |  | doing | |
 | T22 | Os docs sem a versão no nome: `docs/SPEC.md`, o guia da 0.18 arquivado, Godot 4.8 |  | dev | `feature/T22-docs`: `docs/SPEC.md` (o doc de decisões, nomeado no `flow.md`) e `docs/archive/GUIA-0.18.md`; o README, o `CLAUDE.md` e o `flow.md` dizem Godot 4.8; sai do `flow.md` o contrato do Scrap Tribes. A suíte 209/0; o `old_names.py` dá a mesma saída; com o caminho velho no `test_guide`, 3 vermelhos; o `test_guide` pula a `.flow/` |
 | T23 | O atlas marcado como gerado no `.gitattributes` |  | todo | |
 | T16 | O corredor de testes e as suítes de módulos, defs e mescla | T3 | done | 0.17.3, `ccbebe7`: `tests/run.tscn` com 28 testes verdes (rally 3, módulos 9, mescla 6, defs 8, mod 2); com o `+` da lib subtraindo, 12 ficam vermelhos; com o turbo em `+2`, 2 |
