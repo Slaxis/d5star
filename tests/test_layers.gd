@@ -1,4 +1,4 @@
-# Tests for the layers of the library (T17), the author's list in docs/SPEC-0.18.md, 2.1: 0.0 Drive and Log, 0.1 the
+# Tests for the layers of the library (T17), the author's list in docs/SPEC.md, 2.1: 0.0 Drive and Log, 0.1 the
 # Thing and its channel, 0.2 God, 0.3 The and I18n, and above them all the screens, the boot and the plugin. No layer
 # calls one above it: a file names no class and no autoload of a layer above its own. `layers.json` maps each folder
 # to its layer and lists the calls above of today, which D14 takes out one by one; a new call above is red, and so

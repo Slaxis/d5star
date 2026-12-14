@@ -1,4 +1,7 @@
-# D5Star 0.18.0 · a spec do autor, a análise e o plano
+# D5Star · a spec do autor e as decisões
+
+*O doc de decisões da lib (T22, 2026-12-13: o nome deixou de levar a versão). Começou como a spec da 0.18.0; cada
+release seguinte acrescenta a sua seção, e os números das seções não mudam, porque o roadmap os cita.*
 
 *2026-12-03. A seção 1 é do autor, palavra por palavra. As seções 2 a 6 são a leitura da cabeça do workspace
 sobre o código da 0.17.1 (`57d0103`) e sobre os dois jogos; nada delas foi construído. [P] marca proposta.*

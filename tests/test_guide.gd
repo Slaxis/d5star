@@ -1,4 +1,4 @@
-# Tests for the guide of the migration (T20a): the table "O que não existe mais" of docs/GUIA-0.18.md names
+# Tests for the guide of the migration (T20a): the table "O que não existe mais" of docs/archive/GUIA-0.18.md names
 # what left the library in 0.18, and a game counts by it what it still writes (tools/old_names.py). The guide
 # holds only while it is true: the library writes none of those names, in its code or in its content (the
 # rally's too), and every key the boot refuses is in the table, so a game the boot stops finds it there.
@@ -9,9 +9,9 @@ extends RefCounted
 
 const TestHelper := preload("res://addons/d5star/tests/helper.gd")
 const LIBRARY: String = "res://addons/d5star/"
-const GUIDE: String = "res://addons/d5star/docs/GUIA-0.18.md"
+const GUIDE: String = "res://addons/d5star/docs/archive/GUIA-0.18.md"
 const TABLE: String = "O que não existe mais"
-const SKIP: Array[String] = ["tools/", "docs/", ".git", ".godot", ".claude"]
+const SKIP: Array[String] = ["tools/", "docs/", ".git", ".godot", ".claude", ".flow"]
 
 var _tick: RegEx = RegEx.create_from_string("`([^`]+)`")
 var _double: RegEx = RegEx.create_from_string("\"[^\"]*\"")

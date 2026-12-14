@@ -1,6 +1,6 @@
 # D5Star
 
-A data-driven game library for Godot 4.7, mounted by games as a git submodule at `res://addons/d5star/`.
+A data-driven game library for Godot 4.8, mounted by games as a git submodule at `res://addons/d5star/`.
 `README.md` is the reference; `.claude/flow.md` is how it is planned, written, versioned and released.
 
 **Where it is changed.** Only in the clone `Gaming/d5star`, by the Claude Code session opened in `Gaming/`.

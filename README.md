@@ -1,6 +1,6 @@
 # D5Star
 
-Biblioteca data-driven de criação de jogos em Godot 4.7. Tudo que o jogo
+Biblioteca data-driven de criação de jogos em Godot 4.8. Tudo que o jogo
 define vive em JSON; o código da engine é genérico e nunca sabe o nome de
 nada específico de um jogo.
 
@@ -21,7 +21,7 @@ D5.versus(ataque, defesa, rng)  # a disputa com as estrelas e os zeros de cada l
 
 Consumida como **git submodule** em `res://addons/d5star/`.
 
-**Vindo da 0.17?** A 0.18 quebra tudo, sem apelidos e sem conversor. Use o `docs/GUIA-0.18.md`: ele traz os passos,
+**Vindo da 0.17?** A 0.18 quebra tudo, sem apelidos e sem conversor. Use o `docs/archive/GUIA-0.18.md`: ele traz os passos,
 o que saiu e o que entrou no lugar, e quanto cada jogo e cada lib do workspace ainda tem a mudar.
 `python addons/d5star/tools/old_names.py .`, rodado na raiz do jogo, conta o que falta.
 
