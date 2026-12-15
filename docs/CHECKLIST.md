@@ -41,6 +41,8 @@
 | D44 | O núcleo sem ciclo: `thing/data` declara o contrato do catálogo, `thing/adapters` o implementa |  | todo | |
 | D45 | A ordem dos eventos fora do `thing.gd`, numa classe estática | D35 | todo | |
 | D46 | A inferência da def fora do `def.gd` |  | todo | |
+| D47 | O `fill` do `Driver` é um gancho: o validador não avisa o piloto que o escreve (tcs:R6) |  | todo | |
+| D48 | A Tag de família: uma Tag com nome próprio, criada na partida, que o `is_` responde em toda cópia (sw1:R18) |  | todo | |
 | T21 | A suíte numa CI do GitHub, com a Godot 4.8 fixa |  | done | `feature/T21-ci`: `.github/workflows/suite.yml`, a cada push na `dev`, na `main` e num `feature/*`, a suíte sem tela no Ubuntu com a Godot `4.8-stable` fixa (`GODOT_VERSION`), a contagem como nota da execução e o log como anexo; o selo no README; o `flow.md` diz onde a Godot fica. No GitHub: 209/0 em 12 a 16 s; com um teste quebrado de propósito (`7a95d05`), vermelho, 208/1, e verde de novo depois do revert (`e468c41`) |
 | T22 | Os docs sem a versão no nome: `docs/SPEC.md`, o guia da 0.18 arquivado, Godot 4.8 |  | done | `feature/T22-docs`: `docs/SPEC.md` (o doc de decisões, nomeado no `flow.md`) e `docs/archive/GUIA-0.18.md`; o README, o `CLAUDE.md` e o `flow.md` dizem Godot 4.8; sai do `flow.md` o contrato do Scrap Tribes. A suíte 209/0; o `old_names.py` dá a mesma saída; com o caminho velho no `test_guide`, 3 vermelhos; o `test_guide` pula a `.flow/` |
 | T23 | O atlas marcado como gerado no `.gitattributes` |  | done | `feature/T23-atlas`: `docs/uml/** linguist-generated=true -diff`; o `git diff v0.20.0` mostra as duas páginas como binário (antes, 231 mil tokens de HTML) |
