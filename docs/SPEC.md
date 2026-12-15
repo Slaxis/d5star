@@ -1,4 +1,7 @@
-# D5Star 0.18.0 · a spec do autor, a análise e o plano
+# D5Star · a spec do autor e as decisões
+
+*O doc de decisões da lib (T22, 2026-12-13: o nome deixou de levar a versão). Começou como a spec da 0.18.0; cada
+release seguinte acrescenta a sua seção, e os números das seções não mudam, porque o roadmap os cita.*
 
 *2026-12-03. A seção 1 é do autor, palavra por palavra. As seções 2 a 6 são a leitura da cabeça do workspace
 sobre o código da 0.17.1 (`57d0103`) e sobre os dois jogos; nada delas foi construído. [P] marca proposta.*
@@ -403,3 +406,37 @@ caras entram na hierarquia de things basicas? [...] como a prateleira de nós da
 | 14 | [P] Uma Thing com corpo próprio (um `collider`) fica fora do desenho de quem a tem: é um nó próprio. |
 | 15 | [P] O desenho inteiro é uma imagem só, guardada pelo que mostra; o `offset` de uma pele passa a ser o lugar da camada no desenho, e o `SpriteThing2D` o mostra pelo `offset` do sprite, não pela `position`. |
 | 16 | [P] A folha é dado, em `thing/data`; quem pinta e guarda é o `painter` que o God entrega no boot (o `MediaHub`), como o catálogo (D14a). O sombreamento, a pose e o sorteio do que a pessoa veste continuam no jogo: uma parte dele desenha do seu jeito pelo `draw`. |
+
+## 20. Uma só varredura de pasta (D43, 2026-12-13)
+
+Do `/canon` de 2026-12-13: a lib percorria pastas em seis lugares, cada um com as suas regras e na ordem que o disco
+dava, que muda do Windows para o Linux. O primeiro plano pôs a varredura numa classe `Folder`, em `util/`; o autor:
+"quem diabo é 'Folder' [...] Drive ter um _scan_files me parece um ponto de entrada pra camada acima, e ele delega
+pros Managers especializados cada coisa. oq me parece é que com um command genérico o Drive só deveria rotear um
+pedido pro Manager e o Manager devolver".
+
+| # | Decisão |
+|---|---|
+| 1 | [D] 2026-12-13: o `Drive` roteia, o manager especializado faz. Quem percorre pastas é o `PathManager` (`files`, `entries`); o `Drive` pede a ele e devolve, e entrega a varredura aos outros managers no boot, como entrega o `left_out` do `ModuleManager`. Nenhum manager conhece outro. |
+| 2 | [P] Em cada pasta, primeiro os arquivos e depois as subpastas, os dois por nome: a ordem em que o `DefManager` já lia as Things, agora a de todos. |
+| 3 | [P] Um arquivo que o jogo exportado converteu vem uma vez, pelo nome que o jogo abre (`x.png.import` e `x.gd.remap` dão `x.png` e `x.gd`). |
+| 4 | [P] O `AssetManager` passa a pular o que o jogo deixou de fora, como os outros: ele só lê as pastas da própria lib. |
+
+## 21. Quem dirige (D42, tcs:R5, 2026-12-13)
+
+O tcs fez no jogo um driver por Mocó (J70) e pediu à cabeça. O autor: "abre o pedido pra cabeça pq isso é claramente
+algo pra ter em mais de um game, Thing.controls e etc"; "pelo formalismo da maquina de estado o objeto controlado
+(player) nao deveria ser acessivel. Só os estados deveriam oferecer controles, e a transição de estados limitaria os
+controles"; "Control.drive emite eventos que são capturados pelo estado do palhaço, e o estado acessa a interface do
+palhaço".
+
+| # | Decisão |
+|---|---|
+| 1 | [D] 2026-12-13: o objeto dirigido não é acessível; só os estados oferecem controles, e o comando chega a eles por um evento. |
+| 2 | [D] 2026-12-14: o `drive` envia o comando como `Event.command` a cada quadro e também o devolve, para o jogo cujos estados ainda não são partes da Thing. |
+| 3 | [D] 2026-12-14: cada ação diz no dado o seu tipo (`axis`, `hold`, `press`) e as suas teclas. |
+| 4 | [D] 2026-12-14: o estado lê o que aceita pelo `Driver.only`; a lib não filtra o envio. |
+| 5 | [P] O driver é uma parte da Thing (`has`), o primeiro `Driver` que ela tem; trocar quem dirige é composição. |
+| 6 | [P] Um toque vale no quadro em que a tecla desce, contado pelo próprio driver, e não pelo quadro da Godot: dois `drive` no mesmo quadro não o contam duas vezes. |
+| 7 | [P] Um driver mudo ainda envia o comando, vazio. |
+| 8 | [P] O driver das teclas se chama `Driver.keys`, e não `input`: na lib, um nome é uma Thing só, e o sw1 já tem o `Event.ui.input`. |

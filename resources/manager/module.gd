@@ -69,16 +69,7 @@ func _parse_manifest(manifest_path: String, base_path: String) -> ModuleInfo:
 
 func _scan_dir(root: String, cache: Dictionary, is_user: bool) -> Array[ModuleInfo]:
 	var results: Array[ModuleInfo] = []
-	var dir: DirAccess = DirAccess.open(root)
-	if dir == null:
-		return results
-	dir.list_dir_begin()
-	while true:
-		var entry: String = dir.get_next()
-		if entry == "":
-			break
-		if entry.begins_with(".") or not dir.current_is_dir():
-			continue
+	for entry: String in _folders(root):
 		var module_path: String = root + "/" + entry
 		var manifest_path: String = module_path + "/" + manifest_name
 		var info: ModuleInfo = _parse_manifest(manifest_path, module_path)
@@ -88,9 +79,18 @@ func _scan_dir(root: String, cache: Dictionary, is_user: bool) -> Array[ModuleIn
 			info.user_path = module_path
 		results.append(info)
 		cache[info.id] = info
-	dir.list_dir_end()
 	results.sort_custom(func(a: ModuleInfo, b: ModuleInfo) -> bool: return a.order < b.order)
 	return results
+
+## The listing of one folder, the PathManager's `entries`, which the Drive hands
+## at boot (D43): the modules are read in the same order on every system.
+var entries: Callable = Callable()
+
+func _folders(root: String) -> Array:
+	if not entries.is_valid():
+		push_error("ModuleManager: no listing of a folder; the Drive hands the PathManager's at boot")
+		return []
+	return entries.call(root)["folders"]
 
 func scan_native() -> Array[ModuleInfo]:
 	_native.clear()
@@ -103,12 +103,7 @@ func scan_libraries() -> Array[ModuleInfo]:
 	_library.clear()
 	_libraries_read = true
 	var results: Array[ModuleInfo] = []
-	var dir: DirAccess = DirAccess.open(library_root)
-	if dir == null:
-		return results
-	for lib: String in dir.get_directories():
-		if lib.begins_with("."):
-			continue
+	for lib: String in _folders(library_root):
 		var module_path: String = library_root + "/" + lib + "/" + library_module
 		var info: ModuleInfo = _parse_manifest(module_path + "/" + manifest_name, module_path)
 		if info == null or info.id == "":

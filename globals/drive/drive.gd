@@ -36,38 +36,6 @@ func _bootstrap_json(path: String) -> Dictionary:
 	Log.log(self, "error", "Drive: bootstrap JSON parse failed: " + path)
 	return {}
 
-func _scan_files(root: String, ext: String, results: Array[String]) -> void:
-	if root == "":
-		return
-	var dir: DirAccess = DirAccess.open(root)
-	if dir == null:
-		var global_root: String = ProjectSettings.globalize_path(root)
-		dir = DirAccess.open(global_root)
-		if dir == null:
-			return
-		root = global_root
-	dir.list_dir_begin()
-	while true:
-		var entry: String = dir.get_next()
-		if entry == "":
-			break
-		if entry == "." or entry == ".." or entry.begins_with("."):
-			continue
-		var entry_path: String = root + "/" + entry
-		if _left_out(entry_path):
-			continue
-		if dir.current_is_dir():
-			_scan_files(entry_path, ext, results)
-			continue
-		# An exported game lists a file it converted as `x.gd.remap`, as the
-		# AssetManager reads it.
-		if entry.ends_with(".remap"):
-			entry = entry.get_basename()
-			entry_path = entry_path.get_basename()
-		if entry.get_extension().to_lower() == ext:
-			results.append(entry_path)
-	dir.list_dir_end()
-
 # --- D5Manager registry ---
 
 func _register(mgr: D5Manager) -> void:
@@ -133,8 +101,14 @@ func _set_managers() -> void:
 	dm.configure(config)
 	_register(dm)
 	# A mod of the player that broke is left out of every reader of the content (D29).
-	dm.left_out = mm.is_left_out
 	pm.left_out = mm.is_left_out
+	# Every folder of the module is walked by the PathManager (D43): the others
+	# take its walk as they take the ModuleManager's left_out, and know no manager.
+	var am_wired: AssetManager = _m(AssetManager.ID) as AssetManager
+	am_wired.files = pm.files
+	dm.files = pm.files
+	dm.entries = pm.entries
+	mm.entries = pm.entries
 	_hear_the_module(mm)
 	var am: AssetManager = _m(AssetManager.ID) as AssetManager
 	var pr: ParserManager = _m(ParserManager.ID) as ParserManager
@@ -259,10 +233,6 @@ func leave_out(mods: Dictionary) -> bool:
 	mm.activate(mm.active())
 	return true
 
-func _left_out(path: String) -> bool:
-	var mm: ModuleManager = _m(ModuleManager.ID) as ModuleManager
-	return mm != null and mm.is_left_out(path)
-
 func active_module() -> String:
 	var mm: ModuleManager = _m(ModuleManager.ID) as ModuleManager
 	if mm == null:
@@ -279,8 +249,7 @@ func scripts_of(key: String) -> Array[Script]:
 	var rm: ResourceManager = _m(ResourceManager.ID) as ResourceManager
 	if pm == null or rm == null:
 		return out
-	var paths: Array[String] = []
-	_scan_files(pm.library_folder(key), "gd", paths)
+	var paths: Array[String] = pm.files(pm.library_folder(key), "gd")
 	paths.sort()
 	for path: String in paths:
 		var script: Script = rm.load_resource(path) as Script
@@ -530,10 +499,9 @@ func read_content(path: String) -> Dictionary:
 # (an object) or many (an array): the same two shapes DefManager reads.
 func list_all_content() -> Array[Dictionary]:
 	var results: Array[Dictionary] = []
+	var pm: PathManager = _m(PathManager.ID) as PathManager
 	for root: String in _all_content_roots():
-		var paths: Array[String] = []
-		_scan_files(root, "json", paths)
-		for path: String in paths:
+		for path: String in pm.files(root, "json"):
 			results.append_array(_read_things(path))
 	return results
 

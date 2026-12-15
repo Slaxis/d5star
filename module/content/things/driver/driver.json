@@ -1,0 +1,5 @@
+[
+  { "id": "Driver.hands", "muted": false },
+  { "id": "Driver.keys", "species": { "actions": "map" }, "muted": false, "actions": {} },
+  { "id": "Event.command", "route": ["Mechanic.route.source"], "species": { "actions": "map" } }
+]

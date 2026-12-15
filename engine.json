@@ -11,6 +11,6 @@
     "universe": "thing/data/universe.gd",
     "tag": "thing/data/tag.gd",
     "species": "thing/data/species.gd",
-    "view": "scene/view.gd", "star_thing": "thing/data/star_thing.gd"
+    "view": "scene/view.gd", "star_thing": "thing/data/star_thing.gd", "driver": "thing/data/driver.gd"
   }
 }

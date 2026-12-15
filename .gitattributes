@@ -1,2 +1,2 @@
-# Normalize EOL for all files that Git considers text files.
-* text=auto eol=lf
+# The class atlas is drawn by the uml tool at each tag (T23): generated, and out of the diff.
+docs/uml/** linguist-generated=true -diff
