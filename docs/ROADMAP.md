@@ -17,6 +17,7 @@ pra frente".
 | 0.17.2 A reorganização | P4, P5, P6 | o pf e o sw1 montam a D5Star e as libs como submódulos, numa tag, e cada sessão escreve só no seu projeto |
 | 0.20.0 StarThings | P24, P25 | a prateleira de nós da D5Star: uma Thing se monta num nó da Godot pelas partes que tem (`body`, `shape`, `light`, `skin`), os fatos da física chegam a ela como eventos, e os jogos vestem os personagens pela pele, pintada pelo chroma ou em caractere |
 | 0.21.0 Quem dirige | P26, P27, P28 | (0.21.0) colhida da `dev` em 2026-12-14: quem dirige uma Thing é o `Driver` que ela tem, e o comando de cada quadro chega ao estado como `Event.command` (tcs:R5); a lib lê as pastas do módulo na mesma ordem em todo sistema; a suíte roda numa CI a cada push; os docs sem versão no nome, e o atlas fora do diff |
+| O Driver sem aviso | P30 | colhida da `dev` em 2026-12-15: o piloto de um jogo estende `Driver`, escreve `fill` e os métodos que o jogo chama, e o boot não avisa nada (tcs:R6) |
 | O SW4RM | P7 | a lib de IA e enxame (antes F00LZ) existe, escrita em cima das Things da 0.18.0, e o sw1 a pede como pede as outras |
 | 0.18.0 O major das Things | P3, P8, P10, P11, P12, P13, P14, P15, P16, P17, P19, P20 | a 0.18.0, pela spec do autor (`docs/SPEC-0.18.md`): o `Channel`, o `host`, o gancho único, o `Universe`, a `Species` e as Things comuns, sem guardar nenhum jeito antigo; o pf e o sw1 se refatoram para ela |
 | 0.19.0 As threads | P18 | o conteúdo é compilado no boot e depois só se lê; cada árvore invalida só a si mesma e conta o `changes`; o canal entrega na thread principal: uma música nasce numa thread enquanto o palco toca |
@@ -54,7 +55,7 @@ pra frente".
 | P27 | O núcleo enxuto | D43 | Quem dirige |
 | P28 | Quem dirige | D42 | Quem dirige |
 | P29 | O núcleo sem ciclo | D44, D45, D46 | |
-| P30 | O Driver sem aviso | D47 | |
+| P30 | O Driver sem aviso | D47 | O Driver sem aviso |
 | P31 | A Tag de família | D48 | |
 
 ## Backlog
