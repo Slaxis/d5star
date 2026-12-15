@@ -440,3 +440,4 @@ palhaço".
 | 6 | [P] Um toque vale no quadro em que a tecla desce, contado pelo próprio driver, e não pelo quadro da Godot: dois `drive` no mesmo quadro não o contam duas vezes. |
 | 7 | [P] Um driver mudo ainda envia o comando, vazio. |
 | 8 | [P] O driver das teclas se chama `Driver.keys`, e não `input`: na lib, um nome é uma Thing só, e o sw1 já tem o `Event.ui.input`. |
+| 9 | [P] 2026-12-15 (D47, tcs:R6): o `fill` é o gancho do piloto, nomeado em `Driver.OPEN_HOOKS`, uma lista aberta: o validador não avisa quem o escreve, e o piloto segue livre para ter os métodos que o seu jogo chama (o `seat`, o `restart` do Mocó). Uma lista fechada, `HOOKS`, como a da `StarThing`, cobraria `_` em cada um deles. Sobrescrever outro método do `Driver` (`press`, `hold`) continua um aviso. |
