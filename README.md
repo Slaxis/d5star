@@ -354,16 +354,18 @@ recusado (devolve `false`), e um `is` no JSON numa coisa que ela não alcança
 para o boot. `add(tag)` a põe no `is`, `remove(tag)` a tira; não há método
 novo, nem o atalho `"tags"`.
 
-**A Tag de família** (D48, sw1:R18, "o comportamento do AutoTag tem q virar
-nativo do Tag"). Uma Tag entra numa família feita na partida,
-`tag.join_family(&"familia_3")`: um nome dela, que nenhum módulo precisa
+**A Tag de grupo** (D48, sw1:R18, "o comportamento do AutoTag tem q virar
+nativo do Tag"; o nome de grupo, e não de família, D55, sw1:R23: "Familia me
+parece um conceito por enquanto totalmente scrap tribes"). Uma Tag entra num
+grupo feito na partida, uma família, um time, uma matilha, uma guilda,
+`tag.join_group(&"familia_3")`: um nome dela, que nenhum módulo precisa
 escrever, e que o `is_` responde, na Tag e no host dela. Uma Tag tem um host
-só, então cada membro carrega uma cópia, e cada cópia entra na mesma família:
+só, então cada membro carrega uma cópia, e cada cópia entra no mesmo grupo:
 `membro.is_(&"familia_3")` vale para todo membro, e a cadeia da Tag continua
-valendo (`membro.is_(&"family_tag")`). Uma Tag é de uma família enquanto vive
-(entrar de novo na mesma não muda nada, em outra é recusado), e
-`tag.family()` diz qual. Tirada a cópia, o host sai da família. A lib não
-salva coisa nenhuma: o jogo que salva as famílias as põe de novo ao carregar.
+valendo (`membro.is_(&"family_tag")`). Uma Tag é de um grupo enquanto vive
+(entrar de novo no mesmo não muda nada, em outro é recusado), e
+`tag.group()` diz qual. Tirada a cópia, o host sai do grupo. A lib não
+salva coisa nenhuma: o jogo que salva os grupos os põe de novo ao carregar.
 
 **O Effect** (D31: "um Effect é um Tag mais algo de temporalidade no
 contrato"). O `Effect` é herdeiro da `Tag`, uma Tag com tempo: só ele tem
