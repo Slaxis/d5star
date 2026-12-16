@@ -341,6 +341,17 @@ recusado (devolve `false`), e um `is` no JSON numa coisa que ela não alcança
 para o boot. `add(tag)` a põe no `is`, `remove(tag)` a tira; não há método
 novo, nem o atalho `"tags"`.
 
+**A Tag de família** (D48, sw1:R18, "o comportamento do AutoTag tem q virar
+nativo do Tag"). Uma Tag entra numa família feita na partida,
+`tag.join_family(&"familia_3")`: um nome dela, que nenhum módulo precisa
+escrever, e que o `is_` responde, na Tag e no host dela. Uma Tag tem um host
+só, então cada membro carrega uma cópia, e cada cópia entra na mesma família:
+`membro.is_(&"familia_3")` vale para todo membro, e a cadeia da Tag continua
+valendo (`membro.is_(&"family_tag")`). Uma Tag é de uma família enquanto vive
+(entrar de novo na mesma não muda nada, em outra é recusado), e
+`tag.family()` diz qual. Tirada a cópia, o host sai da família. A lib não
+salva coisa nenhuma: o jogo que salva as famílias as põe de novo ao carregar.
+
 **O Effect** (D31: "um Effect é um Tag mais algo de temporalidade no
 contrato"). O `Effect` é herdeiro da `Tag`, uma Tag com tempo: só ele tem
 `turns` (quantos turnos dura; -1, para sempre) e `stack` (`renew`, `add` ou
@@ -394,6 +405,20 @@ fica como estava. Uma linha só com o nome muda a coisa daquele id,
 `{ "id": "cria", "has": { "birth": { "max": "+1" } } }`, ou a tira,
 `{ "id": "cria", "has": { "-": ["birth"] } }`.
 
+**O operador sempre combina** (D49, tcs:R10, "o operador sempre indica
+combinar [...] a interrupção é o valor sem o operador"). Um operador sem nada
+embaixo espera, escrito como está: a mescla nunca o resolve sobre nada, e
+`"-5"` é `"-5"`. Um operador de número (`+`, `-`, `*` ou `/` com um número)
+sobre outro que espera junta com ele, as somas somadas e os produtos
+multiplicados, cada um no seu canto: `"*0.4"` e depois `"*0.3"` é `"*0.12"`, e
+`"+2"` e `"*3"` é `"+2*3"`, em qualquer ordem. Sobre um número, o que espera
+dá `(número + soma) × produto`, a conta que a `Tag` faz de dois efeitos no
+mesmo host: os `mods` de um pai e de um filho mudam o host como duas Tags. Um
+valor sem operador interrompe (0.4, `"*0.2"`, 0.5 dá 0.5), e `"=*.3"` descarta o
+de cima e começa outro que espera. Um operador cujo operando não é número,
+`"+1 soldado"`, sobre nada fica o texto como está, e sobre um valor age como
+antes. `Content.pending(valor)` lê o que espera, `[soma, produto]`.
+
 **A espécie** (D12a, "Specie é o nosso Variant, é um campo que iterage com
 outras instancias da 'especie' dele [...] e pode escrever comportamentos
 especiais na combinação"). Todo campo de uma coisa é de uma `Species`. A coisa
@@ -433,8 +458,11 @@ e põem a deles por cima:
   o aumenta. Uma coisa enche ou esvazia um box seu com `Box.fill(coisa,
   campo, n)` e `Box.empty(coisa, campo, n)`, que dizem quanto entrou ou saiu.
 - O `SpeciesValidator` avisa no boot de um campo declarado de uma espécie
-  que não existe, de um valor de outro tipo (`"peso": "dez"` num `int`), e de
-  uma espécie de um tipo que não é nenhuma das palavras.
+  que não existe, de um valor de outro tipo (`"peso": "dez"` num `int`), de
+  uma espécie de um tipo que não é nenhuma das palavras, e de um campo que
+  termina a cadeia num operador de número sem número embaixo (D49), que se lê
+  como texto: fora dos `mods`, e de espécie que não combina do seu jeito, como
+  o `box`.
 - Um campo de uma espécie `ref` guarda o id de uma coisa cuja cadeia chega
   ao `of` dela (D12c, sw1:R1): `{ "id": "Species.dado", "type": "ref",
   "of": "dice" }`, e a quadra declara `"dice": "dado"`. Um id que não é coisa

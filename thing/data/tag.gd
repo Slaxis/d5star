@@ -22,12 +22,24 @@
 # Tag hears nothing and gives its host no field of its own. An Effect is a
 # Tag with time (Effect).
 #
+# A Tag may join a family made in the match (D48, sw1:R18, "o comportamento do
+# AutoTag tem q virar nativo do Tag"): a name of its own, that no module needs
+# to write, which `is_` answers by, on the Tag and on its host. A Tag has one
+# host, so each member of a family carries a copy, and each copy joins the
+# same name:
+#
+#   var copy: Tag = God.things.create("Tag.family_tag") as Tag
+#   copy.join_family(&"family_3")
+#   member.add(copy)            # member.is_(&"family_3"), and is_(&"family_tag")
+#
 # The union of the Tags a Thing carries is an operator, `Effect.union(a, b)`,
 # and it commutes: of the Tags that set a field, the one of the highest
 # priority wins, the latest if they tie; else a number reads (raw + the sum of
 # the adds) × the product of the multiplications, `-` adding the negative and
 # `/` multiplying by the inverse. A value that is no number takes the
-# operations in the order of priority, as the Mesclar would.
+# operations in the order of priority, as the Mesclar would. A field a Tag and
+# its heir both write in `mods` is one change, as the merge joins them (D49):
+# `"*0.4"` under `"*0.3"` is `"*0.12"`, what the two as Tags of their own give.
 extends Thing
 class_name Tag
 
@@ -58,6 +70,11 @@ var _of_mechanics: Dictionary = {}
 var _blocks: Dictionary = {}
 var _worked: bool = false
 var _arrival: int = 0
+# The family it joined (D48), and its lineage with that name first, worked
+# out over the lineage of its content, `_family_of`.
+var _family: StringName = &""
+var _family_of: Array[StringName] = []
+var _family_lineage: Array[StringName] = []
 
 # What a Tag, or a union, does to one field.
 class Change extends RefCounted:
@@ -141,7 +158,45 @@ func reaches(thing: Thing) -> bool:
 			return true
 	return false
 
+## Joins the family `name` (D48): from then on it and its host are `name`,
+## `is_(name)`, and the name needs no Thing of the content. Once: a Tag is of
+## one family while it lives, and a frozen one joins none. Whether it is of
+## that family now.
+func join_family(name: StringName) -> bool:
+	var key: StringName = Thing.key_of(String(name)) if name != &"" else &""
+	if key == &"" or _frozen:
+		return false
+	if _family != &"":
+		return _family == key
+	_family = key
+	if catalog != null:
+		_family_of = super.lineage()
+		_family_lineage = _with_family(_family_of)
+	return true
+
+## The family it joined (D48); empty when none.
+func family() -> StringName:
+	return _family
+
+## Its name and the names it inherits, as a Thing's (`Thing.lineage`), with
+## the name of its family first when it joined one (D48): `[&"family_3",
+## &"family_tag", &"tag"]`. Shared: read it, never change it.
+func lineage() -> Array[StringName]:
+	var chain: Array[StringName] = super.lineage()
+	if _family == &"":
+		return chain
+	if not is_same(chain, _family_of):
+		_family_of = chain
+		_family_lineage = _with_family(chain)
+	return _family_lineage
+
 # --- Library ---
+
+# A lineage with the name of its family first.
+func _with_family(chain: Array[StringName]) -> Array[StringName]:
+	var out: Array[StringName] = [_family]
+	out.append_array(chain)
+	return out
 
 # Whether it goes on `t` (`Thing.add`): only on a Thing it reaches.
 func _joins(t: Thing) -> bool:
@@ -211,23 +266,21 @@ func _work() -> void:
 	_reaches = Thing._names(data.get(REACHES, []))
 
 # The change a value written in `mods` makes: an operation, counted in the add
-# or the multiplication when it is one of the four over a number, or a value
-# that sets the field.
+# and the multiplication when it is a number operation that waits (D49), or a
+# value that sets the field.
 static func _change(written: Variant, at: Array) -> Change:
 	var change := Change.new()
 	if written is String and not String(written).begins_with(Content.ESCAPE):
-		var op: ThingOperator = Content.operator_of(String(written))
-		if op != null:
-			var operand: String = String(written).substr(op.symbol().length()).strip_edges()
-			var counted: bool = operand.is_valid_float() and ["+", "-", "*", "/"].has(op.symbol())
-			if counted:
-				var x: float = float(operand)
-				match op.symbol():
-					"+": change.add = x
-					"-": change.add = -x
-					"*": change.mul = x
-					"/": change.mul = 1.0 / x if x != 0.0 else 1.0
-			change.steps = [[at, written, counted]]
+		# A number operation that waits (D49), "*0.12" or "+2*3", what a
+		# parent's and a child's `mods` merge into: its sum and its product.
+		var counted: PackedFloat64Array = Content.pending(written)
+		if not counted.is_empty():
+			change.add = counted[0]
+			change.mul = counted[1]
+			change.steps = [[at, written, true]]
+			return change
+		if Content.operator_of(String(written)) != null:
+			change.steps = [[at, written, false]]
 			return change
 	change.sets = true
 	change.value = Content.merge(null, written)
