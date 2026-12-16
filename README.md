@@ -341,6 +341,17 @@ recusado (devolve `false`), e um `is` no JSON numa coisa que ela não alcança
 para o boot. `add(tag)` a põe no `is`, `remove(tag)` a tira; não há método
 novo, nem o atalho `"tags"`.
 
+**A Tag de família** (D48, sw1:R18, "o comportamento do AutoTag tem q virar
+nativo do Tag"). Uma Tag entra numa família feita na partida,
+`tag.join_family(&"familia_3")`: um nome dela, que nenhum módulo precisa
+escrever, e que o `is_` responde, na Tag e no host dela. Uma Tag tem um host
+só, então cada membro carrega uma cópia, e cada cópia entra na mesma família:
+`membro.is_(&"familia_3")` vale para todo membro, e a cadeia da Tag continua
+valendo (`membro.is_(&"family_tag")`). Uma Tag é de uma família enquanto vive
+(entrar de novo na mesma não muda nada, em outra é recusado), e
+`tag.family()` diz qual. Tirada a cópia, o host sai da família. A lib não
+salva coisa nenhuma: o jogo que salva as famílias as põe de novo ao carregar.
+
 **O Effect** (D31: "um Effect é um Tag mais algo de temporalidade no
 contrato"). O `Effect` é herdeiro da `Tag`, uma Tag com tempo: só ele tem
 `turns` (quantos turnos dura; -1, para sempre) e `stack` (`renew`, `add` ou

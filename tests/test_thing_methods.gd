@@ -24,6 +24,7 @@ func tests() -> Array:
 		"test_has_answers_only_the_first_level",
 		"test_is_reads_the_chain_the_tags_and_the_effects",
 		"test_is_with_no_name_lists_the_tags_and_effects_it_carries",
+		"test_every_copy_of_a_family_tag_is_the_family",
 		"test_a_tag_brings_its_mechanics_to_its_host",
 		"test_taking_a_tag_off_takes_off_what_it_brought",
 		"test_a_tag_mods_count_in_the_union",
@@ -130,6 +131,41 @@ func test_is_with_no_name_lists_the_tags_and_effects_it_carries(h: TestHelper) -
 	var none: Variant = racket.is_()
 	h.assert_true(none is Array and (none as Array).is_empty(), "a Thing that carries nothing gives an empty list, not null")
 	h.assert_true(ball.is_(&"raio") == true, "with a name, it still answers yes or no")
+	_forget()
+
+# A Tag joins a family made in the match (D48, sw1:R18, "o comportamento do AutoTag tem q virar nativo do Tag"): a
+# name of its own, that no module writes, which `is_` answers by. A Tag has one host, so each member carries a copy, and
+# every copy joins the same name: each member is the family, a Thing with no copy is not, and the content's chain of the
+# Tag still holds. A Tag joins one family while it lives; taken off, its host leaves the family.
+func test_every_copy_of_a_family_tag_is_the_family(h: TestHelper) -> void:
+	_register([{ "id": "Tag.parentela" }])
+	var ball: Thing = God.things.create("bola") as Thing
+	var racket: Thing = God.things.create("esquerda") as Thing
+	var other: Thing = God.things.create("direita") as Thing
+	h.assert_true(God.things.type_of("casa_7") == null, "no module writes the name casa_7")
+	var copies: Array[Tag] = []
+	for member: Thing in [ball, racket]:
+		var copy: Tag = God.things.create("parentela") as Tag
+		h.assert_true(copy.join_family(&"casa_7") and member.add(copy), "a copy joins the family casa_7 and goes on a member")
+		copies.append(copy)
+	h.assert_true(ball.is_(&"casa_7") and racket.is_(&"casa_7"), "each member is casa_7")
+	h.assert_true(not other.is_(&"casa_7"), "a Thing with no copy is not")
+	h.assert_true(ball.is_(&"parentela") and not ball.is_(&"tag"), "the Tag's chain still holds, short of the native")
+	h.assert_true(copies[0].is_(&"casa_7") and copies[0].family() == &"casa_7", "and the copy itself is its family")
+	h.assert_true(not copies[0].join_family(&"casa_8") and copies[0].family() == &"casa_7",
+		"a Tag joins one family while it lives")
+	h.assert_true(copies[0].join_family(&"Casa_7"), "and joining the same again changes nothing")
+	var next_door: Tag = God.things.create("parentela") as Tag
+	next_door.join_family(&"casa_8")
+	other.add(next_door)
+	h.assert_true(other.is_(&"casa_8") and not other.is_(&"casa_7") and not ball.is_(&"casa_8"),
+		"another family is another name")
+	ball.remove(copies[0])
+	h.assert_true(not ball.is_(&"casa_7") and racket.is_(&"casa_7"), "the copy taken off, the ball leaves, the racket stays")
+	var bare := Tag.new()
+	h.assert_true(bare.join_family(&"bando") and other.add(bare) and other.is_(&"bando"),
+		"a Tag of no content joins one too")
+	h.assert_true(not (God.things.create("parentela") as Tag).join_family(&""), "and an empty name is no family")
 	_forget()
 
 # A Tag's `has` plugs into the Thing that carries it, in the order written, after what the Thing has: added with
