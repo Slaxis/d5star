@@ -462,3 +462,22 @@ multiplicativo, eh =*.3".
 | 8 | [D] 2026-12-16 (D51, sw1:R20) O teste em dois passos é da D5Star: base + 2d5* contra a dificuldade diz se conseguiu; só então força + 2d5* diz quanto rende, o prêmio mais um por `step` inteiro (o grau do dado quando não diz), nunca abaixo de 0 e só se passar do que resiste (0, ou o outro lado, que rola em `attempt_versus`). Quem falha o primeiro não rola o segundo. `D5.attempt`, `D5.attempt_versus`, e os mesmos no `Dice` e na `Match`. |
 | 9 | [D] 2026-12-16 (D52, sw1:R21) O estoque que volta sozinho é da D5Star, não da H3X4X: um `Box` com `refill` enche por ele a cada passo, nunca além do `max`; o passo é o fim de cada turno da `Match`, em cada Thing dela, antes dos efeitos contarem, ou `Box.refill_all(thing)` no tique de um jogo sem turno. Sem `refill`, nada muda; um `refill` que não é número o boot diz. |
 | 10 | [P] O rally prova os dois (D49, D51, D52): o embalo herda metade de um impulso, o fôlego da raquete é um `Box` com `refill`, e o esticão é o teste em dois passos. A partida e o bench foram gravados de novo (76488 eventos; o tempo por evento da lib é o mesmo, 46 µs na base e no D49; o rally faz mais trabalho). |
+
+## 23. A transição do Flow (D53, tcs:R9, 2026-12-16)
+
+O tcs caiu na build exportada ao trocar de cena dentro do `body_entered` da porta da escola (J108). Para não cair, fez
+uma cortina sua e pediu à cabeça. O autor: "eu acho a cortina uma transição pcs. então o flow generico tem q ter uma
+transição default e permitir injetar transições"; "ja que o flow controla pros jogos / modulos, ele tb fica com essa
+responsa e os modulos so injetam comportamento eventualmente".
+
+| # | Decisão |
+|---|---|
+| 1 | [D] 2026-12-16: a transição é do `Flow`: uma padrão, e as que um módulo injeta. A cobertura fica na frente de tudo, o HUD também, e a cena guarda o próprio estado nos Records do `The`. |
+| 2 | [D] 2026-12-16 ("1 ok 2 ok"): três peças cobrem quase tudo: a cor que entra, uma máscara num shader só e a cobertura que desliza. As oito da lib são só dados, e a padrão é o `fade` de 0,25 s. |
+| 3 | [D] 2026-12-16 ("ok pros 3"): a cortina da lib se chama `curtain`, e o tcs apaga o seu `Thing.curtain` ao tomar a tag. O relógio se chama `clock_wipe`, porque o `clock` é um sentido do tcs. A primeira cena também abre saindo da cobertura. A versão é 0.23.0. |
+| 4 | [P] A troca acontece num quadro do processo, depois do fechamento, nunca no passo de física do `go()`. Um `go()` no meio de uma troca é ignorado, como antes. |
+| 5 | [P] A `Transition` é uma Thing nativa, como o `Driver`. Ela é a padrão que lê os dados, e `close` e `open` são os seus `OPEN_HOOKS`, para a do módulo com script. |
+| 6 | [P] O shader é `cover.gdshader` do módulo da lib, achado pelo `Drive` como qualquer conteúdo: um módulo pode trazer o seu com o mesmo nome. A `Transition` não chama o `God`, que está numa camada acima. |
+| 7 | [P] Uma saída é um texto, como antes, ou `{ "to", "with" }`. O fluxo nomeia a sua em `"transition"`. O `TransitionValidator` avisa no boot de um campo errado e de um nome que não é Transition. |
+| 8 | [P] O `Flow` troca a cena por `_swap(packed)`, um método só; o teste o troca para pôr a cena debaixo de si, sem derrubar o runner, que é a cena corrente. A suíte agora espera um teste que leva quadros. |
+| 9 | [P] O rally ganha a abertura, o nome por 1,2 s, e entra na quadra pela cortina. Ele também traz duas Transitions de módulo: o `telao`, com script, e o `degrade`, com imagem. |
