@@ -798,6 +798,57 @@ A que se move de um jeito que o dado não diz escreve `<nome>.gd`, estende
 `dress(cover)` e `move(cover, para, segundos)`. O rally traz as duas:
 `Transition.telao` com script e `Transition.degrade` com imagem.
 
+## O diálogo (D54)
+
+Um `Dialog` é o roteiro de uma conversa e o ponto onde ela está. Cada página
+de `pages` tem as falas que diz (`says`) e, depois da última, as escolhas
+(`choices`). Uma escolha vira a página (`goto`) ou devolve um ato (`do`) que
+quem segura a conversa executa: a lib não sabe o que é `"shop"` ou
+`"quest_start:ferro"`. Com `goto` e `do` juntos, ela faz os dois e a conversa
+segue. Sem `goto`, o ato fecha a conversa, a menos que a escolha fique na
+página (`"stay": true`).
+
+```json
+{ "id": "Dialog.ferreiro",
+  "greeting": [ { "pt": "Bom dia!" }, { "pt": "Fala, freguês." } ],
+  "first": [ { "page": "obrigado", "when": ["ferro_entregue"] },
+             { "page": "lembrete", "when": ["ferro_aceito"] }, "start" ],
+  "pages": {
+    "start": { "says": [ { "who": "ferreiro", "text": { "pt": "Sem ferro eu não forjo." } } ],
+      "choices": [
+        { "text": { "pt": "Eu acho ferro" }, "do": "quest_start:ferro", "goto": "combinado" },
+        { "text": { "pt": "Quem é você?" }, "goto": "quem", "once": true },
+        { "text": { "pt": "Tchau" }, "do": "close" } ] },
+    "lembrete": { "says": [ { "pt": "E o ferro?" } ],
+      "choices": [
+        { "text": { "pt": "Tá aqui" }, "when": ["tem_ferro"], "do": "quest_finish:ferro", "goto": "obrigado" },
+        { "text": { "pt": "Ainda não" }, "unless": ["tem_ferro"], "do": "close" } ] } } }
+```
+
+- **`first`**: a página onde a conversa abre, ou uma lista em que vale a
+  primeira entrada cujos fatos valem.
+- **`when`** e **`unless`**: os fatos que precisam valer todos, e os que não
+  podem valer nenhum, numa escolha ou numa entrada de `first`. Os fatos são
+  palavras que quem segura a conversa passa a `use(fatos)`, montadas do estado
+  do jogo (os Records, as quests). O diálogo não lê nada além delas.
+- **`once`**: a escolha é oferecida até ser tomada uma vez. O diálogo guarda o
+  que foi tomado no próprio dado, `used`, que se salva como o de qualquer Thing.
+- **`who`**: quem diz a fala escrita `{ "who": ..., "text": ... }`. Uma fala
+  simples é do próprio diálogo.
+- **`greeting`**: o que ele diz com a conversa fechada. Uma lista é uma fala
+  sorteada pela semente que o jogo dá: `greeting(seed)`.
+
+**Os verbos:** `use(fatos)` abre a conversa, passa para a próxima fala ou
+escolhe, e devolve o ato (`"close"` quando a conversa acaba sem mais nada; `""`
+enquanto ela segue). `step(by)` move a escolha marcada, dando a volta. `close()`
+fecha. **As leituras:** `says()` (a fala de agora, ainda nas suas línguas),
+`who()`, `choices()` (só as oferecidas), `choosing()`, `page_name`, `open`. As
+falas ficam como o jogo as escreve: ele as traduz (`Lang.text`), preenche as
+marcas (`{nome}`) e desenha a conversa. O `DialogValidator` avisa no boot de
+uma página de `first` ou de um `goto` que não existe, de uma página sem falas e
+sem escolhas, de uma escolha sem `goto` e sem `do`, e de um `when` que não é
+lista. O rally traz o `Dialog.juiz`, um menu, e o `Dialog.gandula`, uma quest.
+
 ## As cores dos sprites: chroma e paleta
 
 A lib serve a jogos que recolorem os sprites de jeitos diferentes: um com um tom
@@ -965,7 +1016,7 @@ compilação, o estresse morria com um objeto já liberado.
 ## ⚠️ Nomes reservados
 
 GDScript **não tem namespace**. Todo `class_name` da lib ocupa o registro
-global do projeto inteiro. Um jogo que declarar qualquer um destes 88 nomes
+global do projeto inteiro. Um jogo que declarar qualquer um destes 90 nomes
 colide com a engine:
 
 ```
@@ -973,24 +1024,25 @@ AddOperator             AncestorValidator       AreaThing2D             Asset
 AssetManager            Box                     Channel                 CharacterThing2D
 Chroma                  ClassRefValidator       Codex                   Content
 D5                      D5Hub                   D5Manager               Def
-DefManager              Dice                    Directories             DirectoriesParser
-DivideOperator          DrawValidator           Drawing                 Driver
-EarsValidator           Effect                  EffectValidator         Event
-Flow                    Game                    HasValidator            HookValidator
-JsonLoader              Kept                    KindDef                 Lang
-LightThing2D            Loader                  Match                   Mechanic
-MediaHub                Menu                    ModuleInfo              ModuleManager
-MultiplyOperator        Overlay                 Palette                 Parser
-ParserManager           PathManager             Record                  Refs
-RefsValidator           ResourceManager         RigidThing2D            RuleHub
-RulesParser             SaveHub                 SceneFlow               SceneLoader
-ScriptBindingValidator  ScriptLoader            SeedRng                 ShaderLoader
-SoundLoader             Species                 SpeciesValidator        SpriteThing2D
-StarThing               StarValidator           StaticThing2D           SubtractOperator
-Tag                     TextureLoader           Thing                   Thing2D
-ThingAssembler          ThingCatalog            ThingHub                ThingOperator
-ThingType               Transition              TransitionValidator     Universe
-Validator               View                    ViewHost                World
+DefManager              Dialog                  DialogValidator         Dice
+Directories             DirectoriesParser       DivideOperator          DrawValidator
+Drawing                 Driver                  EarsValidator           Effect
+EffectValidator         Event                   Flow                    Game
+HasValidator            HookValidator           JsonLoader              Kept
+KindDef                 Lang                    LightThing2D            Loader
+Match                   Mechanic                MediaHub                Menu
+ModuleInfo              ModuleManager           MultiplyOperator        Overlay
+Palette                 Parser                  ParserManager           PathManager
+Record                  Refs                    RefsValidator           ResourceManager
+RigidThing2D            RuleHub                 RulesParser             SaveHub
+SceneFlow               SceneLoader             ScriptBindingValidator  ScriptLoader
+SeedRng                 ShaderLoader            SoundLoader             Species
+SpeciesValidator        SpriteThing2D           StarThing               StarValidator
+StaticThing2D           SubtractOperator        Tag                     TextureLoader
+Thing                   Thing2D                 ThingAssembler          ThingCatalog
+ThingHub                ThingOperator           ThingType               Transition
+TransitionValidator     Universe                Validator               View
+ViewHost                World
 ```
 
 Três nomes já foram cedidos aos jogos de propósito, porque eram genéricos

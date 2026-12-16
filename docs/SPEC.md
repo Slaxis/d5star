@@ -481,3 +481,19 @@ responsa e os modulos so injetam comportamento eventualmente".
 | 7 | [P] Uma saída é um texto, como antes, ou `{ "to", "with" }`. O fluxo nomeia a sua em `"transition"`. O `TransitionValidator` avisa no boot de um campo errado e de um nome que não é Transition. |
 | 8 | [P] O `Flow` troca a cena por `_swap(packed)`, um método só; o teste o troca para pôr a cena debaixo de si, sem derrubar o runner, que é a cena corrente. A suíte agora espera um teste que leva quadros. |
 | 9 | [P] O rally ganha a abertura, o nome por 1,2 s, e entra na quadra pela cortina. Ele também traz duas Transitions de módulo: o `telao`, com script, e o `degrade`, com imagem. |
+
+## 24. O diálogo (D54, tcs:R7, 2026-12-16)
+
+O tcs fez o seu diálogo no J97, o robô da cabine da Super Calculadora, e pediu à cabeça. O autor: "a gente ja faz
+minimamente uma thing dialogo. Vamos propor a thing dialogo aqui e depois eu subo pra d5star pq dialogo certamente é
+intra games".
+
+| # | Decisão |
+|---|---|
+| 1 | [D] 2026-12-16 ("1k 2k 3k 4k 5k 6k"): a Thing se chama `Dialog`, e o tcs apaga a sua. A lib não desenha a conversa: a caixa é do jogo. A fala fica no dado como o jogo a escreve, e o jogo a traduz (`Lang.text`) e preenche as marcas. O D54 entra na 0.23.0 com o D53. |
+| 2 | [D] 2026-12-16: os fatos chegam pelo `use(fatos)`, uma lista de palavras; o diálogo não lê os Records do `The`, que está numa camada acima. |
+| 3 | [D] 2026-12-16: os tipos que cobrem quase tudo entram já: o bordão sorteado (`greeting`), o linear, o menu, o ato (`do`, `stay`), o que depende do estado (`when`, `unless`, `first` como lista), a memória (`once`) e quem fala (`who`). O teste de perícia (`try`) fica para depois. |
+| 4 | [D] 2026-12-16, a pergunta do autor: com esta release, o tcs põe o palhaço da escola pedindo trinkets aleatórios em troca de canjica e rapadura. A conversa é do `Dialog`; o sorteio do trinket (o sorteio de família da lib), o Record do pedido, os fatos e a recompensa são do jogo. |
+| 5 | [P] `goto` e `do` juntos devolvem o ato e viram a página, e a conversa segue. Sem `goto`, o ato fecha, a menos que a escolha fique (`stay`). Uma página sem escolhas termina em `"close"`. |
+| 6 | [P] O `once` guarda a escolha tomada pela página e pelo lugar dela entre as escritas, no dado do diálogo (`used`): ela se salva com ele, e cada diálogo criado guarda a sua. |
+| 7 | [P] O `Dialog` é uma Thing nativa, como o `Driver` e a `Transition`, e muda só o próprio estado, pelos verbos `use`, `step` e `close`. |
