@@ -28,9 +28,10 @@
   { "id": "Event.posicao", "species": { "x": "int", "y": "int", "vx": "int" } },
   { "id": "Event.chegada", "species": { "lado": "text", "y": "int", "bola": "thing" } },
   { "id": "Event.rebatida", "species": { "vy": "int" } },
-  { "id": "Event.ponto", "effect": "Effect.embalo", "species": { "lado": "text" },
+  { "id": "Event.ponto", "effect": "Effect.impulso.embalo", "species": { "lado": "text" },
     "text": { "pt": "Ponto da {lado}.", "en": "Point for {lado}." } },
-  { "id": "Effect.embalo", "turns": 90, "reaches": ["rapida"], "mods": { "speed": "+1" }, "stack": "renew" },
+  { "id": "Effect.impulso", "abstract": true, "turns": 90, "reaches": ["rapida"], "mods": { "speed": "+0.5" }, "stack": "renew" },
+  { "id": "Effect.impulso.embalo", "mods": { "speed": "+0.5" } },
 
   { "id": "Lado.oeste", "oposto": "leste" },
   { "id": "Lado.leste", "oposto": "oeste" },

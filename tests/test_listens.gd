@@ -327,7 +327,7 @@ func test_a_mechanic_that_listens_without_the_hook_is_a_warning(h: TestHelper) -
 		"Thing 'mechanic.surdo': listens to event.ponto and writes no _on_received, so nobody hears them",
 		"a mechanic of only JSON that listens is said")
 	h.assert_eq(hooks.deaf("mechanic.voo", Drive.script_by_id("voo"), ["event.tick"]), "", "the flight writes it: nothing to say")
-	h.assert_eq(hooks.deaf("effect.embalo", Drive.script_by_id("effect"), []), "", "and an effect listens to nothing")
+	h.assert_eq(hooks.deaf("effect.impulso.embalo", Drive.script_by_id("effect"), []), "", "and an effect listens to nothing")
 	h.assert_eq(hooks.validate(God.things), [] as Array[String], "the rally says nothing")
 
 # A template, a Thing written `abstract`, is never made: it may write the `listens` its heirs inherit and no hook
