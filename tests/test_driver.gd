@@ -14,6 +14,7 @@ func tests() -> Array:
 		"test_two_things_have_two_drivers_and_no_command_crosses",
 		"test_the_keys_driver_registers_its_keys_from_data",
 		"test_the_keys_driver_reads_an_axis_a_hold_and_a_press_once",
+		"test_a_pilot_that_writes_fill_and_its_own_calls_is_no_warning",
 	]
 
 func test_a_thing_is_driven_by_the_driver_it_has_one_command_a_frame(h: TestHelper) -> void:
@@ -94,3 +95,17 @@ func _keys(action: String) -> Array:
 	for event: InputEvent in InputMap.action_get_events(action):
 		out.append((event as InputEventKey).physical_keycode)
 	return out
+
+# A game's pilot extends Driver and writes `fill`, the hook it names open, and the calls its game makes of it; the
+# boot says nothing of either. Overriding another method of the Driver is still a warning (D47, tcs:R6).
+func test_a_pilot_that_writes_fill_and_its_own_calls_is_no_warning(h: TestHelper) -> void:
+	var pilot := GDScript.new()
+	pilot.source_code = "extends Driver\nfunc fill(_c: Dictionary, _h: Thing, _d: float) -> void:\n\tpass\nfunc seat() -> void:\n\tpass\n"
+	h.assert_eq(pilot.reload(), OK, "the pilot compiles")
+	var hooks := HookValidator.new()
+	h.assert_eq(hooks._check("driver.pilot", pilot), [] as Array[String], "fill is a hook, seat is its own: nothing to say")
+	var bad := GDScript.new()
+	bad.source_code = "extends Driver\nfunc press(_a: String) -> void:\n\tpass\n"
+	h.assert_eq(bad.reload(), OK, "the other pilot compiles")
+	h.assert_eq(HookValidator.new()._check("driver.bad", bad),
+		["Thing 'driver.bad': overrides press of Driver, which is no hook"] as Array[String], "press is the Driver's own")

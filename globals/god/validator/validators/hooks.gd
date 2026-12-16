@@ -34,6 +34,10 @@ const LIBRARY := "res://addons/d5star/"
 # The constant in which a library script names the hooks that do not start
 # with `_on_`.
 const NAMED := "HOOKS"
+# The constant in which a library script names hooks and leaves the rest open:
+# its heirs override those and may still write methods of their own, as a
+# game's pilot writes `fill` and the calls its game makes of it (D47, tcs:R6).
+const NAMED_OPEN := "OPEN_HOOKS"
 # The one hook of a mechanic (D10a).
 const RECEIVED := "_on_received"
 # The methods of the library any Thing may override, with no `_on_` (D27).
@@ -93,6 +97,7 @@ func _check(written: String, script: Script) -> Array[String]:
 	var own: Array[String] = []
 	var library: Dictionary = {}
 	var named: Array[String] = []
+	var open: Array[String] = []
 	var base: String = ""
 	var at: Script = script
 	while at != null:
@@ -107,6 +112,10 @@ func _check(written: String, script: Script) -> Array[String]:
 				for method: Variant in given:
 					if not named.has(String(method)):
 						named.append(String(method))
+			var left: Variant = at.get_script_constant_map().get(NAMED_OPEN)
+			if left is Array:
+				for method: Variant in left:
+					open.append(String(method))
 		else:
 			for method: String in methods:
 				if not own.has(method):
@@ -120,7 +129,7 @@ func _check(written: String, script: Script) -> Array[String]:
 		if method.begins_with(HOOK):
 			if hooked and not library.has(method):
 				issues.append("Thing '%s': %s is no hook of %s" % [written, method, base])
-		elif named.has(method) or OPEN.has(method):
+		elif named.has(method) or open.has(method) or OPEN.has(method):
 			continue
 		elif library.has(method):
 			issues.append("Thing '%s': overrides %s of %s, which is no hook" % [written, method, base])

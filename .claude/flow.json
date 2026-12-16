@@ -26,5 +26,5 @@
   },
   "uses": {},
   "ledger": ".claude/flow-ledger.jsonl",
-  "mode": "auto"
+  "mode": "manual"
 }

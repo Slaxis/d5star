@@ -14,6 +14,8 @@
 extends Thing
 class_name Driver
 
+## The hook a game's pilot overrides; its other methods stay its own (HookValidator, D47).
+const OPEN_HOOKS: Array[String] = ["fill"]
 const COMMAND := "command"
 const ACTIONS := "actions"
 
