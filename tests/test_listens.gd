@@ -36,6 +36,7 @@ func tests() -> Array:
 		"test_a_mechanic_that_listens_without_the_hook_is_a_warning",
 		"test_a_template_that_listens_without_the_hook_is_no_warning",
 		"test_an_heir_of_a_template_without_the_hook_is_still_a_warning",
+		"test_a_mechanic_with_no_source_is_read_from_its_compiled_script",
 	]
 
 func test_a_thing_hears_only_what_the_event_addresses_to_it(h: TestHelper) -> void:
@@ -355,6 +356,24 @@ func test_an_heir_of_a_template_without_the_hook_is_still_a_warning(h: TestHelpe
 	h.assert_eq(hooks.deaf_type("Mechanic.jogador.surdo", deaf),
 		"Thing 'Mechanic.jogador.surdo': listens to Event.tick, Event.posicao, Event.chegada, Event.ponto and writes no _on_received, so nobody hears them",
 		"an heir born of the plain mechanic, with the same inherited `listens`, is said by its own name")
+
+# An exported game compiles its scripts and keeps no source of them (D50, tcs:R8): the boot reads the methods a
+# mechanic declares from its compiled script. One that writes `_on_received` is no warning; one that does not is,
+# though the Mechanic it extends writes one of its own.
+func test_a_mechanic_with_no_source_is_read_from_its_compiled_script(h: TestHelper) -> void:
+	var ear := GDScript.new()
+	ear.source_code = "extends Mechanic\nfunc _on_received(_e: Event) -> void:\n\tpass\n"
+	h.assert_eq(ear.reload(), OK, "the mechanic that hears compiles")
+	ear.source_code = ""
+	h.assert_true(not ear.has_source_code(), "and keeps no source, as in an exported game")
+	h.assert_eq(HookValidator.new().deaf("mechanic.ouvido", ear, ["event.ponto"]), "", "it writes the hook: nothing to say")
+	var deaf := GDScript.new()
+	deaf.source_code = "extends Mechanic\nfunc _anota() -> void:\n\tpass\n"
+	h.assert_eq(deaf.reload(), OK, "the mechanic that does not hear compiles")
+	deaf.source_code = ""
+	h.assert_eq(HookValidator.new().deaf("mechanic.surdo", deaf, ["event.ponto"]),
+		"Thing 'mechanic.surdo': listens to event.ponto and writes no _on_received, so nobody hears them",
+		"it writes none: it is said, as with the source")
 
 # --- The mod ---
 

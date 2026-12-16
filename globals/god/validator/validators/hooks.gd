@@ -25,7 +25,8 @@
 # with `_on_`, or one a library script names in its constant `HOOKS`, as the
 # card names `can`, `resolve`, `score` and `targets`. The methods are read from
 # the source of each script, the top-level `func` lines; a script with no
-# source, as in an exported game, says nothing.
+# source, as in an exported game, is read compiled, the methods it declares
+# itself, and gets the same answers (D50, tcs:R8).
 extends Validator
 class_name HookValidator
 
@@ -150,13 +151,32 @@ func _read_natives() -> void:
 func _is_library(script: Script) -> bool:
 	return script.resource_path.begins_with(LIBRARY) or _natives.has(script.resource_path)
 
-# The names of the top-level methods of a script, from its source.
+# The names of the top-level methods of a script: from its source, its top-level `func` lines; with no source, as
+# in an exported game, which compiles the scripts (D50, tcs:R8), from the compiled script.
 func _methods(script: Script) -> Array[String]:
 	var path: String = script.resource_path
 	if _read.has(path):
 		return _read[path]
 	var out: Array[String] = []
-	for found: RegExMatch in _func.search_all(script.source_code):
-		out.append(found.get_string(1))
+	if script.has_source_code():
+		for found: RegExMatch in _func.search_all(script.source_code):
+			out.append(found.get_string(1))
+	else:
+		out = _compiled(script)
 	_read[path] = out
+	return out
+
+# The methods `script` itself declares, read from the compiled script (D50). Godot lists first its own, in the order
+# they are written, and then those of every script up its chain, an override once more: so its own are the first of
+# the list, as many as it holds beyond its base's. A property's inline setter and getter are methods named
+# `@<property>_setter` and `@<property>_getter`, which no `func` line declares: left out.
+func _compiled(script: Script) -> Array[String]:
+	var listed: Array[Dictionary] = script.get_script_method_list()
+	var base: Script = script.get_base_script()
+	var inherited: int = base.get_script_method_list().size() if base != null else 0
+	var out: Array[String] = []
+	for method: Dictionary in listed.slice(0, listed.size() - inherited):
+		var called: String = method["name"]
+		if not called.begins_with("@"):
+			out.append(called)
 	return out
