@@ -14,6 +14,9 @@ func _init() -> void:
 func symbol() -> String:
 	return "*"
 
+func counts(operand: float) -> PackedFloat64Array:
+	return PackedFloat64Array([0.0, operand])
+
 func _multiply(base: float, operand: float) -> Variant:
 	return base * operand
 

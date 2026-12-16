@@ -27,7 +27,9 @@
 # priority wins, the latest if they tie; else a number reads (raw + the sum of
 # the adds) × the product of the multiplications, `-` adding the negative and
 # `/` multiplying by the inverse. A value that is no number takes the
-# operations in the order of priority, as the Mesclar would.
+# operations in the order of priority, as the Mesclar would. A field a Tag and
+# its heir both write in `mods` is one change, as the merge joins them (D49):
+# `"*0.4"` under `"*0.3"` is `"*0.12"`, what the two as Tags of their own give.
 extends Thing
 class_name Tag
 
@@ -211,23 +213,21 @@ func _work() -> void:
 	_reaches = Thing._names(data.get(REACHES, []))
 
 # The change a value written in `mods` makes: an operation, counted in the add
-# or the multiplication when it is one of the four over a number, or a value
-# that sets the field.
+# and the multiplication when it is a number operation that waits (D49), or a
+# value that sets the field.
 static func _change(written: Variant, at: Array) -> Change:
 	var change := Change.new()
 	if written is String and not String(written).begins_with(Content.ESCAPE):
-		var op: ThingOperator = Content.operator_of(String(written))
-		if op != null:
-			var operand: String = String(written).substr(op.symbol().length()).strip_edges()
-			var counted: bool = operand.is_valid_float() and ["+", "-", "*", "/"].has(op.symbol())
-			if counted:
-				var x: float = float(operand)
-				match op.symbol():
-					"+": change.add = x
-					"-": change.add = -x
-					"*": change.mul = x
-					"/": change.mul = 1.0 / x if x != 0.0 else 1.0
-			change.steps = [[at, written, counted]]
+		# A number operation that waits (D49), "*0.12" or "+2*3", what a
+		# parent's and a child's `mods` merge into: its sum and its product.
+		var counted: PackedFloat64Array = Content.pending(written)
+		if not counted.is_empty():
+			change.add = counted[0]
+			change.mul = counted[1]
+			change.steps = [[at, written, true]]
+			return change
+		if Content.operator_of(String(written)) != null:
+			change.steps = [[at, written, false]]
 			return change
 	change.sets = true
 	change.value = Content.merge(null, written)

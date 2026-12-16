@@ -7,7 +7,11 @@
 #     an `int`;
 #   - a species whose `type` is none of the words;
 #   - of an event that declares its marks (D12b), a `{mark}` of its text, or the
-#     mark its `effect.on` names, that it does not declare.
+#     mark its `effect.on` names, that it does not declare;
+#   - a field that ends its chain in a number operation with no number below
+#     it (D49), `"speed": "*0.5"` with no speed under it, which reads as a
+#     text: not in `mods`, where an operation is a change, and not of a species
+#     that combines on its own, as `box`, which works the operation itself.
 #
 # And it stops the boot (D12c, sw1:R1) for a field of a `ref` that names no
 # Thing, or a Thing whose chain does not reach the `of` of its species; and
@@ -28,7 +32,10 @@ func validate(hub: ThingHub) -> Array[String]:
 	for name: String in by_name:
 		var type: ThingType = hub.type_of(name)
 		if type != null:
-			issues.append_array(issues_of(String((by_name[name] as Dictionary).get("id", name)), type.data, hub))
+			var id: String = String((by_name[name] as Dictionary).get("id", name))
+			issues.append_array(issues_of(id, type.data, hub))
+			if not type.is_abstract:
+				issues.append_array(pending_of(id, type.data))
 	return issues
 
 func stops(hub: ThingHub) -> Array[String]:
@@ -91,6 +98,24 @@ func issues_of(id: String, data: Dictionary, hub: ThingHub) -> Array[String]:
 			issues.append("Thing '%s': the field '%s' is of '%s', which is no species" % [id, field, named])
 		elif data.has(field) and data[field] != null and not kind.fits(data[field]):
 			issues.append("Thing '%s': the field '%s' is %s, which is no %s" % [id, field, JSON.stringify(data[field]), kind.thing_id])
+	return issues
+
+## The fields of one Thing, `id`, that end its chain, its merged `data`, in a
+## number operation that waits for a number (D49): what no Thing reads as a
+## number. Not `mods`, where an operation is a Tag's change, and not a field of
+## a species that combines on its own, which works the operation itself.
+func pending_of(id: String, data: Dictionary) -> Array[String]:
+	var issues: Array[String] = []
+	var declared: Variant = data.get(Species.KEY)
+	for field: Variant in data:
+		if String(field) == Tag.MODS or Content.pending(data[field]).is_empty():
+			continue
+		if declared is Dictionary and ((declared as Dictionary).get(field) is String or (declared as Dictionary).get(field) is StringName):
+			var kind: Species = Species.find(String((declared as Dictionary)[field]))
+			if kind != null and kind.combines_on_its_own():
+				continue
+		issues.append("Thing '%s': the field '%s' ends its chain in \"%s\", an operation with no number below it (D49), which reads as a text" \
+			% [id, field, data[field]])
 	return issues
 
 # The marks an event's text fills and its effect lands on, that it does not

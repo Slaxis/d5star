@@ -12,6 +12,11 @@
 # (`read`). So a new type enters from outside,
 # `Content.operator("+").on(TYPE_X, fn)`, without touching the
 # operation. An operation may also take a list, {"+": [...]}: `on_list(fn)`.
+#
+# An operation of a number with nothing below it waits (D49): the merge keeps
+# it as written, and joins it with the next one. An operation that counts,
+# `counts(x)`, says what it adds and what it multiplies by, and the chain of
+# them is a sum and a product, kept apart until a number comes.
 @abstract
 extends RefCounted
 class_name ThingOperator
@@ -63,6 +68,14 @@ func apply(base: Variant, operand: String) -> Variant:
 # The operation on an inherited list, with the list given.
 func join(base: Array, items: Array) -> Array:
 	return _on_list.call(base, items)
+
+# What the operation does to a number not there yet (D49), a sum and a
+# product: [what it adds, what it multiplies by]. Those that answer join one
+# another while no number is below them, and give `(number + sum) × product`
+# when one comes, as the Tag counts its changes. Empty by default: the
+# operation is no number operation, and waits for nothing.
+func counts(_operand: float) -> PackedFloat64Array:
+	return PackedFloat64Array()
 
 # For the tables of the operations: the operand stands in for the inherited
 # value, as a text, or as a yes or no.
