@@ -11,5 +11,8 @@ func _init() -> void:
 func symbol() -> String:
 	return "/"
 
+func counts(operand: float) -> PackedFloat64Array:
+	return PackedFloat64Array([0.0, 1.0 if operand == 0.0 else 1.0 / operand])
+
 func _divide(base: float, operand: float) -> Variant:
 	return base if operand == 0.0 else base / operand

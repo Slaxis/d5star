@@ -441,3 +441,24 @@ palhaço".
 | 7 | [P] Um driver mudo ainda envia o comando, vazio. |
 | 8 | [P] O driver das teclas se chama `Driver.keys`, e não `input`: na lib, um nome é uma Thing só, e o sw1 já tem o `Event.ui.input`. |
 | 9 | [P] 2026-12-15 (D47, tcs:R6): o `fill` é o gancho do piloto, nomeado em `Driver.OPEN_HOOKS`, uma lista aberta: o validador não avisa quem o escreve, e o piloto segue livre para ter os métodos que o seu jogo chama (o `seat`, o `restart` do Mocó). Uma lista fechada, `HOOKS`, como a da `StarThing`, cobraria `_` em cada um deles. Sobrescrever outro método do `Driver` (`press`, `hold`) continua um aviso. |
+
+## 22. Os números e os avisos (D48 a D52, 2026-12-16)
+
+Os pedidos do tcs e do sw1, planejados com o autor ("planeja o release pra atender todos os repos"). Os operadores
+(tcs:R10): o filho `*0.3` de um pai `*0.4` dava o texto `"0.3"`, e a `Tag` o lia como "defina 0,3". O autor: "o
+operador sempre indica combinar, entao *0.4 *0.3 pra mim deveria dar 0.12. a interrupção é o valor sem o operador";
+"os aditivos se adicionam e os multiplicativos se multilicam e combinam no final"; "se eu quero zerar e inciar um novo
+multiplicativo, eh =*.3".
+
+| # | Decisão |
+|---|---|
+| 1 | [D] 2026-12-16 (D49): um operador de número (`+ - * /` com um número) sempre combina com o que está embaixo, e um valor sem operador interrompe: `0.4`, `*0.2`, `0.5` dão 0,08 e depois 0,5. |
+| 2 | [D] 2026-12-16 (D49): as somas se somam e os produtos se multiplicam, separados, e juntam no fim: `(base + soma) × produto`, a conta que a `Tag` já fazia com dois efeitos no mesmo host. A ordem escrita não muda nada: `+2` e `*3` sobre 1 dão 9, e `*3` e `+2` também. |
+| 3 | [D] 2026-12-16 (D49): `=*.3` descarta o que veio de cima e começa outro operador, com que os filhos voltam a combinar. `.3` vale 0,3. |
+| 4 | [D] 2026-12-16 (D49): o merge nunca resolve um operador sem número embaixo; ele fica pendente, escrito como um texto (`"*0.12"`, `"+2*3"`), e a `Tag` o lê como uma mudança só. Sobre nada, toda operação fica como foi escrita, também a de texto e a de sim ou não: `"-5"` e `"+true"` sobre nada são texto (eram 5 e `true`). |
+| 5 | [P] (D49) O boot avisa (`SpeciesValidator`) um campo de primeiro nível de uma Thing que não é molde e termina a cadeia num operador pendente, fora dos `mods` e das species que combinam sozinhas (o `Box`). Medido nos três jogos em 2026-12-16: nenhum campo assim. Um mod de número sobre um campo que o host não tem, lido sem padrão, lê o texto pendente: passe um padrão ao `attr`. |
+| 6 | [P] (D48, sw1:R18; o nome, D55, sw1:R23) A Tag de grupo: `Tag.join_group(name)` põe a Tag num grupo feito na partida (uma família, um time, uma matilha), uma vez, com um nome que nenhum conteúdo escreve; o `is_(&"<família>")` vale para a Tag e o seu host, e a cadeia do conteúdo segue valendo. `Tag.group()` diz qual. [D] 2026-12-16 (D55, "ok"): `join_group` e `group`, e não `join` e `joined` como o sw1 sugeria: `join` sozinho lê como entrar numa partida, e `family` já é, no `God.things.family(id)`, os herdeiros de um molde. A lib não a salva, e o `clone()` não a leva. |
+| 7 | [P] (D50, tcs:R8) Um script sem fonte, como os de um jogo exportado (`script_export_mode=2`), tem os métodos lidos do script compilado: os que ele mesmo declara, de `get_script_method_list()` menos os do script base, sem os `@<prop>_setter` e `_getter`. Com fonte, a leitura segue pela fonte, e as respostas são as mesmas. |
+| 8 | [D] 2026-12-16 (D51, sw1:R20) O teste em dois passos é da D5Star: base + 2d5* contra a dificuldade diz se conseguiu; só então força + 2d5* diz quanto rende, o prêmio mais um por `step` inteiro (o grau do dado quando não diz), nunca abaixo de 0 e só se passar do que resiste (0, ou o outro lado, que rola em `attempt_versus`). Quem falha o primeiro não rola o segundo. `D5.attempt`, `D5.attempt_versus`, e os mesmos no `Dice` e na `Match`. |
+| 9 | [D] 2026-12-16 (D52, sw1:R21) O estoque que volta sozinho é da D5Star, não da H3X4X: um `Box` com `refill` enche por ele a cada passo, nunca além do `max`; o passo é o fim de cada turno da `Match`, em cada Thing dela, antes dos efeitos contarem, ou `Box.refill_all(thing)` no tique de um jogo sem turno. Sem `refill`, nada muda; um `refill` que não é número o boot diz. |
+| 10 | [P] O rally prova os dois (D49, D51, D52): o embalo herda metade de um impulso, o fôlego da raquete é um `Box` com `refill`, e o esticão é o teste em dois passos. A partida e o bench foram gravados de novo (76488 eventos; o tempo por evento da lib é o mesmo, 46 µs na base e no D49; o rally faz mais trabalho). |

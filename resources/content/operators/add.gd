@@ -13,6 +13,9 @@ func _init() -> void:
 func symbol() -> String:
 	return "+"
 
+func counts(operand: float) -> PackedFloat64Array:
+	return PackedFloat64Array([operand, 1.0])
+
 func _add(base: float, operand: float) -> Variant:
 	return base + operand
 

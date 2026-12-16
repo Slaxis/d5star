@@ -148,6 +148,26 @@ class Outcome:
 	func won() -> bool:
 		return margin > 0
 
+# The roll in two steps (D51, sw1:R20): "tem q ser que nem o combate. é um dc roll de
+# 'conseguir' e um roll de yield" (the author, 2026-12-16). The first throw says whether
+# it succeeds; only then the second says how much: its prize, and one more for each whole
+# step of its margin, never below 0. The second must come out past its resistance too, 0
+# against nobody, or it yields nothing, as a blow that hits and does not hurt. A first throw
+# that loses throws no second, so the dice it would have taken stay in the rng.
+class Attempt:
+	extends RefCounted
+	# The throw that says whether it succeeds.
+	var first: Outcome = null
+	# The throw that says how much, its `degree` the step; null when the first lost.
+	var second: Outcome = null
+	# What it yields: its prize and one per whole step of the second's margin; 0 when a
+	# throw lost.
+	var amount: int = 0
+
+	# Whether it succeeded: the first throw won.
+	func won() -> bool:
+		return first != null and first.won()
+
 # The sum of `count` d5*, read both ways.
 static func read(rng: RandomNumberGenerator, count: int = DEFAULT_DICE) -> Roll:
 	var out := Roll.new()
@@ -181,6 +201,36 @@ static func versus(attacker_base: int, defender_base: int, rng: RandomNumberGene
 	out.zeros = attack.zeros
 	out.foe_zeros = defense.zeros
 	return out
+
+# The roll in two steps against fixed numbers: `base` and its dice against `dc` says
+# whether it succeeds; only then `power` and its dice, against nothing, says how much:
+# `prize`, and one more per whole `step` of it. A yield that something resists by a fixed
+# number throws its power less that number.
+#
+#   attempt(4, 8, 3, rng)   4 + 2d5* past 8? then 3 + 2d5*: a 9 yields 2, the prize and one step of 5
+static func attempt(base: int, dc: int, power: int, rng: RandomNumberGenerator, prize: int = 1,
+		step: int = DEGREE, dice: int = DEFAULT_DICE) -> Attempt:
+	var out := Attempt.new()
+	out.first = against(base, dc, rng, dice)
+	if out.first.won():
+		_yields(out, against(power, 0, rng, dice), prize, step)
+	return out
+
+# The roll in two steps where the other side throws too, each throw a contest as `versus`:
+# `base` against `resister` says whether it succeeds, then `power` against `armor` how much.
+static func attempt_versus(base: int, resister: int, power: int, armor: int,
+		rng: RandomNumberGenerator, prize: int = 1, step: int = DEGREE, dice: int = DEFAULT_DICE) -> Attempt:
+	var out := Attempt.new()
+	out.first = versus(base, resister, rng, dice)
+	if out.first.won():
+		_yields(out, versus(power, armor, rng, dice), prize, step)
+	return out
+
+# The second throw of an attempt, read in steps: the prize and its whole steps, when it won.
+static func _yields(into: Attempt, second: Outcome, prize: int, step: int) -> void:
+	second.degree = maxi(1, step)
+	into.second = second
+	into.amount = maxi(0, prize + second.whole_degrees()) if second.won() else 0
 
 # One d5* into `into`: the same draws as `_roll`, walked as a loop, with the direction
 # of the chain kept so a 5 knows whether it adds.

@@ -37,3 +37,24 @@ func versus(actor: int, resister: int, rng: RandomNumberGenerator) -> D5.Outcome
 	var out: D5.Outcome = D5.versus(actor, resister, rng, count())
 	out.degree = degree()
 	return out
+
+## The roll in two steps (D51): `base` and a throw against a fixed `dc` says
+## whether it succeeds; only then `power` and a throw says how much, `prize` and
+## one more per whole `step` of it, its degree when 0.
+func attempt(base: int, dc: int, power: int, rng: RandomNumberGenerator, prize: int = 1,
+		step: int = 0) -> D5.Attempt:
+	var out: D5.Attempt = D5.attempt(base, dc, power, rng, prize, _step(step), count())
+	out.first.degree = degree()
+	return out
+
+## The roll in two steps where the other side throws too: `base` against
+## `resister` says whether it succeeds, then `power` against `armor` how much.
+func attempt_versus(base: int, resister: int, power: int, armor: int, rng: RandomNumberGenerator,
+		prize: int = 1, step: int = 0) -> D5.Attempt:
+	var out: D5.Attempt = D5.attempt_versus(base, resister, power, armor, rng, prize, _step(step), count())
+	out.first.degree = degree()
+	return out
+
+# The step of a yield: the one asked, its degree when none.
+func _step(asked: int) -> int:
+	return asked if asked > 0 else degree()

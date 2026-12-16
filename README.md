@@ -19,7 +19,16 @@ D5.contest(ataque, defesa, rng) # margem: > 0 significa que o ataque venceu
 D5.read(rng)                    # 2d5* lido de novo: total, estrelas (os 5 que somaram) e zeros (os 0 que viraram)
 D5.against(base, 5, rng)        # contra uma dificuldade: margem, graus (margem ÷ 5), estrelas e zeros
 D5.versus(ataque, defesa, rng)  # a disputa com as estrelas e os zeros de cada lado; empate é de quem resiste
+D5.attempt(base, 8, força, rng)  # o teste em dois passos: base contra 8 diz se conseguiu; só então força diz quanto rende
+D5.attempt_versus(base, quem_resiste, força, armadura, rng)  # o mesmo, com o outro lado rolando nos dois, como um golpe
 ```
+
+O teste em dois passos (D51, "é um dc roll de 'conseguir' e um roll de yield") é um golpe que acerta e
+depois fere, um trabalho que sai e depois rende: o primeiro dado diz se conseguiu; só então o segundo,
+a força mais 2d5\*, diz quanto, um prêmio (`prize`, 1) mais um por `step` inteiro dele (5, o grau). O
+segundo tem que passar do que resiste, 0 contra ninguém, ou não rende nada; quem falha o primeiro não
+rola o segundo. O `amount` nunca fica abaixo de 0, e `first` e `second` são os dois `Outcome`, com as
+estrelas de cada um.
 
 Consumida como **git submodule** em `res://addons/d5star/`.
 
@@ -318,7 +327,11 @@ próprio dele, onde uma tela ouve os fatos dele; ele não fica dentro de nada. `
 generico"), é um universo com turno, do módulo da lib: as fases (`"phases"`),
 a conta dos turnos e o dado (`"dice"`, dentro dela), `play_turn()`, e o dado
 jogado com o sorteio dela, `versus(ataque, defesa)` e `against(base,
-dificuldade)`. Um jogo escreve a sua como herdeira, `Universe.match.mesa`.
+dificuldade)`, e o teste em dois passos, `attempt(base, dificuldade, força)` e
+`attempt_versus(base, quem_resiste, força, armadura)`, com o `step` no grau do
+dado quando não diz outro. No fim de cada turno, em cada coisa dela, cada box
+que se enche sozinho se enche pelo `refill`, e cada efeito conta um turno a menos.
+Um jogo escreve a sua como herdeira, `Universe.match.mesa`.
 Uma mecânica acha o universo da coisa dela com `universe()`, e a partida com
 `universe() as Match`.
 
@@ -340,6 +353,19 @@ O `reaches` diz quem pode carregá-la: um `add` numa coisa que ela não alcança
 recusado (devolve `false`), e um `is` no JSON numa coisa que ela não alcança
 para o boot. `add(tag)` a põe no `is`, `remove(tag)` a tira; não há método
 novo, nem o atalho `"tags"`.
+
+**A Tag de grupo** (D48, sw1:R18, "o comportamento do AutoTag tem q virar
+nativo do Tag"; o nome de grupo, e não de família, D55, sw1:R23: "Familia me
+parece um conceito por enquanto totalmente scrap tribes"). Uma Tag entra num
+grupo feito na partida, uma família, um time, uma matilha, uma guilda,
+`tag.join_group(&"familia_3")`: um nome dela, que nenhum módulo precisa
+escrever, e que o `is_` responde, na Tag e no host dela. Uma Tag tem um host
+só, então cada membro carrega uma cópia, e cada cópia entra no mesmo grupo:
+`membro.is_(&"familia_3")` vale para todo membro, e a cadeia da Tag continua
+valendo (`membro.is_(&"family_tag")`). Uma Tag é de um grupo enquanto vive
+(entrar de novo no mesmo não muda nada, em outro é recusado), e
+`tag.group()` diz qual. Tirada a cópia, o host sai do grupo. A lib não
+salva coisa nenhuma: o jogo que salva os grupos os põe de novo ao carregar.
 
 **O Effect** (D31: "um Effect é um Tag mais algo de temporalidade no
 contrato"). O `Effect` é herdeiro da `Tag`, uma Tag com tempo: só ele tem
@@ -394,6 +420,20 @@ fica como estava. Uma linha só com o nome muda a coisa daquele id,
 `{ "id": "cria", "has": { "birth": { "max": "+1" } } }`, ou a tira,
 `{ "id": "cria", "has": { "-": ["birth"] } }`.
 
+**O operador sempre combina** (D49, tcs:R10, "o operador sempre indica
+combinar [...] a interrupção é o valor sem o operador"). Um operador sem nada
+embaixo espera, escrito como está: a mescla nunca o resolve sobre nada, e
+`"-5"` é `"-5"`. Um operador de número (`+`, `-`, `*` ou `/` com um número)
+sobre outro que espera junta com ele, as somas somadas e os produtos
+multiplicados, cada um no seu canto: `"*0.4"` e depois `"*0.3"` é `"*0.12"`, e
+`"+2"` e `"*3"` é `"+2*3"`, em qualquer ordem. Sobre um número, o que espera
+dá `(número + soma) × produto`, a conta que a `Tag` faz de dois efeitos no
+mesmo host: os `mods` de um pai e de um filho mudam o host como duas Tags. Um
+valor sem operador interrompe (0.4, `"*0.2"`, 0.5 dá 0.5), e `"=*.3"` descarta o
+de cima e começa outro que espera. Um operador cujo operando não é número,
+`"+1 soldado"`, sobre nada fica o texto como está, e sobre um valor age como
+antes. `Content.pending(valor)` lê o que espera, `[soma, produto]`.
+
 **A espécie** (D12a, "Specie é o nosso Variant, é um campo que iterage com
 outras instancias da 'especie' dele [...] e pode escrever comportamentos
 especiais na combinação"). Todo campo de uma coisa é de uma `Species`. A coisa
@@ -432,9 +472,18 @@ e põem a deles por cima:
   enche e `"-1"` o esvazia; um mapa de um herdeiro mescla, e `{ "max": "+2" }`
   o aumenta. Uma coisa enche ou esvazia um box seu com `Box.fill(coisa,
   campo, n)` e `Box.empty(coisa, campo, n)`, que dizem quanto entrou ou saiu.
+  Um box que se enche sozinho (D52, "a caça do bioma esvazia o rebanho e o
+  rebanho volta") diz quanto volta a cada passo, o `refill`: `{ "now": 6,
+  "max": 6, "refill": 1 }`. O passo é o fim de cada turno de uma partida, em
+  cada coisa dela; um jogo sem turno dá o passo no tique dele, com
+  `Box.refill_all(coisa)` (ou `Box.refill(coisa, campo)`, um só). Nunca passa do
+  `max`, e um box sem `refill` não volta; um `refill` que não é número, o boot diz.
 - O `SpeciesValidator` avisa no boot de um campo declarado de uma espécie
-  que não existe, de um valor de outro tipo (`"peso": "dez"` num `int`), e de
-  uma espécie de um tipo que não é nenhuma das palavras.
+  que não existe, de um valor de outro tipo (`"peso": "dez"` num `int`), de
+  uma espécie de um tipo que não é nenhuma das palavras, e de um campo que
+  termina a cadeia num operador de número sem número embaixo (D49), que se lê
+  como texto: fora dos `mods`, e de espécie que não combina do seu jeito, como
+  o `box`.
 - Um campo de uma espécie `ref` guarda o id de uma coisa cuja cadeia chega
   ao `of` dela (D12c, sw1:R1): `{ "id": "Species.dado", "type": "ref",
   "of": "dice" }`, e a quadra declara `"dice": "dado"`. Um id que não é coisa
@@ -937,8 +986,10 @@ python tools/host.py --run res://addons/d5star/tests/bench.tscn       # o tempo 
 - O módulo `rally` é um jogo de raquete e bola, máquina contra máquina, em turnos fixos e sem a física do Godot, que
   passa pelas nativas e pelas coisas comuns: a `Match` (a quadra, a semente, a fase `Event.tick`), as `Thing` (a bola e as
   raquetes), as `Mechanic` (o voo, a máquina, o placar), os `Event` (a chegada, a rebatida, o ponto), o `Dice` (o
-  d5\* de cada rebatida) e o `Effect` (`Effect.embalo`, a bola mais rápida depois de um ponto, que acaba sozinho). O
-  saque sai de um sorteio pela família `Event.saque`.
+  d5\* de cada rebatida; a esticada é o teste em dois passos: alcançar a bola e, depois, o quanto a `power` a entorta), o `Box`
+  (os pontos e o fôlego, `stamina`, que a esticada esvazia e cada turno enche de novo pelo `refill`) e o `Effect`
+  (`Effect.embalo`, a bola mais rápida depois de um ponto, que acaba sozinho). O saque sai de um sorteio pela
+  família `Event.saque`.
 - O mod `rally_turbo` pede o `rally` e muda os números dele por mescla (`"speed": "+1"`, `"size": "-2"`), e traz um
   saque a mais, que entra no sorteio só por existir.
 - A cena da quadra fica no módulo `rally`, em `scene/quadra/`, e o `rally_turbo` joga nela sem ter uma (D15).

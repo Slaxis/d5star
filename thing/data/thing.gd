@@ -337,9 +337,10 @@ func has_(name: StringName = &"") -> Array[Thing]:
 
 ## A thing method (D31, sw1:R15): whether it is `name`, by its chain, the
 ## name of its id or one it inherits; or by a Tag it carries, an Effect while
-## it lasts, the Tag's name or one the Tag inherits, short of the native at the
-## root of the Tag's chain: a Thing that carries a Tag is no Tag.
-## `coisa.is_(&"wild")`. `is` is a word of GDScript, hence the `_`.
+## it lasts, the Tag's name or one the Tag inherits, or the group the Tag
+## joined (`Tag.join_group`, D48), short of the native at the root of the
+## Tag's chain: a Thing that carries a Tag is no Tag. `coisa.is_(&"wild")`.
+## `is` is a word of GDScript, hence the `_`.
 ## With no name (D32), what it carries in its `is`: a copy of its Tags and its
 ## Effects, in the order they came, as `has_()` with no name is all it has;
 ## empty, never null, when it carries none.

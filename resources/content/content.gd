@@ -27,6 +27,19 @@
 # its own. A text takes the longest symbol it opens with that leaves an operand
 # after it, so a "+>" is never read as a "+".
 #
+# An operation always combines (D49, tcs:R10, "o operador sempre indica
+# combinar [...] a interrupção é o valor sem o operador"). Over nothing it
+# waits, the text as written: the merge never works it on nothing, so "-5" is
+# "-5" and "+1 soldado" is "+1 soldado". A number operation, "+", "-", "*" or
+# "/" with a number (`ThingOperator.counts`), over another that waits joins it,
+# the sums added and the products multiplied apart: "*0.4" then "*0.3" is
+# "*0.12", and "+2" then "*3" is "+2*3", as is "*3" then "+2". Over a number,
+# what waits gives (number + sum) × product, the count the Tag makes of two
+# changes on one host, so a parent's and a child's `mods` change the host as
+# two Tags would. A value with no operation stops the chain, and "=*.3" drops
+# what came from above and starts another that waits. `pending` reads what
+# waits; any other operation works on a value as its operator says.
+#
 # A Species combines two values of a field its own way (`combine`), and the
 # native combination is this merge.
 class_name Content
@@ -128,7 +141,7 @@ static func merge(base: Variant, extra: Variant) -> Variant:
 			return text.substr(ESCAPE.length())
 		var op: ThingOperator = operator_of(text)
 		if op != null:
-			return op.apply(base, text.substr(op.symbol().length()))
+			return _operate(base, text, op)
 	return extra
 
 # The operation a text opens with: of the symbols it opens with that leave an
@@ -142,7 +155,78 @@ static func operator_of(text: String) -> ThingOperator:
 		return null
 	return _operators[best]
 
+## What a number operation that waits counts (D49): [its sum, its product].
+## It is one operation that counts with a number, or more, one after the
+## other, as the merge writes them: "*0.3" is [0, 0.3], "-2" is [-2, 1],
+## "/4" is [0, 0.25], "+3*1.5" is [3, 1.5]. Empty for any other value: a
+## number, a text such as "+1 soldado", an operation that does not count.
+static func pending(value: Variant) -> PackedFloat64Array:
+	if not value is String:
+		return PackedFloat64Array()
+	return _counted(value as String)
+
+## A number operation that waits, as the merge writes it (D49): its sum, then
+## its product, "+3*1.5"; "+3" or "-3" when it multiplies by 1, "*1.5" when
+## it adds nothing.
+static func pending_text(sum: float, product: float) -> String:
+	var added: String = ("-" if sum < 0.0 else "+") + _number(absf(sum))
+	if product == 1.0:
+		return added
+	var times: String = "*" + _number(product)
+	return times if sum == 0.0 else added + times
+
 # --- Library ---
+
+# An operation over the value inherited (D49). Over nothing it waits, as
+# written. A number operation over another that waits joins it; over a number
+# it gives the number, one operation as its operator works it, more than one
+# as (number + sum) × product. Any other works as its operator says.
+static func _operate(base: Variant, text: String, op: ThingOperator) -> Variant:
+	if base == null:
+		return text
+	var operand: String = text.substr(op.symbol().length())
+	var waiting: PackedFloat64Array = pending(text)
+	if waiting.is_empty():
+		return op.apply(base, operand)
+	if base is int or base is float:
+		if operand.strip_edges().is_valid_float():
+			return op.apply(base, operand)
+		return (float(base) + waiting[0]) * waiting[1]
+	var below: PackedFloat64Array = pending(base)
+	if not below.is_empty():
+		return pending_text(below[0] + waiting[0], below[1] * waiting[1])
+	return op.apply(base, operand)
+
+# The sum and the product of a text of number operations, one after the other;
+# empty when it is not one.
+static func _counted(text: String) -> PackedFloat64Array:
+	var none := PackedFloat64Array()
+	var op: ThingOperator = operator_of(text)
+	if op == null:
+		return none
+	var operand: String = text.substr(op.symbol().length())
+	if operand.strip_edges().is_valid_float():
+		return op.counts(float(operand.strip_edges()))
+	# More than one: the first operand ends where the next operation begins,
+	# the longest number first, so "1e-05" keeps the sign of its exponent.
+	for at: int in range(operand.length() - 1, 0, -1):
+		var head: String = operand.substr(0, at).strip_edges()
+		if not head.is_valid_float():
+			continue
+		var first: PackedFloat64Array = op.counts(float(head))
+		if first.is_empty():
+			return none
+		var rest: PackedFloat64Array = _counted(operand.substr(at).strip_edges())
+		if not rest.is_empty():
+			return PackedFloat64Array([first[0] + rest[0], first[1] * rest[1]])
+	return none
+
+# A number as a pending text writes it: a whole number with no point, any
+# other with every digit it needs to read back the same.
+static func _number(x: float) -> String:
+	if x == floorf(x) and absf(x) < 1e15:
+		return str(int(x))
+	return var_to_str(x)
 
 # A dictionary of one key, the symbol of an operation that takes lists, over
 # a list: {"+": [...]}. Null for any other dictionary.

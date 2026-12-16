@@ -13,11 +13,12 @@
 # The match runs no mechanic by itself: whatever moves in a phase is a mechanic
 # that listens to the phase, and the phase goes down from the match to each,
 # in the order each host gave the Things inside it (D27), the agenda of the
-# match. At the end of each turn every effect on the match, in the `is` of
-# a Thing on it (D31), counts a turn down, and one that runs out leaves its Thing, which sends
-# `effect_over`, with the name of the effect in the mark `effect`; the module
-# gives that event its text. A mechanic finds the match it plays on as its
-# universe, `universe() as Match`.
+# match. At the end of each turn, on each Thing on it, every box that fills
+# again by itself fills by its `refill` (D52, `Box.refill_all`), and then every
+# effect in its `is` (D31) counts a turn down, and one that runs out leaves its
+# Thing, which sends `effect_over`, with the name of the effect in the mark
+# `effect`; the module gives that event its text. A mechanic finds the match it
+# plays on as its universe, `universe() as Match`.
 extends Universe
 class_name Match
 
@@ -35,7 +36,8 @@ var turn: int = 0
 # --- Tools ---
 
 ## Plays one turn: each phase, in order, is a fact that goes down from it, with the turn
-## in its mark `turn`; then each effect on the match counts a turn down.
+## in its mark `turn`; then each box on the match fills by its `refill`, and each
+## effect on it counts a turn down.
 func play_turn() -> void:
 	var phases: Variant = attribute("phases", [])
 	for phase: Variant in (phases as Array if phases is Array else []):
@@ -59,6 +61,26 @@ func against(base: int, difficulty: int) -> D5.Outcome:
 		return null
 	return dice.against(base, difficulty, rng)
 
+## The roll in two steps (D51), with its dice and its draw: `base` against a
+## fixed `dc` says whether it succeeds; only then `power` says how much, `prize`
+## and one more per whole `step`, the die's degree when 0. Null, after saying
+## so, before it starts.
+func attempt(base: int, dc: int, power: int, prize: int = 1, step: int = 0) -> D5.Attempt:
+	if dice == null:
+		push_warning("Match.attempt: %s has not started." % thing_id)
+		return null
+	return dice.attempt(base, dc, power, rng, prize, step)
+
+## The roll in two steps where the other side throws too: `base` against
+## `resister`, then `power` against `armor`. Null, after saying so, before it
+## starts.
+func attempt_versus(base: int, resister: int, power: int, armor: int, prize: int = 1,
+		step: int = 0) -> D5.Attempt:
+	if dice == null:
+		push_warning("Match.attempt_versus: %s has not started." % thing_id)
+		return null
+	return dice.attempt_versus(base, resister, power, armor, rng, prize, step)
+
 # --- Library ---
 
 # Opened as a universe (`Universe.start`), the match takes its dice and no turn
@@ -73,13 +95,15 @@ func _opened() -> void:
 		dice = Dice.new()
 	add(dice)
 
-# Each Thing on the match, the match first, then what is inside it, at any
-# depth, in the order it came; a mechanic is no Thing on the match, and a Tag is
-# in the `is` of one.
+# The end of a turn on each Thing on the match, the match first, then what is
+# inside it, at any depth, in the order it came; a mechanic is no Thing on the
+# match, and a Tag is in the `is` of one: its boxes fill, then its effects
+# count down.
 func _count_down() -> void:
 	var on_match: Array[Thing] = []
 	_gather(self, on_match)
 	for thing: Thing in on_match:
+		Box.refill_all(thing)
 		var over: Array[Effect] = []
 		for tag: Tag in thing._is:
 			if tag is Effect and (tag as Effect).tick():

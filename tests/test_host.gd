@@ -82,7 +82,7 @@ func test_an_effect_around_a_host_reaches_what_is_inside_at_any_depth(h: TestHel
 
 func test_an_effect_is_no_effect_on_itself(h: TestHelper) -> void:
 	var ball: Thing = God.things.create("bola") as Thing
-	var rush: Effect = God.things.create("effect.embalo") as Effect
+	var rush: Effect = God.things.create("effect.impulso.embalo") as Effect
 	ball.add(rush)
 	h.assert_true(rush.effect() == null, "a Tag does not climb to its host: the rush is no effect on itself")
 	h.assert_true(ball.effect() != null, "while the ball feels it")

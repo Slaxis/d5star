@@ -15,6 +15,7 @@ func tests() -> Array:
 		"test_the_keys_driver_registers_its_keys_from_data",
 		"test_the_keys_driver_reads_an_axis_a_hold_and_a_press_once",
 		"test_a_pilot_that_writes_fill_and_its_own_calls_is_no_warning",
+		"test_a_pilot_with_no_source_is_read_as_with_its_source",
 	]
 
 func test_a_thing_is_driven_by_the_driver_it_has_one_command_a_frame(h: TestHelper) -> void:
@@ -109,3 +110,28 @@ func test_a_pilot_that_writes_fill_and_its_own_calls_is_no_warning(h: TestHelper
 	h.assert_eq(bad.reload(), OK, "the other pilot compiles")
 	h.assert_eq(HookValidator.new()._check("driver.bad", bad),
 		["Thing 'driver.bad': overrides press of Driver, which is no hook"] as Array[String], "press is the Driver's own")
+
+# An exported game compiles its scripts and keeps no source of them, the library's as the game's (D50, tcs:R8): the
+# boot reads the methods each one declares from the compiled script, and says of a pilot what it says with the source.
+func test_a_pilot_with_no_source_is_read_as_with_its_source(h: TestHelper) -> void:
+	var pilot := _sourceless(h, "extends Driver\nfunc fill(_c: Dictionary, _h: Thing, _d: float) -> void:\n\tpass\nfunc seat() -> void:\n\tpass\n")
+	var bad := _sourceless(h, "extends Driver\nfunc press(_a: String) -> void:\n\tpass\n")
+	var driver: Script = bad.get_base_script()
+	var source: String = driver.source_code
+	driver.source_code = ""
+	var exported: bool = not pilot.has_source_code() and not bad.has_source_code() and not driver.has_source_code()
+	var said_of_pilot: Array[String] = HookValidator.new()._check("driver.pilot", pilot)
+	var said_of_bad: Array[String] = HookValidator.new()._check("driver.bad", bad)
+	driver.source_code = source
+	h.assert_true(exported, "the pilots and the Driver keep no source, as in an exported game")
+	h.assert_eq(said_of_pilot, [] as Array[String], "fill is a hook, seat is its own: nothing to say")
+	h.assert_eq(said_of_bad, ["Thing 'driver.bad': overrides press of Driver, which is no hook"] as Array[String],
+		"press is still the Driver's own")
+
+# A script compiled from `source` that then keeps none, as every script of an exported game.
+func _sourceless(h: TestHelper, source: String) -> GDScript:
+	var script := GDScript.new()
+	script.source_code = source
+	h.assert_eq(script.reload(), OK, "the script compiles")
+	script.source_code = ""
+	return script

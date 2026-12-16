@@ -1,32 +1,32 @@
 {
   "rally/1": {
-    "direita": 5,
-    "embalos": 2,
-    "esquerda": 4
-  },
-  "rally/2": {
-    "direita": 3,
-    "embalos": 1,
-    "esquerda": 2
-  },
-  "rally/3": {
     "direita": 4,
     "embalos": 2,
     "esquerda": 3
   },
-  "rally_turbo/1": {
-    "direita": 7,
-    "embalos": 2,
+  "rally/2": {
+    "direita": 3,
+    "embalos": 1,
     "esquerda": 5
+  },
+  "rally/3": {
+    "direita": 3,
+    "embalos": 2,
+    "esquerda": 2
+  },
+  "rally_turbo/1": {
+    "direita": 10,
+    "embalos": 1,
+    "esquerda": 8
   },
   "rally_turbo/2": {
     "direita": 5,
-    "embalos": 3,
-    "esquerda": 6
+    "embalos": 1,
+    "esquerda": 8
   },
   "rally_turbo/3": {
-    "direita": 4,
+    "direita": 7,
     "embalos": 1,
-    "esquerda": 4
+    "esquerda": 6
   }
 }
