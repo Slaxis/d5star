@@ -1,0 +1,33 @@
+[
+  { "id": "Dialog.juiz",
+    "greeting": [ { "pt": "Silêncio na quadra!", "en": "Quiet on the court!" }, { "pt": "Bola em jogo.", "en": "Ball in play." }, { "pt": "Fora!", "en": "Out!" } ],
+    "pages": {
+      "start": {
+        "says": [ { "pt": "Pois não?", "en": "Yes?" } ],
+        "choices": [
+          { "text": { "pt": "As regras", "en": "The rules" }, "goto": "regras" },
+          { "text": { "pt": "O placar", "en": "The score" }, "do": "score", "stay": true },
+          { "text": { "pt": "Quem é você?", "en": "Who are you?" }, "goto": "quem", "once": true },
+          { "text": { "pt": "Tchau", "en": "Bye" }, "do": "close" } ] },
+      "regras": {
+        "says": [ { "pt": "A bola quica uma vez.", "en": "The ball bounces once." }, { "pt": "Na linha é dentro.", "en": "On the line is in." } ],
+        "choices": [ { "text": { "pt": "Voltar", "en": "Back" }, "goto": "start" } ] },
+      "quem": {
+        "says": [ { "who": "juiz", "text": { "pt": "Trinta anos de cadeira alta.", "en": "Thirty years in the high chair." } } ],
+        "choices": [ { "text": { "pt": "Voltar", "en": "Back" }, "goto": "start" } ] } } },
+  { "id": "Dialog.gandula",
+    "first": [ { "page": "obrigado", "when": ["bolas_entregues"] }, { "page": "lembrete", "when": ["bolas_pedidas"] }, "start" ],
+    "pages": {
+      "start": {
+        "says": [ { "who": "gandula", "text": { "pt": "Perdi as bolas no mato.", "en": "I lost the balls in the bush." } } ],
+        "choices": [
+          { "text": { "pt": "Eu acho pra você", "en": "I will find them" }, "do": "quest_start:bolas", "goto": "combinado" },
+          { "text": { "pt": "Tchau", "en": "Bye" }, "do": "close" } ] },
+      "combinado": { "says": [ { "pt": "Três bolas. Atrás da rede.", "en": "Three balls. Behind the net." } ] },
+      "lembrete": {
+        "says": [ { "pt": "E as bolas?", "en": "And the balls?" } ],
+        "choices": [
+          { "text": { "pt": "Tá aqui", "en": "Here" }, "when": ["tem_bolas_3"], "do": "quest_finish:bolas", "goto": "obrigado" },
+          { "text": { "pt": "Ainda não", "en": "Not yet" }, "unless": ["tem_bolas_3"], "do": "close" } ] },
+      "obrigado": { "says": [ { "pt": "Valeu! Agora o jogo segue.", "en": "Thanks! Now the game goes on." } ] } } }
+]
