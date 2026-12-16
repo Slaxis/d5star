@@ -19,7 +19,16 @@ D5.contest(ataque, defesa, rng) # margem: > 0 significa que o ataque venceu
 D5.read(rng)                    # 2d5* lido de novo: total, estrelas (os 5 que somaram) e zeros (os 0 que viraram)
 D5.against(base, 5, rng)        # contra uma dificuldade: margem, graus (margem ÷ 5), estrelas e zeros
 D5.versus(ataque, defesa, rng)  # a disputa com as estrelas e os zeros de cada lado; empate é de quem resiste
+D5.attempt(base, 8, força, rng)  # o teste em dois passos: base contra 8 diz se conseguiu; só então força diz quanto rende
+D5.attempt_versus(base, quem_resiste, força, armadura, rng)  # o mesmo, com o outro lado rolando nos dois, como um golpe
 ```
+
+O teste em dois passos (D51, "é um dc roll de 'conseguir' e um roll de yield") é um golpe que acerta e
+depois fere, um trabalho que sai e depois rende: o primeiro dado diz se conseguiu; só então o segundo,
+a força mais 2d5\*, diz quanto, um prêmio (`prize`, 1) mais um por `step` inteiro dele (5, o grau). O
+segundo tem que passar do que resiste, 0 contra ninguém, ou não rende nada; quem falha o primeiro não
+rola o segundo. O `amount` nunca fica abaixo de 0, e `first` e `second` são os dois `Outcome`, com as
+estrelas de cada um.
 
 Consumida como **git submodule** em `res://addons/d5star/`.
 
@@ -318,7 +327,11 @@ próprio dele, onde uma tela ouve os fatos dele; ele não fica dentro de nada. `
 generico"), é um universo com turno, do módulo da lib: as fases (`"phases"`),
 a conta dos turnos e o dado (`"dice"`, dentro dela), `play_turn()`, e o dado
 jogado com o sorteio dela, `versus(ataque, defesa)` e `against(base,
-dificuldade)`. Um jogo escreve a sua como herdeira, `Universe.match.mesa`.
+dificuldade)`, e o teste em dois passos, `attempt(base, dificuldade, força)` e
+`attempt_versus(base, quem_resiste, força, armadura)`, com o `step` no grau do
+dado quando não diz outro. No fim de cada turno, em cada coisa dela, cada box
+que se enche sozinho se enche pelo `refill`, e cada efeito conta um turno a menos.
+Um jogo escreve a sua como herdeira, `Universe.match.mesa`.
 Uma mecânica acha o universo da coisa dela com `universe()`, e a partida com
 `universe() as Match`.
 
@@ -457,6 +470,12 @@ e põem a deles por cima:
   enche e `"-1"` o esvazia; um mapa de um herdeiro mescla, e `{ "max": "+2" }`
   o aumenta. Uma coisa enche ou esvazia um box seu com `Box.fill(coisa,
   campo, n)` e `Box.empty(coisa, campo, n)`, que dizem quanto entrou ou saiu.
+  Um box que se enche sozinho (D52, "a caça do bioma esvazia o rebanho e o
+  rebanho volta") diz quanto volta a cada passo, o `refill`: `{ "now": 6,
+  "max": 6, "refill": 1 }`. O passo é o fim de cada turno de uma partida, em
+  cada coisa dela; um jogo sem turno dá o passo no tique dele, com
+  `Box.refill_all(coisa)` (ou `Box.refill(coisa, campo)`, um só). Nunca passa do
+  `max`, e um box sem `refill` não volta; um `refill` que não é número, o boot diz.
 - O `SpeciesValidator` avisa no boot de um campo declarado de uma espécie
   que não existe, de um valor de outro tipo (`"peso": "dez"` num `int`), de
   uma espécie de um tipo que não é nenhuma das palavras, e de um campo que
@@ -965,8 +984,10 @@ python tools/host.py --run res://addons/d5star/tests/bench.tscn       # o tempo 
 - O módulo `rally` é um jogo de raquete e bola, máquina contra máquina, em turnos fixos e sem a física do Godot, que
   passa pelas nativas e pelas coisas comuns: a `Match` (a quadra, a semente, a fase `Event.tick`), as `Thing` (a bola e as
   raquetes), as `Mechanic` (o voo, a máquina, o placar), os `Event` (a chegada, a rebatida, o ponto), o `Dice` (o
-  d5\* de cada rebatida) e o `Effect` (`Effect.embalo`, a bola mais rápida depois de um ponto, que acaba sozinho). O
-  saque sai de um sorteio pela família `Event.saque`.
+  d5\* de cada rebatida; a esticada é o teste em dois passos: alcançar a bola e, depois, o quanto a `power` a entorta), o `Box`
+  (os pontos e o fôlego, `stamina`, que a esticada esvazia e cada turno enche de novo pelo `refill`) e o `Effect`
+  (`Effect.embalo`, a bola mais rápida depois de um ponto, que acaba sozinho). O saque sai de um sorteio pela
+  família `Event.saque`.
 - O mod `rally_turbo` pede o `rally` e muda os números dele por mescla (`"speed": "+1"`, `"size": "-2"`), e traz um
   saque a mais, que entra no sorteio só por existir.
 - A cena da quadra fica no módulo `rally`, em `scene/quadra/`, e o `rally_turbo` joga nela sem ter uma (D15).
