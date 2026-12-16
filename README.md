@@ -739,6 +739,65 @@ Thing, e quem muda o que ela faz é o estado, chamando os verbos dela.
 - **O custo:** 20 µs por `drive` com um estado ouvindo e 10 µs sem ninguém;
   100 Things dirigidas custam uns 2 ms por quadro.
 
+## A transição do Flow (D53)
+
+Toda troca de cena passa por trás de uma **cobertura** que o `Flow` mantém na
+frente de tudo, o HUD também: uma `CanvasLayer` na camada 128 com um
+`TextureRect` da tela inteira, que segura o mouse enquanto cobre. A
+`Transition` da troca fecha a cobertura, a cena troca num quadro do processo,
+nunca dentro do passo de física que pediu (um `go()` de um `body_entered` já
+derrubou um jogo exportado), e a `Transition` abre a cobertura na cena nova. O
+jogo começa com a cobertura fechada, e a primeira cena abre saindo dela. O que
+uma cena quer levar para a outra ela guarda sozinha, num Record do `The`
+(`_on_exit`), nunca no `Flow`.
+
+```json
+{ "id": "Flow.rally_flow", "entry": "abertura", "transition": "fade",
+  "steps": [
+    { "id": "abertura", "scene_file": "abertura",
+      "transitions": { "play": { "to": "quadra", "with": "curtain" } } },
+    { "id": "quadra", "scene_file": "quadra", "transitions": { "quit": "$exit" } }
+  ] }
+```
+
+- **`"transition"`** do fluxo: a de todas as trocas dele. Sem ela, o `fade`.
+- **Uma saída** é `"won": "map"`, como antes, ou `{ "to": "map", "with": "eye" }`,
+  que pede a sua.
+- Um `go()` que chega no meio de uma troca é ignorado: a cena que pediu já está
+  saindo.
+
+**As da lib** (`module/content/things/transition/`), só dados, todas desenhadas
+por um shader só, `cover.gdshader`:
+
+| Nome | O que faz |
+|---|---|
+| `cut` | troca seca, sem tempo |
+| `fade` | a cor entra por inteiro (0,25 s): a padrão |
+| `curtain` | a cortina de palco, das duas laterais para o meio |
+| `eye` | o olho que fecha e abre, uma elipse achatada |
+| `iris` | o círculo que fecha no centro |
+| `wipe` | a cor varre a tela de um lado |
+| `clock_wipe` | o ponteiro varre a tela em volta do centro |
+| `dissolve` | a tela some em células, numa ordem fixa |
+
+**Os campos de uma `Transition`:** `mask` (`none`, `linear`, `radial`,
+`split`, `angle`, `pattern`, `noise`, `image`, `slide`), `direction` (`left`,
+`right`, `up`, `down`, `x`, `y` ou um ângulo em graus), `center` e `aspect` (do
+`radial` e do `angle`), `color`, `texture` (uma imagem do módulo para o
+desenho da cobertura), `edge` (a borda macia, de 0 a 1), `count` (as listras do
+`pattern`), `cells` (as células do `noise`), `close`, `open` e `hold` (segundos
+para fechar, para abrir e fechada entre os dois) e `curve` (`linear`, `in`,
+`out`, `in_out`). O `TransitionValidator` avisa no boot de um campo que não é
+nenhum destes, e de um fluxo que pede uma transição que não existe.
+
+**Uma do módulo:** só dados, como as da lib. Com `"mask": "image"`, a cobertura
+segue o cinza da imagem `<nome>.png` da própria Transition, o preto primeiro.
+A que se move de um jeito que o dado não diz escreve `<nome>.gd`, estende
+`Transition` e sobrescreve `close(cover)` e `open(cover)` (os seus
+`OPEN_HOOKS`), que retornam quando o movimento termina. As ferramentas são
+`dress(cover)` e `move(cover, para, segundos)`. O rally traz as duas:
+`Transition.telao` com script e `Transition.degrade` com imagem.
+
 ## As cores dos sprites: chroma e paleta
 
 A lib serve a jogos que recolorem os sprites de jeitos diferentes: um com um tom
@@ -906,7 +965,7 @@ compilação, o estresse morria com um objeto já liberado.
 ## ⚠️ Nomes reservados
 
 GDScript **não tem namespace**. Todo `class_name` da lib ocupa o registro
-global do projeto inteiro. Um jogo que declarar qualquer um destes 86 nomes
+global do projeto inteiro. Um jogo que declarar qualquer um destes 88 nomes
 colide com a engine:
 
 ```
@@ -930,8 +989,8 @@ SoundLoader             Species                 SpeciesValidator        SpriteTh
 StarThing               StarValidator           StaticThing2D           SubtractOperator
 Tag                     TextureLoader           Thing                   Thing2D
 ThingAssembler          ThingCatalog            ThingHub                ThingOperator
-ThingType               Universe                Validator               View
-ViewHost                World
+ThingType               Transition              TransitionValidator     Universe
+Validator               View                    ViewHost                World
 ```
 
 Três nomes já foram cedidos aos jogos de propósito, porque eram genéricos

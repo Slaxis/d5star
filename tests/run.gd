@@ -35,6 +35,7 @@ const SUITES: Array[String] = [
 	"res://addons/d5star/tests/test_star.gd",
 	"res://addons/d5star/tests/test_paths.gd",
 	"res://addons/d5star/tests/test_driver.gd",
+	"res://addons/d5star/tests/test_flow.gd",
 ]
 
 func _ready() -> void:
@@ -70,7 +71,8 @@ func _run() -> void:
 		print("\n[%s]" % suite_label)
 		for test_name: String in (suite.tests() as Array):
 			var helper := TestHelper.new()
-			suite.call(test_name, helper)
+			# A test that waits for frames (the Flow's, D53) is awaited; the others return at once.
+			await suite.call(test_name, helper)
 			# GDScript has no exceptions: a runtime error ends the test with nothing recorded, so a test that
 			# asserted nothing counts as a failure.
 			if helper.checks() == 0:

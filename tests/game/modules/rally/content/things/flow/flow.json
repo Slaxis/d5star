@@ -1,8 +1,9 @@
 [
   {
     "id": "Flow.rally_flow",
-    "entry": "quadra",
+    "entry": "abertura",
     "steps": [
+      { "id": "abertura", "scene_file": "abertura", "transitions": { "play": { "to": "quadra", "with": "curtain" } } },
       { "id": "quadra", "scene_file": "quadra", "transitions": { "quit": "$exit" } }
     ]
   }
