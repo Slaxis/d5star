@@ -522,3 +522,7 @@ os agentes codando a lib vao entender mais facil, ja que existe uma analogia dir
 | 10 | [D] 2026-12-17 ("4k"): o mapa é `object`/`type` = `Thing`/`ThingType`; a Species é o atributo (o valor tipado) e a Mechanic é a função, como na seção 1. |
 | 11 | [D] 2026-12-17 ("5k"): o que mais se importa do Python vira um pack depois do D60 (P40): a `doc` e a inspeção de uma Thing, o "você quis dizer", o tutorial e o Zen. |
 | 12 | [D] 2026-12-17 ("7k"): `family()` segue com o nome, por ser verbo, e passa a devolver as cadeias inteiras. |
+| 13 | [D] 2026-12-17 ("/f", o plano refeito do D60): a chave da tabela de um tipo (`KindDef`) é o nome curto; só as Things que repetem o nome dentro do tipo ganham o caminho mais curto que as separa (`polka.light`, `baiao.light`). |
+| 14 | [D] 2026-12-17: quem lê do conteúdo uma referência passa a Thing que a escreveu, `God.things.create("light", perto)`, para o escopo valer também no código dos jogos, não só nos campos que a lib conhece. Sem `perto`, o escopo começa no módulo. |
+| 15 | [D] 2026-12-17: o D60 é um release que quebra e sai como 0.24.0, depois de "A cortina" (0.23.0) e da w4v3s 0.6.0 fecharem com as notas do autor. O D56 vai junto, em cima do D60, e a w4v3s mantém a mescla do molde dela até a 0.7.0. |
+| 16 | [D] 2026-12-17: o save grava a cadeia inteira (`__qualname__`), como no RimWorld o save grava o `defName`; é aviso no plano de ação dos jogos, porque quem grava são eles. |
