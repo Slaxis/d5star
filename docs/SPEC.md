@@ -497,3 +497,22 @@ intra games".
 | 5 | [P] `goto` e `do` juntos devolvem o ato e viram a página, e a conversa segue. Sem `goto`, o ato fecha, a menos que a escolha fique (`stay`). Uma página sem escolhas termina em `"close"`. |
 | 6 | [P] O `once` guarda a escolha tomada pela página e pelo lugar dela entre as escritas, no dado do diálogo (`used`): ela se salva com ele, e cada diálogo criado guarda a sua. |
 | 7 | [P] O `Dialog` é uma Thing nativa, como o `Driver` e a `Transition`, e muda só o próprio estado, pelos verbos `use`, `step` e `close`. |
+
+## 25. O postulado: o Python dos jogos em Godot (2026-12-17)
+
+A seção 1 já dizia "eu to programando uma espécie de \"python\". os meus .py na verdade são jsons". No plano do D60 (o id
+de uma Thing é a cadeia inteira), depois de ver como o Python, o RimWorld e o Qud dão nome às coisas, o autor fez disso
+o postulado da lib: "eu quero ser pro gaming creation em godot oq o python é pra o software creation. o meu .py é um
+.json. entao isso precisa ser registrado como postulado da d5star. entao a gente tem q usar as mesmas teorias que o
+python usa". E o porquê: "pensa que vem alguem do \"mundo\" criar jogos com a d5star. A chance que esse cara conheça
+python é grande. A chance que, se a lib tiver uma sintaxe parecida com python, ele vai ter mais chance de ter sucesso e
+os agentes codando a lib vao entender mais facil, ja que existe uma analogia direta com o python".
+
+| # | Decisão |
+|---|---|
+| 1 | [D] O postulado: a D5Star quer ser, para a criação de jogos em Godot, o que o Python é para a criação de software. O `.py` da D5Star é um `.json`. |
+| 2 | [D] O Python é a principal referência de como lidar com as Things de primeira classe (o nome, a identidade, a herança, o espaço de nomes, os nomes especiais), "mas no contexto arquitetural oferecido pelo godot, com a comunicação desacoplada baseada em evento". Onde a lib precisa decidir como uma Thing se chama, se acha ou se descreve, a primeira pergunta é como o Python faz. |
+| 3 | [D] O que a lib acrescenta ao Python: "o nosso \"python\" tem alguns atributos que permitem a construção rapida dos modulos (jogos), e os jogos já saem de fábrica com seus objetos nativos se \"comunicando\" e fazendo outras coisas por debaixo dos panos (framework things / species)". |
+| 4 | [D] A direção dos nomes especiais: "a gente pode ter um __name__ e __qualname__, no sentido de usar \"dundies\" (double undies) da mesma maneira que o python usa". [P] A forma exata (quais nomes, e onde eles valem) se decide no plano do D60. |
+| 5 | [D] A analogia a conferir: "o object e o type do python são de certa forma o nosso Thing/Specie (pelo menos parece pra mim)". [P] A seção 1 já dava a Species como o atributo e a Mechanic como a função; o mapa inteiro fica para o autor confirmar. |
+| 6 | [P] O RimWorld e o Qud seguem como referência do que é próprio de jogo (os mods, o save, o conteúdo compilado na carga, seção 18); quando eles e o Python discordam sobre uma Thing de primeira classe, vale o Python. |
