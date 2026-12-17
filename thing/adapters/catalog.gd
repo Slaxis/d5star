@@ -2,9 +2,11 @@
 # `ancestor` chain via the Species merge, caches prototypes, and
 # clones fresh instances on demand.
 #
-# A Thing whose id says its parent, `<parent>.<name>` (J188), comes from
-# DefManager with its id split in its name and its ancestor, and is found
-# by either; what it has, a mechanic or any Thing, is its `has`
+# A Thing comes from the DefManager by its qualname (D60), `groove.polka.light`,
+# with its ancestor's; every table here is kept by the qualname, as the library
+# keeps it, and a reference finds it through `Content.resolve`: its qualname, a
+# path that only it ends with, or the one its scope finds. What it has, a
+# mechanic or any Thing, is its `has`
 # (D9c, D30). A Thing a mod changes comes in layers, the lowest priority first,
 # and each merges over the one before, over what the Thing inherits
 # (Mesclar, J188). What is inside merges by id (J204): each goes in once, a
@@ -49,6 +51,15 @@ var _event_lineages: Kept = Kept.new()
 # The definitions of the events of the content, by name, built once (J189);
 # `false` for a name that defines none.
 var _definitions: Kept = Kept.new()
+# The qualname each id asked finds, as content writes it (D60): an event made
+# by its name knows who it is without asking the index again.
+var _qualnames: Kept = Kept.new()
+# The key each reference finds with no Thing near, `bola` -> `thing.bola`,
+# worked out at the boot: a Thing made by its name never searches the scope.
+var _found: Kept = Kept.new()
+# The `__mro__` of each qualname, as the library keeps it (D60), worked out at
+# the boot: an `is_` of a path reads it every event.
+var _mros: Kept = Kept.new()
 # The names of the Things of the content, as the last `compile` took them, and
 # whether it compiled: a type registered after it compiles again.
 var _names: Array[String] = []
@@ -80,6 +91,9 @@ func _forget_chains() -> void:
 	_lineages.wipe()
 	_event_lineages.wipe()
 	_definitions.wipe()
+	_qualnames.wipe()
+	_found.wipe()
+	_mros.wipe()
 
 # --- The compilation (D28) ---
 
@@ -104,7 +118,9 @@ func _compile() -> void:
 	_forget_chains()
 	Thing._names_open()
 	Species._open()
-	var all: Array[String] = _names.duplicate()
+	var all: Array[String] = []
+	for name: String in _names:
+		all.append(Content.key(name))
 	for key: Variant in _runtime_specs:
 		if not all.has(String(key)):
 			all.append(String(key))
@@ -113,15 +129,18 @@ func _compile() -> void:
 	var learned: Array[String] = []
 	for name: String in all:
 		var type: ThingType = _resolve_type(name)
-		if type == null or type.type_id != name:
+		if type == null or Content.key(type.__qualname__) != name:
 			continue
-		var whole: String = name if type.ancestor == "" else type.ancestor + Thing.ID_DOT + name
 		learned.append(name)
-		learned.append(whole)
-		lineage(name)
-		var chain: Array[StringName] = lineage(whole)
+		learned.append(type.__qualname__)
+		learned.append(Content.name_of(name))
+		var chain: Array[StringName] = lineage(name)
+		lineage(type.__qualname__)
 		lineage(name, Event.NATIVE)
-		lineage(whole, Event.NATIVE)
+		lineage(type.__qualname__, Event.NATIVE)
+		if Content.resolve(Content.name_of(name)) == name:
+			lineage(Content.name_of(name))
+			lineage(Content.name_of(name), Event.NATIVE)
 		if type.is_abstract:
 			continue
 		if _prototypes.find(name) == null:
@@ -133,13 +152,18 @@ func _compile() -> void:
 		elif chain.has(StringName(Species.NATIVE)):
 			species.append(name)
 	for id: String in _written:
-		if _resolve_type(id) != null:
+		if resolve_type(id) != null:
 			learned.append(id)
 			lineage(id)
+			lineage(id, Event.NATIVE)
+	for id: String in learned:
+		_found.keep(id, _q(id))
+		qualname_of(id)
+		mro(id)
 	Thing._learn(learned)
 	Species._learn(species)
 	for name: String in events:
-		definition(lineage(name, Event.NATIVE))
+		definition(name)
 	for table: Kept in _tables():
 		table.close()
 	Thing._names_close()
@@ -152,7 +176,7 @@ func recompile() -> void:
 		_compile()
 
 func _tables() -> Array[Kept]:
-	return [_types, _resolved, _prototypes, _lineages, _event_lineages, _definitions]
+	return [_types, _resolved, _prototypes, _lineages, _event_lineages, _definitions, _qualnames, _found, _mros]
 
 ## How many keys came to the tables after the boot: ids the content did not
 ## write, which went in the tables apart, under their lock.
@@ -182,6 +206,21 @@ func _merge_data(base: Dictionary, extra: Dictionary) -> Dictionary:
 func _script(script_id: String) -> Script:
 	return Drive.script_by_id(script_id)
 
+# The script id of a qualname (D60): `light.gd` for a name no other Thing has;
+# for a name two have, the file of the longest end of its chain first,
+# `polka.light.gd`, then the shorter ones, then its name. "" when none.
+func _script_for(q: String) -> String:
+	var words: PackedStringArray = Content.key(q).split(Thing.ID_DOT)
+	if words.is_empty() or q == "":
+		return ""
+	var name: String = words[words.size() - 1]
+	if words.size() > 2 and Content.candidates(name).size() > 1:
+		for n: int in range(words.size() - 1, 1, -1):
+			var end: String = Thing.ID_DOT.join(words.slice(words.size() - n))
+			if _has_script(end):
+				return end
+	return name if _has_script(name) else ""
+
 func _has_script(script_id: String) -> bool:
 	if script_id == "":
 		return false
@@ -200,12 +239,14 @@ func _has_script(script_id: String) -> bool:
 func _resolve_script_id(base: ThingType, parent: ThingType) -> String:
 	if base == null:
 		return ""
-	if _has_script(base.type_id):
-		return base.type_id
+	var own: String = _script_for(base.__qualname__)
+	if own != "":
+		return own
 	if parent != null and parent.script_id != "":
 		return parent.script_id
-	if base.ancestor != "" and _has_script(base.ancestor):
-		return base.ancestor
+	var above: String = _script_for(base.__base__) if base.__base__ != "" else ""
+	if above != "":
+		return above
 	var base_name: String = "thing"
 	if _has_script(base_name):
 		return base_name
@@ -214,8 +255,8 @@ func _resolve_script_id(base: ThingType, parent: ThingType) -> String:
 
 func _parse_type(raw: Dictionary) -> ThingType:
 	var type: ThingType = ThingType.new()
-	type.type_id = String(raw.get(KEY_ID, "")).strip_edges().to_lower()
-	type.ancestor = String(raw.get(KEY_ANCESTOR, "")).strip_edges().to_lower()
+	type.__qualname__ = Content.written(String(raw.get(KEY_ID, "")))
+	type.__base__ = Content.written(String(raw.get(KEY_ANCESTOR, "")))
 	type.is_abstract = bool(raw.get(KEY_ABSTRACT, false))
 	_plug(type, raw)
 	var data: Dictionary = {}
@@ -234,18 +275,34 @@ func _parse_type(raw: Dictionary) -> ThingType:
 	type.data = data
 	return type
 
-func _get_type(type_id: String) -> ThingType:
-	var key: String = String(type_id).strip_edges().to_lower()
+# The qualname a reference names (D60), as the library keeps it: itself when it
+# is one, else the one `Content.resolve` finds from `near`; else the reference
+# as it is kept, a native or an id no module wrote.
+func _q(ref: String, near: String = "") -> String:
+	if near == "":
+		var hit: Variant = _found.find(ref)
+		if hit != null:
+			return hit
+	var k: String = Content.key(ref)
+	if k == "" or Content.knows(k) or _runtime_specs.has(k) or Drive.is_native(k):
+		return k
+	var found: String = Content.resolve(k, near)
+	return found if found != "" else k
+
+# The type of a qualname, as its layers write it: never of another reference.
+func _get_type(key: String) -> ThingType:
 	if key == "":
 		return null
 	var known: Variant = _types.find(key)
 	if known != null:
 		return known
+	if not Content.knows(key):
+		return null
 	var written: Array[Dictionary] = Drive.layers(key)
 	if written.is_empty() or (written.size() == 1 and not _is_thing_payload(written[0])):
 		return null
 	var parsed: ThingType = _parse_type(written[0])
-	if parsed.type_id == "":
+	if parsed.__qualname__ == "":
 		return null
 	for i: int in range(1, written.size()):
 		_layer(parsed, written[i])
@@ -267,15 +324,15 @@ func _plug(type: ThingType, raw: Dictionary) -> void:
 # writes takes the place of the one before.
 func _layer(type: ThingType, raw: Dictionary) -> void:
 	var layer: ThingType = _parse_type(raw)
-	if layer.ancestor != "":
-		type.ancestor = layer.ancestor
+	if layer.__base__ != "":
+		type.__base__ = layer.__base__
 	if raw.has(KEY_ABSTRACT):
 		type.is_abstract = layer.is_abstract
 	_plug(type, raw)
 	type.layers.append(layer.data)
 
-func _resolve_type(type_id: String) -> ThingType:
-	var key: String = String(type_id).strip_edges().to_lower()
+# The type of a qualname, resolved; null when no module wrote it.
+func _resolve_type(key: String) -> ThingType:
 	if key == "":
 		return null
 	var known: Variant = _resolved.find(key)
@@ -284,14 +341,14 @@ func _resolve_type(type_id: String) -> ThingType:
 	var base: ThingType = _get_type(key)
 	if base == null:
 		return null
-	if base.type_id != key:
-		# Asked by its whole id, `<parent>.<name>` (J188): the type of its name.
-		var named: ThingType = _resolve_type(base.type_id)
-		if named != null:
-			_resolved.keep(key, named)
-		return named
 	var resolved: ThingType = _resolve(base)
 	if resolved != null:
+		var found: Dictionary = {}
+		for id: String in resolved.has + resolved.tags:
+			var q: String = _q(id, key)
+			if Content.knows(q) or _runtime_specs.has(q) or Drive.is_native(q):
+				found[id] = q
+		resolved.found = found    # whole, in one step: a thread may read it
 		_resolved.keep(key, resolved)
 	return resolved
 
@@ -303,10 +360,10 @@ func _resolve_type(type_id: String) -> ThingType:
 # (J204). Null, after saying so, when it is neither.
 func _resolve(base: ThingType) -> ThingType:
 	var parent: ThingType = null
-	if base.ancestor != "":
-		parent = _resolve_type(base.ancestor)
-		if parent == null and not _has_script(base.ancestor):
-			Log.log(self, "error", "ThingCatalog: ancestor type not found: " + base.ancestor)
+	if base.__base__ != "":
+		parent = _resolve_type(Content.key(base.__base__))
+		if parent == null and _script_for(base.__base__) == "":
+			Log.log(self, "error", "ThingCatalog: ancestor type not found: " + base.__base__)
 			return null
 	var script_id: String = _resolve_script_id(base, parent)
 	if script_id == "":
@@ -315,8 +372,8 @@ func _resolve(base: ThingType) -> ThingType:
 		base.script_id = script_id
 		return base
 	var merged: ThingType = ThingType.new()
-	merged.type_id = base.type_id
-	merged.ancestor = base.ancestor
+	merged.__qualname__ = base.__qualname__
+	merged.__base__ = base.__base__
 	# `abstract` is per-Thing — RimWorld semantics: a concrete child
 	# does NOT inherit the flag from its abstract parent. Take only
 	# the base's own value.
@@ -346,26 +403,33 @@ func _build_prototype(type: ThingType) -> RefCounted:
 	if instance == null:
 		return null
 	if instance.has_method("_apply_data"):
-		instance.call("_apply_data", type.type_id, type.ancestor, type.data)
+		instance.call("_apply_data", type.__qualname__, type.data)
 	return instance
 
 func register_runtime_type(spec: Dictionary, replace: bool = true) -> ThingType:
 	if spec.is_empty():
 		return null
 	var raw: Dictionary = spec.duplicate(true)
-	var type_id: String = String(raw.get(KEY_ID, "")).strip_edges().to_lower()
+	var type_id: String = Content.key(String(raw.get(KEY_ID, "")))
 	if type_id == "":
 		return null
 	for table: Kept in _tables():
 		table.open()
 	_forget_chains()
+	# Its qualname (D60): what it inherits from, found as any reference is, and
+	# its name; an id that says its parent, `<parent>.<name>` (J188), says it.
+	var above: String = ""
 	if type_id.contains(Thing.ID_DOT):
-		# An id that says its parent, `<parent>.<name>` (J188).
-		raw[KEY_ANCESTOR] = Thing.parent_of(type_id)
+		above = type_id.substr(0, type_id.rfind(Thing.ID_DOT))
 		type_id = Thing.name_of(type_id)
+	elif raw.has(KEY_ANCESTOR):
+		above = Content.key(String(raw[KEY_ANCESTOR]))
+	if above != "":
+		above = _q(above)
+		raw[KEY_ANCESTOR] = above
+		type_id = above + Thing.ID_DOT + type_id
 	raw[KEY_ID] = type_id
-	if raw.has(KEY_ANCESTOR):
-		raw[KEY_ANCESTOR] = String(raw.get(KEY_ANCESTOR, "")).strip_edges().to_lower()
+	Content.learn(type_id)
 	if _runtime_specs.has(type_id):
 		if not replace:
 			var kept: ThingType = _resolved.find(type_id) as ThingType
@@ -377,7 +441,7 @@ func register_runtime_type(spec: Dictionary, replace: bool = true) -> ThingType:
 		_prototypes.forget(type_id)
 	_runtime_specs[type_id] = raw
 	var base: ThingType = _parse_type(raw)
-	var resolved: ThingType = _resolve(base) if base.type_id != "" else null
+	var resolved: ThingType = _resolve(base) if base.__qualname__ != "" else null
 	if resolved != null:
 		_resolved.keep(type_id, resolved)
 	recompile()
@@ -414,13 +478,13 @@ func clear_runtime_types() -> void:
 	recompile()
 
 func has_runtime_type(type_id: String) -> bool:
-	var key: String = String(type_id).strip_edges().to_lower()
+	var key: String = _q(type_id)
 	if key == "":
 		return false
 	return _runtime_specs.has(key)
 
 func get_runtime_spec(type_id: String) -> Dictionary:
-	var key: String = String(type_id).strip_edges().to_lower()
+	var key: String = _q(type_id)
 	if key == "":
 		return {}
 	var entry: Variant = _runtime_specs.get(key, null)
@@ -430,10 +494,11 @@ func get_runtime_spec(type_id: String) -> Dictionary:
 
 # The name of a Thing and the names it inherits, the closest first, up to the
 # native at the root of its chain: `[&"melee", &"attack", &"event"]` for
-# `attack.melee` (J189). A whole id gives the parent of a Thing no module
-# wrote. With `root`, a chain that does not reach that native is only its name:
-# an event of before, `pain`, is heard only as itself. Worked out once per id;
-# the array is shared, so read it and never change it.
+# `attack.melee` (J189); what `is_`, the ears and the Tags compare. The walk goes
+# by the qualnames (D60), `mro`: the names are their last words. With `root`, a
+# chain that does not reach that native is only its name: an event of before,
+# `pain`, is heard only as itself. Worked out once per id; the array is shared,
+# so read it and never change it.
 func lineage(id: String, root: String = "") -> Array[StringName]:
 	var kept: Kept = _lineages if root == "" else (_event_lineages if root == Event.NATIVE else null)
 	if kept != null:
@@ -441,65 +506,104 @@ func lineage(id: String, root: String = "") -> Array[StringName]:
 		if known != null:
 			return known
 	var chain: Array[StringName] = []
-	var name: String = Thing.name_of(id)
-	var parent: String = Thing.parent_of(id)
-	while name != "" and not chain.has(StringName(name)):
-		chain.append(StringName(name))
-		if Drive.is_native(name):
-			break
-		var type: ThingType = get_type(name)
-		if type == null:
-			type = resolve_type(name)   # a type registered at runtime
-		var up: String = type.ancestor if type != null and type.ancestor != "" else parent
-		parent = ""
-		name = Thing.name_of(up)
+	var whole: Array[String] = mro(id)
+	for q: String in whole:
+		chain.append(StringName(Content.name_of(q)))
 	if root != "" and (chain.is_empty() or chain.back() != StringName(root)):
 		chain = [StringName(Thing.name_of(id))] as Array[StringName]
 	if kept != null:
 		kept.keep(id, chain)
 	return chain
 
-# The Thing that defines an event of the content, by its lineage, built once
-# with its mechanics and shared by every time it happens; null when the
-# lineage does not reach `event` or no module wrote its name (J189). Shared by
-# every thread too, so it is frozen (D28): all it reads of itself is read
-# here, and it takes no Thing and loses none after.
-func definition(lineage: Array[StringName]) -> Thing:
+## The qualname an id finds, as content writes it (D60), `Event.born` for
+## `born`; the id itself when it finds none. Kept once worked out.
+func qualname_of(id: String) -> String:
+	var known: Variant = _qualnames.find(id)
+	if known != null:
+		return known
+	var q: String = _q(id)
+	var out: String = Content.written(q) if Content.knows(q) or _runtime_specs.has(q) else id
+	_qualnames.keep(id, out)
+	return out
+
+## The qualnames a Thing inherits, itself first, as the library keeps them, up
+## to the native at the root of its chain (D60), Python's `__mro__`:
+## `["groove.polka.light", "groove.polka"]`, `["mechanic.voo", "mechanic"]`.
+## A Thing right under a Def of the game ends with the Def. A reference no
+## module wrote gives itself and the parent its id says.
+func mro(id: String, near: String = "") -> Array[String]:
+	var q: String = _q(id, near)
+	var known: Variant = _mros.find(q)
+	if known != null:
+		return known
+	var first_q: String = q
+	var out: Array[String] = []
+	var first: bool = true
+	while q != "" and not out.has(q):
+		out.append(q)
+		if Drive.is_native(q):
+			break
+		var type: ThingType = _resolve_type(q)
+		var up: String = Content.key(type.__base__) if type != null else ""
+		if up == "" and first and q.contains(Thing.ID_DOT):
+			up = q.substr(0, q.rfind(Thing.ID_DOT))    # the parent its id says, a Def of the game
+		first = false
+		q = up
+	if Content.knows(first_q):
+		_mros.keep(first_q, out)
+	return out
+
+# The Thing that defines an event of the content, by its id, built once with its
+# mechanics and shared by every time it happens; null when its lineage does not
+# reach `event` or no module wrote it (J189). Shared by every thread too, so it
+# is frozen (D28): all it reads of itself is read here, and it takes no Thing
+# and loses none after.
+func definition(id: String) -> Thing:
+	var lineage: Array[StringName] = lineage(id, Event.NATIVE)
 	if lineage.size() < 2 or lineage.back() != StringName(Event.NATIVE):
 		return null
-	var name: StringName = lineage[0]
-	var known: Variant = _definitions.find(name)
+	var q: String = _q(id)
+	var known: Variant = _definitions.find(q)
 	if known == null:
 		var defined: Thing = null
-		if resolve_type(String(name)) != null:
-			defined = create(String(name)) as Thing
+		if _resolve_type(q) != null:
+			defined = create(q) as Thing
 		if defined != null:
 			for start: Variant in Event._starts(defined):
 				(start as Thing)._freeze()
 			defined._freeze()
 		known = defined if defined != null else false
-		_definitions.keep(name, known)
+		_definitions.keep(q, known)
 	return known as Thing if known is Thing else null
 
 func get_type(type_id: String) -> ThingType:
-	return _get_type(type_id)
+	return _get_type(_q(type_id))
 
-func resolve_type(type_id: String) -> ThingType:
-	return _resolve_type(type_id)
+## The type a reference names (D60), from `near` when two Things end with it.
+func resolve_type(type_id: String, near: String = "") -> ThingType:
+	return _resolve_type(_q(type_id, near))
 
 # Public factory. Returns a Thing, a Mechanic when its script is one,
 # with what its type puts inside it. Returns null for abstract types
 # (template-only; only their descendants can be instantiated —
 # RimWorld-style Abstract flag).
-func create(type_id: String) -> RefCounted:
-	var type: ThingType = _resolve_type(type_id)
+# With `near`, the qualname of the Thing that wrote the reference, a path that
+# two Things end with finds the one of its scope (D60); one it cannot tell apart
+# makes nothing, and says both.
+func create(type_id: String, near: String = "") -> RefCounted:
+	var type: ThingType = resolve_type(type_id, near)
 	if type == null:
+		var found: Array[String] = Content.candidates(type_id)
+		if found.size() > 1 and not Content.knows(type_id):
+			Log.log(self, "error", "ThingCatalog: '%s' is %s: write the path that tells them apart (D60)" % [
+				type_id, " or ".join(found.map(func(q: String) -> String: return "'%s'" % Content.written(q)))])
 		return null
 	if type.is_abstract:
 		Log.log(self, "warning",
-			"ThingCatalog: cannot instantiate abstract type '%s' (template only)" % type.type_id)
+			"ThingCatalog: cannot instantiate abstract type '%s' (template only)" % type.__qualname__)
 		return null
-	var proto: RefCounted = _prototypes.find(type.type_id) as RefCounted
+	var key: String = Content.key(type.__qualname__)
+	var proto: RefCounted = _prototypes.find(key) as RefCounted
 	if proto != null:
 		if proto.has_method("clone"):
 			var copy: RefCounted = proto.call("clone") as RefCounted
@@ -510,7 +614,7 @@ func create(type_id: String) -> RefCounted:
 	var prototype: RefCounted = _build_prototype(type)
 	if prototype == null:
 		return null
-	_prototypes.keep(type.type_id, prototype)
+	_prototypes.keep(key, prototype)
 	if prototype.has_method("clone"):
 		var cloned: RefCounted = prototype.call("clone") as RefCounted
 		if cloned:
@@ -526,9 +630,9 @@ func build_instance(thing_id: String, script_id: String, data: Dictionary, has: 
 	if instance == null:
 		return null
 	if instance.has_method("_apply_data"):
-		instance.call("_apply_data", thing_id, "", data)
+		instance.call("_apply_data", thing_id, data)
 	var type: ThingType = ThingType.new()
-	type.type_id = thing_id
+	type.__qualname__ = thing_id
 	type.data = data
 	type.has = has
 	_name(instance)

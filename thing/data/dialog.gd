@@ -123,7 +123,7 @@ func greeting(seed: int = 0) -> Variant:
 	var all: Array = written
 	if all.is_empty():
 		return {}
-	return all[SeedRng.make_rng(SeedRng.derive(seed, thing_id)).randi() % all.size()]
+	return all[SeedRng.make_rng(SeedRng.derive(seed, __name__)).randi() % all.size()]
 
 ## True when every fact of `when` holds and none of `unless`, by the facts of the last `use`.
 func holds(written: Dictionary) -> bool:

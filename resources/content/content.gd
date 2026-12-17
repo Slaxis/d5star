@@ -42,6 +42,19 @@
 #
 # A Species combines two values of a field its own way (`combine`), and the
 # native combination is this merge.
+#
+# The names in the tree (D60, SPEC 25): a Thing is its whole chain, its
+# `__qualname__`, `Groove.polka.light`; its name, `__name__`, the last word, is
+# unique only among its siblings, so `Groove.baiao.light` lives beside it. A
+# reference is a path, as a name is in Python: its first word is found by
+# scope, the rest walks down the children, `polka.light`. A whole id finds its
+# Thing at once; a path that one Thing ends with finds it too. When two do, the
+# scope decides: from a Thing, `near`, its own children first, then its
+# parent's, up its chain; then its module, then the modules it requires, in
+# the order they load. Two at the same distance are no answer: the boot says
+# both (`resolve`, `candidates`). The DefManager hands the index at the boot
+# (`know`), and a type registered at runtime joins it (`learn`); it is only
+# read after, on any thread.
 class_name Content
 extends RefCounted
 
@@ -52,9 +65,176 @@ const ESCAPE := "="
 
 static var _operators: Dictionary = {}  # symbol -> ThingOperator
 
+# The key and the name of each qualname the index knows, as kept and as
+# written: filled whole at the boot, then only read, as the index.
+static var _key_of: Dictionary = {}
+static var _name_known: Dictionary = {}
+# The index of the names (D60): name -> the qualnames, kept, that end with it;
+# qualname -> the rank of the module that wrote it, 0 the active one. The one in
+# use is the Drive's (`use`); a DefManager of its own, a test's, keeps its own.
+static var _by_name: Dictionary = {}
+static var _rank: Dictionary = {}
+static var _module: Dictionary = {}
+# What the boot found ambiguous, while it records (D60): one line each.
+static var _recording: bool = false
+static var _ambiguous: Array[String] = []
+
+## An index of the names: each qualname as the library keeps it, and the rank
+## and the module of the content root that wrote it first.
+static func index_of(ranks: Dictionary, modules: Dictionary = {}) -> Dictionary:
+	var by_name: Dictionary = {}
+	for q: Variant in ranks:
+		var name: String = name_of(String(q))
+		if not by_name.has(name):
+			by_name[name] = []
+		(by_name[name] as Array).append(String(q))
+	for name: Variant in by_name:
+		(by_name[name] as Array).sort()
+	return { "by_name": by_name, "rank": ranks.duplicate(), "module": modules.duplicate() }
+
+## The index every reference is found in from now on: the Drive's DefManager
+## hands it at the boot, in the place of the one before, runtime types too.
+static func use(index: Dictionary) -> void:
+	_by_name = index.get("by_name", {})
+	_rank = index.get("rank", {})
+	_module = index.get("module", {})
+	var keys: Dictionary = {}
+	var names: Dictionary = {}
+	for q: Variant in _rank:
+		_remember(String(q), keys, names)
+	_key_of = keys
+	_name_known = names
+
+# The key and the name of a qualname, under both its spellings: worked out once
+# at the boot, so a Thing that carries `Event.chegada` never re-keys it.
+static func _remember(q: String, keys: Dictionary, names: Dictionary) -> void:
+	var at: int = q.rfind(ID_DOT)
+	var name: String = q if at < 0 else q.substr(at + ID_DOT.length())
+	keys[q] = q
+	names[q] = name
+	var w: String = _written_of(q)
+	keys[w] = q
+	names[w] = name
+
+
+## A qualname that joins the index after the boot, a type registered at
+## runtime, ranked last; on the main thread, as `register_type` is.
+static func learn(qualname: String) -> void:
+	var q: String = key(qualname)
+	if q == "" or _rank.has(q):
+		return
+	var name: String = name_of(q)
+	var known: Array = (_by_name.get(name, []) as Array).duplicate()
+	known.append(q)
+	known.sort()
+	var by_name: Dictionary = _by_name.duplicate()
+	by_name[name] = known
+	_by_name = by_name
+	var ranks: Dictionary = _rank.duplicate()
+	ranks[q] = 1 << 20
+	_rank = ranks
+	var keys: Dictionary = _key_of.duplicate()
+	var names: Dictionary = _name_known.duplicate()
+	_remember(q, keys, names)
+	_key_of = keys
+	_name_known = names
+
+## Whether a qualname, as the library keeps it, is in the index.
+static func knows(qualname: String) -> bool:
+	return _rank.has(key(qualname))
+
+## The module that wrote a qualname first; "" for one no module wrote.
+static func module_of(qualname: String) -> String:
+	return String(_module.get(key(qualname), ""))
+
+## Whether a qualname, as the library keeps it, is one a path names (D60): the
+## path itself, or an end of it, `polka.light`.
+static func matches(qualname: String, path: String) -> bool:
+	return qualname == path or qualname.ends_with(ID_DOT + path)
+
+## Every qualname that a reference ends with, as the library keeps it, sorted:
+## the whole id, or a path that walks down to the end of the chain.
+## With `index`, in that one (`index_of`), not the one in use.
+static func candidates(ref: String, index: Dictionary = {}) -> Array[String]:
+	var out: Array[String] = []
+	var k: String = key(ref)
+	if k == "":
+		return out
+	var by_name: Dictionary = index.get("by_name", {}) if not index.is_empty() else _by_name
+	for q: String in by_name.get(name_of(k), []):
+		if q == k or q.ends_with(ID_DOT + k):
+			out.append(q)
+	return out
+
+## The qualname a reference names, as the library keeps it, by scope from
+## `near` (a qualname, or "" for the module of the highest priority); "" when no
+## Thing has it, or when two at the same distance do: then, while the boot
+## records, the line that says both.
+static func resolve(ref: String, near: String = "", index: Dictionary = {}) -> String:
+	var found: Array[String] = candidates(ref, index)
+	if found.size() <= 1:
+		return found[0] if found.size() == 1 else ""
+	var k: String = key(ref)
+	var n: String = key(near)
+	if found.has(k):
+		return k
+	# Its own children, then its parent's, up its chain, as Python's scopes nest.
+	var scope: String = n
+	while scope != "":
+		if found.has(scope + ID_DOT + k):
+			return scope + ID_DOT + k
+		var at: int = scope.rfind(ID_DOT)
+		scope = "" if at < 0 else scope.substr(0, at)
+	# Then its module, then those it requires; a dependency never sees what the
+	# modules above it write, unless nothing of its own has the name.
+	var ranks: Dictionary = index.get("rank", {}) if not index.is_empty() else _rank
+	var from: int = int(ranks.get(n, 0))
+	var best: Array[String] = _nearest(found, from, ranks)
+	if best.is_empty():
+		best = _nearest(found, 0, ranks)
+	if best.size() == 1:
+		return best[0]
+	if _recording:
+		var line: String = "'%s'%s is %s: write the path that tells them apart (D60)" % [
+			ref, "" if near == "" else " in '%s'" % written(near), " or ".join(best.map(func(q: String) -> String: return "'%s'" % written(q)))]
+		if not _ambiguous.has(line):
+			_ambiguous.append(line)
+	return ""
+
+# The candidates of the closest rank at or after `from`.
+static func _nearest(found: Array[String], from: int, ranks: Dictionary) -> Array[String]:
+	var best: Array[String] = []
+	var rank: int = -1
+	for q: String in found:
+		var r: int = int(ranks.get(q, 0))
+		if r < from:
+			continue
+		if rank < 0 or r < rank:
+			rank = r
+			best = [q]
+		elif r == rank:
+			best.append(q)
+	return best
+
+## Records what is ambiguous while the boot validates (D60), then hands it.
+static func record(on: bool) -> Array[String]:
+	_recording = on
+	var out: Array[String] = _ambiguous.duplicate()
+	if on:
+		_ambiguous.clear()
+	return out
+
+## The qualname of an id as content writes it, `Groove.polka.light` (D60).
+static func qualname(ref: String, near: String = "") -> String:
+	var q: String = resolve(ref, near)
+	return written(q) if q != "" else ""
+
 ## The name of an id, its last link, in lower case: `esquerda` for
 ## `thing.raquete.esquerda`.
 static func name_of(id: String) -> String:
+	var known: Variant = _name_known.get(id)
+	if known != null:
+		return known
 	var key: String = String(id).strip_edges().to_lower()
 	var at: int = key.rfind(ID_DOT)
 	return key if at < 0 else key.substr(at + ID_DOT.length())
@@ -70,6 +250,9 @@ static func parent_of(id: String) -> String:
 ## An id as the library keeps it: its type in snake case, `MapTemplate.Ilha` is
 ## `map_template.ilha`; a name, or any other word, in lower case.
 static func key(id: String) -> String:
+	var known: Variant = _key_of.get(id)
+	if known != null:
+		return known
 	var text: String = String(id).strip_edges()
 	var at: int = text.find(ID_DOT)
 	if at < 0:
@@ -92,7 +275,9 @@ static func typed(id: String) -> bool:
 ## An id as content writes it: its type in CamelCase. `map_template.ilha` is
 ## `MapTemplate.ilha`.
 static func written(id: String) -> String:
-	var kept: String = key(id)
+	return _written_of(key(id))
+
+static func _written_of(kept: String) -> String:
 	var at: int = kept.find(ID_DOT)
 	if at < 0:
 		return kept

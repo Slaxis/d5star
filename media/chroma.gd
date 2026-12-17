@@ -56,12 +56,12 @@ func colors_for(given: Variant) -> Dictionary:
 					picked[String(name)] = color
 	else:
 		Log.log(self, "error", "Chroma '%s': the colours come as a Dictionary or as the id of a palette, not as %s"
-			% [thing_id, type_string(typeof(given))])
+			% [__name__, type_string(typeof(given))])
 	if own != null:
 		for name: String in picked:
 			if not own.holds(picked[name]):
 				Log.log(self, "error", "Chroma '%s': the colour #%s of '%s' is outside its palette '%s'"
-					% [thing_id, (picked[name] as Color).to_html(), name, own.thing_id])
+					% [__name__, (picked[name] as Color).to_html(), name, own.__name__])
 	return picked
 
 # The drawing painted, in a new image of its size: each pixel of a key's colour
@@ -110,14 +110,14 @@ func _read_keys() -> Dictionary:
 	var found: Dictionary = {}
 	if not raw is Dictionary:
 		Log.log(self, "error", "Chroma '%s': its keys are a Dictionary of names and colours, or the id of a palette"
-			% thing_id)
+			% __name__)
 		return found
 	for name: Variant in raw:
 		var color: Variant = Palette.parse(raw[name])
 		if color is Color:
 			found[String(name)] = color
 		else:
-			Log.log(self, "error", "Chroma '%s': the key '%s' is no colour: %s" % [thing_id, name, str(raw[name])])
+			Log.log(self, "error", "Chroma '%s': the key '%s' is no colour: %s" % [__name__, name, str(raw[name])])
 	return found
 
 # A colour given: a Color, the name of a colour of the palette, or a "#rrggbb".
@@ -129,7 +129,7 @@ func _color(value: Variant, own: Palette) -> Variant:
 		return own.colors()[text]
 	var parsed: Variant = Palette.parse(text)
 	if parsed == null:
-		Log.log(self, "error", "Chroma '%s': no colour '%s'" % [thing_id, text])
+		Log.log(self, "error", "Chroma '%s': no colour '%s'" % [__name__, text])
 	return parsed
 
 # The RGB of a colour as a pixel holds it in memory.

@@ -99,15 +99,11 @@ var _place_of: Dictionary = {}
 
 # --- Tools ---
 
-## An event that has not happened yet. A whole id, `event.born`, names it by
-## its name, `born`; an id of before, with no dot, stays as it was written.
+## An event that has not happened yet. Its qualname is the one its id finds
+## (D60), `Event.born` for `born`; an id no module wrote stays as it was sent.
 static func make(id: String, marks: Dictionary = {}, from: Thing = null, about: Thing = null) -> Event:
 	var made := Event.new()
-	if id.contains(ID_DOT):
-		made.thing_id = Thing.name_of(id)
-		made.ancestor = Thing.parent_of(id)
-	else:
-		made.thing_id = id
+	made.__qualname__ = catalog.qualname_of(id) if catalog != null else id
 	made.data = marks
 	made.source = from
 	made.target = about
@@ -148,9 +144,9 @@ static func marks_wrong(e: Event, marks: Dictionary) -> Array[String]:
 	for mark: Variant in marks:
 		var kind: Species = defined.species_of(String(mark))
 		if kind == null:
-			out.append("Event '%s': the mark '%s' is not declared in its species" % [defined.thing_id, mark])
+			out.append("Event '%s': the mark '%s' is not declared in its species" % [defined.__name__, mark])
 		elif marks[mark] != null and not kind.fits(marks[mark]):
-			out.append("Event '%s': the mark '%s' is %s, which is no %s" % [defined.thing_id, mark, _shown(marks[mark]), kind.thing_id])
+			out.append("Event '%s': the mark '%s' is %s, which is no %s" % [defined.__name__, mark, _shown(marks[mark]), kind.__name__])
 	return out
 
 ## Stops the event where it is: nobody after hears it, and it does not land.
@@ -185,20 +181,19 @@ func root() -> Thing:
 	var from: Thing = source if source != null else target
 	return null if from == null else from.top()
 
-## Its name and the names it inherits, the closest first, up to `event`; only
-## its name when it is no event of the content, as the facts of before. Shared:
-## read it, never change it.
-func lineage() -> Array[StringName]:
-	if _lineage_id != thing_id or _lineage_ancestor != ancestor:
-		_lineage = catalog.lineage(thing_id if ancestor == "" else ancestor + ID_DOT + thing_id, NATIVE)
-		_lineage_id = thing_id
-		_lineage_ancestor = ancestor
+# Its name and the names it inherits, the closest first, up to `event`; only
+# its name when it is no event of the content, as the facts of before. Shared:
+# read it, never change it.
+func _names_up() -> Array[StringName]:
+	if _lineage_id != __qualname__:
+		_lineage = catalog.lineage(__qualname__, NATIVE)
+		_lineage_id = __qualname__
 	return _lineage
 
 ## The Thing of the content that defines it, shared by every time it happens;
 ## null for a fact of before.
 func definition() -> Thing:
-	return catalog.definition(lineage())
+	return catalog.definition(__qualname__)
 
 ## Its text, in the language of the game, with each mark in its place: a Thing
 ## by its name, anything else as it reads. "" when it has no text.
@@ -211,7 +206,7 @@ func told() -> String:
 		var value: Variant = data[mark]
 		if value is Thing:
 			var named: Thing = value as Thing
-			shown[mark] = named.text("name", named.thing_id) if named.data.has("name") else named.thing_id
+			shown[mark] = named.text("name", named.__name__) if named.data.has("name") else named.__name__
 		else:
 			shown[mark] = value
 	return Lang.format(defined.text("text"), shown)
@@ -310,7 +305,7 @@ func _land(defined: Thing) -> void:
 
 # A value as a line of a warning says it.
 static func _shown(value: Variant) -> String:
-	return (value as Thing).thing_id if value is Thing else JSON.stringify(value)
+	return (value as Thing).__name__ if value is Thing else JSON.stringify(value)
 
 # The Thing a word of `on` names: the target, the source, or a mark that holds one.
 func _thing_at(on: String) -> Thing:
@@ -327,11 +322,11 @@ func _thing_at(on: String) -> Thing:
 # event happens again.
 static func _effect(written: Variant, defined: Thing) -> Effect:
 	if written is String:
-		return Thing.catalog.create(Thing.name_of(String(written))) as Effect
+		return Thing.catalog.create(String(written)) as Effect
 	if not written is Dictionary:
 		return null
 	var made := Effect.new()
-	made.thing_id = defined.thing_id
+	made.__qualname__ = defined.__qualname__
 	made.data = (written as Dictionary).duplicate(true)
 	made.data.erase("on")
 	made._bring(made.data.get(ThingCatalog.KEY_HAS, []))

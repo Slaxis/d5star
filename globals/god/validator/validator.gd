@@ -50,7 +50,7 @@ static func content() -> Array[Dictionary]:
 			out.append(raw)
 	return out
 
-# The Things of the content by name, the last read of each: the id of a Thing
+# The Things of the content by name, the last read of each, and by qualname: the id of a Thing
 # of the format of before, or the name in an id of the format of J188,
 # `<parent>.<name>`. A Thing that is only an id counts when its id says its
 # parent, as DefManager reads it, and a patch only when no other Thing has its
@@ -65,6 +65,8 @@ static func things_by_name(all_content: Array[Dictionary]) -> Dictionary:
 		if is_patch(raw) and out.has(own_name):
 			continue
 		out[own_name] = raw
+		if id.contains(Thing.ID_DOT):
+			out[Content.key(id)] = raw    # by its qualname too: two Things may share a name (D60)
 	return out
 
 # A patch: a Thing that writes no def, no ancestor nor parent, only its name and

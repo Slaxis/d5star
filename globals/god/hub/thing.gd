@@ -95,8 +95,12 @@ func broken() -> Array[String]:
 var _born: Dictionary = {}
 var _born_lock: Mutex = Mutex.new()
 
-func create(type_id: String) -> RefCounted:
-	return _catalog.create(type_id)
+## Makes a Thing of a reference (D60): its qualname, `Groove.polka.light`, or a
+## path only it ends with, `polka.light`, `light`. With `near`, the qualname of
+## the Thing that wrote the reference, a path two Things end with finds the one
+## of its scope, its sibling first.
+func create(type_id: String, near: String = "") -> RefCounted:
+	return _catalog.create(type_id, near)
 
 # Names each Thing the catalog makes, before its mechanics plug in (D6, "god
 # cria e nomeia concatenando"): its name and the count of the Things of that
@@ -104,7 +108,7 @@ func create(type_id: String) -> RefCounted:
 # way. The count runs for the life of the game, so no two living Things share
 # a name.
 func _name(thing: Thing) -> void:
-	var key: String = thing.thing_id if thing.thing_id != "" else "thing"
+	var key: String = thing.__name__ if thing.__name__ != "" else "thing"
 	_born_lock.lock()
 	var count: int = int(_born.get(key, 0)) + 1
 	_born[key] = count
@@ -126,8 +130,8 @@ func load_types(specs: Array) -> void:
 	_forget_families()
 	_catalog.load_runtime_types(specs)
 
-func resolve_type(type_id: String) -> ThingType:
-	return _catalog.resolve_type(type_id)
+func resolve_type(type_id: String, near: String = "") -> ThingType:
+	return _catalog.resolve_type(type_id, near)
 
 # The catalog of the module: God hands it to the Things at boot (`Thing.catalog`),
 # so that a Thing finds what it inherits and makes what it lends without calling
@@ -140,10 +144,23 @@ func catalog() -> ThingCatalog:
 func lineage(id: String, root: String = "") -> Array[StringName]:
 	return _catalog.lineage(id, root)
 
-# The Thing that defines an event of the content, by its lineage: the catalog's
+## The qualnames a Thing inherits, itself first, as content writes them, up to
+## the native at the root of its chain (D60): Python's `__mro__`.
+func mro(id: String) -> Array[String]:
+	var out: Array[String] = []
+	for q: String in _catalog.mro(id):
+		out.append(Content.written(q))
+	return out
+
+## The qualname a reference finds, as content writes it (D60): `Groove.polka.light`
+## for `polka.light`; the reference itself when no Thing has it.
+func qualname(id: String) -> String:
+	return _catalog.qualname_of(id)
+
+# The Thing that defines an event of the content, by its id: the catalog's
 # (`ThingCatalog.definition`).
-func definition(lineage: Array[StringName]) -> Thing:
-	return _catalog.definition(lineage)
+func definition(id: String) -> Thing:
+	return _catalog.definition(id)
 
 # --- Draws (J205) ---
 #
@@ -152,29 +169,29 @@ func definition(lineage: Array[StringName]) -> Thing:
 # `weather`, so a new climate, arena or card joins the draw by existing, a
 # mod's too, and nobody edits a list.
 
-# The family of a template: the names of the Things of the active modules, and
-# of the types registered at runtime, whose lineage passes through `id`,
-# sorted, so a draw does not hang on the file or the module a Thing comes
-# from. A Thing written `abstract` is never one of them, and the Thing `id`
-# names is, when it is not. Worked out once per name; the array is shared, so
-# read it and never change it.
+# The family of a template: the qualnames, as content writes them (D60), of the
+# Things of the active modules, and of the types registered at runtime, whose
+# chain passes through `id`, sorted, so a draw does not hang on the file or the
+# module a Thing comes from. A Thing written `abstract` is never one of them,
+# and the Thing `id` names is, when it is not. Worked out once per template; the
+# array is shared, so read it and never change it.
 func family(id: String) -> Array[StringName]:
-	var name: StringName = StringName(Thing.name_of(id))
+	var q: String = Content.key(_catalog.qualname_of(id))
 	_families_lock.lock()
-	var known: Variant = _families.get(name)
+	var known: Variant = _families.get(q)
 	_families_lock.unlock()
 	if known != null:
 		return known
 	var out: Array[StringName] = []
-	if name != &"":
+	if q != "":
 		for candidate: String in _names():
-			if not lineage(candidate).has(name):
+			if not _catalog.mro(candidate).has(q):
 				continue
 			var type: ThingType = _catalog.resolve_type(candidate)
 			if type != null and not type.is_abstract:
-				out.append(StringName(candidate))
+				out.append(StringName(type.__qualname__))
 	_families_lock.lock()
-	_families[name] = out
+	_families[q] = out
 	_families_lock.unlock()
 	return out
 
@@ -183,8 +200,8 @@ func _forget_families() -> void:
 	_families = {}
 	_families_lock.unlock()
 
-# One Thing drawn from `draw` with `rng`, by what each weighs: its name, or ""
-# when nothing weighs. `{ "from": "<template>" }` draws from the family of the
+# One Thing drawn from `draw` with `rng`, by what each weighs: its qualname
+# (D60), or "" when nothing weighs. `{ "from": "<template>" }` draws from the family of the
 # template, a list from the Things it names, and a name is that Thing. A Thing
 # weighs its `weight`, as written over its ancestors', 1 when it writes none,
 # and one that weighs 0 is never drawn. It takes the rng it is given, as a die
@@ -223,8 +240,8 @@ func _drawn_from(draw: Variant) -> Array[StringName]:
 	for one: Variant in (draw as Array if draw is Array else [draw]):
 		if not (one is String or one is StringName):
 			continue
-		var name: StringName = StringName(Thing.name_of(String(one)))
-		var type: ThingType = _catalog.resolve_type(String(name))
+		var type: ThingType = _catalog.resolve_type(String(one))
+		var name: StringName = StringName(type.__qualname__) if type != null else &""
 		if type != null and not type.is_abstract and not out.has(name):
 			out.append(name)
 	return out
@@ -238,38 +255,31 @@ func _weight(name: StringName) -> float:
 	var weight: Variant = type.data.get(WEIGHT, 1.0)
 	return maxf(0.0, float(weight)) if weight is int or weight is float else 1.0
 
-# The names of the Things of the active modules, each Thing a Def holds, and of
-# the types registered at runtime: once each, sorted.
+# The qualnames of the Things of the active modules, each Thing a Def holds,
+# and of the types registered at runtime, as the library keeps them: once each,
+# sorted (D60).
 func _names() -> Array[String]:
 	var seen: Dictionary = {}
 	for def_id: String in Drive.defs():
 		var kind: KindDef = Drive.def(def_id) as KindDef
 		if kind != null and def_id != Refs.DEF:    # a declaration is no Thing (D22)
-			for id: String in kind.ids():
-				seen[Thing.name_of(id)] = true
+			for q: String in kind.qualnames():
+				seen[q] = true
 	for spec: Dictionary in _catalog.runtime_specs():
-		seen[Thing.name_of(String(spec.get("id", "")))] = true
+		seen[Content.key(String(spec.get("id", "")))] = true
 	seen.erase("")
 	var out: Array[String] = []
 	out.assign(seen.keys())
 	out.sort()
 	return out
 
-# The ids of the Things of the active modules, each as a module writes it,
-# with its type, `mechanic.voo`, and with its parent too,
-# `mechanic.jogador.maquina`: how a `has` asks the catalog for one (D28).
+# The ids of the Things of the active modules as content writes them (D28,
+# D60), `Mechanic.jogador.maquina`: how a `has`, a `listens` and a draw ask the
+# catalog for one, learned at the boot.
 func _written() -> Array[String]:
 	var out: Array[String] = []
-	for def_id: String in Drive.defs():
-		var kind: KindDef = Drive.def(def_id) as KindDef
-		if kind == null or def_id == Refs.DEF:
-			continue
-		for id: String in kind.ids():
-			var name: String = Thing.name_of(id)
-			out.append(def_id + Thing.ID_DOT + name)
-			var type: ThingType = _catalog.resolve_type(name)
-			if type != null and type.ancestor != "":
-				out.append(def_id + Thing.ID_DOT + type.ancestor + Thing.ID_DOT + name)
+	for q: String in _names():
+		out.append(Content.written(q))
 	return out
 
 # --- Script lookup (Thing-specific) ---
@@ -299,7 +309,7 @@ func layers(thing_id: String) -> Array[Dictionary]:
 ## The type of a Thing of the content, its data merged over its ancestors'
 ## (D12a); null when no Thing has that name.
 func type_of(thing_id: String) -> ThingType:
-	return _catalog.resolve_type(Thing.name_of(thing_id))
+	return _catalog.resolve_type(thing_id)
 
 func data(thing_id: String) -> Dictionary:
 	var runtime: Dictionary = _catalog.get_runtime_spec(thing_id)

@@ -87,14 +87,14 @@ func attribute(key: String, default_value: Variant = null) -> Variant:
 	if union == null:
 		return value
 	var kind: Species = species_of(key)
-	var over: Variant = union.over_mechanic(lineage(), key, value)
+	var over: Variant = union.over_mechanic(_names_up(), key, value)
 	return format_attr(over if kind == null else kind.settle(over))
 
 ## Whether a Tag that reaches its Thing blocks it: a mechanic blocked hears
 ## nothing.
 func is_blocked() -> bool:
 	var t: Thing = host
-	return t != null and t.blocked(thing_id if ancestor == "" else ancestor + ID_DOT + thing_id)
+	return t != null and t.blocked(__qualname__)
 
 ## The universe its Thing is in: the first Universe up its hosts, its Thing
 ## included; null when it is in none (D11a). Kept until it, or a Thing above

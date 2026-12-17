@@ -37,7 +37,7 @@ func problems() -> Array[String]:
 			missing.append(key)
 	if missing.is_empty():
 		return []
-	return ["%s has no %s" % [thing_id, ", ".join(missing)]]
+	return ["%s has no %s" % [__name__, ", ".join(missing)]]
 
 func _size(key: String) -> float:
 	return maxf(0.0, float(own(key))) if own(key) != null else 0.0

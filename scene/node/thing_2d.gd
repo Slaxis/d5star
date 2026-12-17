@@ -94,4 +94,4 @@ static func touched(node: Node, other: Node, entered: bool = true) -> void:
 static func _named(of: Thing) -> String:
 	if of == null:
 		return "null"
-	return String(of.proper_name) if String(of.proper_name) != "" else String(of.thing_id)
+	return String(of.proper_name) if String(of.proper_name) != "" else String(of.__name__)

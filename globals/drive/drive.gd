@@ -98,6 +98,7 @@ func _set_managers() -> void:
 	mm.configure(config)
 	_register(mm)
 	var dm := DefManager.new()
+	dm.publishes = true    # its index of the names is the one in use (D60)
 	dm.configure(config)
 	_register(dm)
 	# A mod of the player that broke is left out of every reader of the content (D29).

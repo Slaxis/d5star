@@ -8,15 +8,90 @@
 class_name KindDef
 extends Def
 
-var _things: Dictionary = {}    # id -> the Thing as read, in the order read
+var _things: Dictionary = {}     # key -> the Thing as read, in the order read
+var _qualnames: Dictionary = {}  # key -> its qualname, as the library keeps it (D60)
 
 # A KindDef holds Things only, so it keeps Def's `load_data`, which complains:
 # a JSON beside a script that extends it is a mistake.
 
-# One Thing that names this Def, with its `id` and without the keys that place
-# it. The DefManager calls it once per Thing, in the order read.
+# One Thing that names this Def, with its `id`, its qualname, and without the
+# keys that place it. The DefManager calls it once per Thing, in the order read.
+# Its key in the table is its name (D60); when another Thing of the Def has the
+# same name, each of them takes the shortest end of its qualname that tells it
+# apart, `polka.light` and `baiao.light`, and keeps its place.
 func add_thing(thing: Dictionary) -> void:
-	_things[String(thing["id"])] = thing
+	var q: String = Content.key(String(thing["id"]))
+	var name: String = Content.name_of(q)
+	var group: Array[String] = [q]
+	for key: String in _qualnames:
+		if Content.name_of(_qualnames[key]) == name and _qualnames[key] != q:
+			group.append(_qualnames[key])
+	if group.size() == 1:
+		var alone: Dictionary = thing.duplicate()
+		alone["id"] = name
+		_things[name] = alone
+		_qualnames[name] = q
+		return
+	var keys: Dictionary = _keys_of(group)
+	var things: Dictionary = {}
+	var qualnames: Dictionary = {}
+	for key: String in _things:
+		var at: String = _qualnames[key]
+		var now: String = String(keys.get(at, key))
+		things[now] = _things[key]
+		things[now]["id"] = now
+		qualnames[now] = at
+	var own: Dictionary = thing.duplicate()
+	own["id"] = String(keys[q])
+	things[own["id"]] = own
+	qualnames[own["id"]] = q
+	_things = things
+	_qualnames = qualnames
+
+# The shortest end of each qualname of one name that no other of them ends with.
+static func _keys_of(group: Array[String]) -> Dictionary:
+	var out: Dictionary = {}
+	for q: String in group:
+		var words: PackedStringArray = q.split(Content.ID_DOT)
+		var key: String = q
+		for n: int in range(2, words.size() + 1):
+			var end: String = Content.ID_DOT.join(words.slice(words.size() - n))
+			var shared: bool = false
+			for other: String in group:
+				if other != q and (other == end or other.ends_with(Content.ID_DOT + end)):
+					shared = true
+					break
+			if not shared:
+				key = end
+				break
+		out[q] = key
+	return out
+
+## The qualname of a Thing of the table, by its key (D60); "" when none.
+func qualname_of(id: String) -> String:
+	return String(_qualnames.get(_key_of(id), ""))
+
+## The qualnames of its Things, as the library keeps them, in the order of the list.
+func qualnames() -> Array[String]:
+	var out: Array[String] = []
+	for key: String in _things:
+		out.append(String(_qualnames[key]))
+	return out
+
+# The key a reference finds in the table: the key itself, or the one whose
+# qualname the reference ends; "" when none, or two.
+func _key_of(ref: String) -> String:
+	var k: String = Content.key(ref)
+	if _things.has(k):
+		return k
+	var found: String = ""
+	for key: String in _qualnames:
+		var q: String = _qualnames[key]
+		if q == k or q.ends_with(Content.ID_DOT + k):
+			if found != "":
+				return ""
+			found = key
+	return found
 
 # The ids, in the order of the list.
 func ids() -> Array[String]:
@@ -25,9 +100,10 @@ func ids() -> Array[String]:
 		out.append(id)
 	return out
 
-# One Thing as read, with its `id`; empty when there is none.
+# One Thing as read, with its `id`, its key in the table; empty when there is
+# none. Its key, its qualname or a path that only it ends with find it (D60).
 func get_thing(id: String) -> Dictionary:
-	return _things.get(id, {})
+	return _things.get(_key_of(id), {})
 
 # The ids its Things name that point to nothing, by the fields the modules
 # declare for this def (see Refs), one line each with the Thing: they stop the

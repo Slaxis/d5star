@@ -171,7 +171,7 @@ func join_group(name: StringName) -> bool:
 		return _group == key
 	_group = key
 	if catalog != null:
-		_group_of = super.lineage()
+		_group_of = super._names_up()
 		_group_lineage = _with_group(_group_of)
 	return true
 
@@ -179,11 +179,11 @@ func join_group(name: StringName) -> bool:
 func group() -> StringName:
 	return _group
 
-## Its name and the names it inherits, as a Thing's (`Thing.lineage`), with
+## Its name and the names it inherits, as a Thing's (`Thing._names_up`), with
 ## the name of its group first when it joined one (D48): `[&"family_3",
 ## &"family_tag", &"tag"]`. Shared: read it, never change it.
-func lineage() -> Array[StringName]:
-	var chain: Array[StringName] = super.lineage()
+func _names_up() -> Array[StringName]:
+	var chain: Array[StringName] = super._names_up()
 	if _group == &"":
 		return chain
 	if not is_same(chain, _group_of):
@@ -217,7 +217,7 @@ func _attached() -> void:
 	for id: String in _brings:
 		var made: RefCounted = catalog.create(id)
 		if not made is Thing:
-			Log.log(self, "warning", "Tag: '%s', in the has of '%s', is no Thing." % [id, thing_id])
+			Log.log(self, "warning", "Tag: '%s', in the has of '%s', is no Thing." % [id, __name__])
 			continue
 		var thing: Thing = made as Thing
 		for fields: Variant in _given.get(Thing.name_of(id), []):

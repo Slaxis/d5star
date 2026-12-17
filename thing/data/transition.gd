@@ -79,7 +79,7 @@ func dress(cover: TextureRect) -> void:
 	var look: Texture2D = Drive.texture(String(_field("texture"))) if String(_field("texture")) != "" else null
 	material.set_shader_parameter("has_look", look != null)
 	material.set_shader_parameter("look", look)
-	material.set_shader_parameter("grey", Drive.texture(thing_id) if String(_field("mask")) == "image" else null)
+	material.set_shader_parameter("grey", Drive.texture(__name__) if String(_field("mask")) == "image" else null)
 
 ## Moves the cover's progress to `to` in `seconds`, with the curve of this transition; at once with no time.
 func move(cover: TextureRect, to: float, seconds: float) -> void:

@@ -130,7 +130,7 @@ static func find(name: String) -> Species:
 	var made: Species = null
 	if TYPES.has(key):
 		made = Species.new()
-		made.thing_id = key
+		made.__qualname__ = key
 		made.data = { "type": key }
 	elif maker.is_valid():
 		made = maker.call(key) as Species

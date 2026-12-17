@@ -140,7 +140,7 @@ static func names() -> Array[StringName]:
 ## Makes `e` happen on the channel of `channel_name`: the telemetry sees it even when no one opened that channel,
 ## and then its ears hear it, when it is open. On a thread apart it is posted (D34).
 static func send(channel_name: StringName, e: Event) -> void:
-	if e == null or e.thing_id == "":
+	if e == null or e.__name__ == "":
 		return
 	if _apart():
 		_post(_SEND, channel_name, e)
@@ -154,7 +154,7 @@ static func send(channel_name: StringName, e: Event) -> void:
 ## Tells `e` to the telemetry alone, as happening on `channel_name` (D27): a Thing's event, when it is sent, in the
 ## order the events are sent. On a thread apart it is posted, when someone taps (D34).
 static func told(channel_name: StringName, e: Event) -> void:
-	if e == null or e.thing_id == "":
+	if e == null or e.__name__ == "":
 		return
 	if _apart():
 		_post(_TOLD, channel_name, e)
@@ -165,7 +165,7 @@ static func told(channel_name: StringName, e: Event) -> void:
 ## event that was not held, when its walk ends, with its marks as they were left. On a thread apart it is posted,
 ## when that channel is open (D34).
 static func publish(channel_name: StringName, e: Event) -> void:
-	if e == null or e.thing_id == "":
+	if e == null or e.__name__ == "":
 		return
 	if _apart():
 		_post(_PUBLISH, channel_name, e)
@@ -274,7 +274,7 @@ func unsubscribe(id: StringName, callback: Callable) -> void:
 ## Makes `e` happen here: the telemetry and `on_event` first, then each ear of its id, of the ids it inherits and
 ## of `ANY`, by weight, until one holds it. A closed channel lets it go by.
 func dispatch(e: Event) -> void:
-	if closed or e == null or e.thing_id == "":
+	if closed or e == null or e.__name__ == "":
 		return
 	if _apart():
 		_post(_DISPATCH, self, e)
@@ -328,7 +328,7 @@ func _ears_of(e: Event) -> Array:
 		return _weighed(any as Array, e)
 	var found: Array = []
 	var lists: int = 0
-	for id: StringName in e.lineage():
+	for id: StringName in e._names_up():
 		var ears: Variant = _ears.get(id)
 		if ears != null:
 			found = ears as Array if lists == 0 else found + (ears as Array)

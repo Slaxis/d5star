@@ -49,7 +49,7 @@ func play_turn() -> void:
 ## tie goes to who resists. Null, after saying so, before it starts.
 func versus(actor: int, resister: int) -> D5.Outcome:
 	if dice == null:
-		push_warning("Match.versus: %s has not started." % thing_id)
+		push_warning("Match.versus: %s has not started." % __name__)
 		return null
 	return dice.versus(actor, resister, rng)
 
@@ -57,7 +57,7 @@ func versus(actor: int, resister: int) -> D5.Outcome:
 ## saying so, before it starts.
 func against(base: int, difficulty: int) -> D5.Outcome:
 	if dice == null:
-		push_warning("Match.against: %s has not started." % thing_id)
+		push_warning("Match.against: %s has not started." % __name__)
 		return null
 	return dice.against(base, difficulty, rng)
 
@@ -67,7 +67,7 @@ func against(base: int, difficulty: int) -> D5.Outcome:
 ## so, before it starts.
 func attempt(base: int, dc: int, power: int, prize: int = 1, step: int = 0) -> D5.Attempt:
 	if dice == null:
-		push_warning("Match.attempt: %s has not started." % thing_id)
+		push_warning("Match.attempt: %s has not started." % __name__)
 		return null
 	return dice.attempt(base, dc, power, rng, prize, step)
 
@@ -77,7 +77,7 @@ func attempt(base: int, dc: int, power: int, prize: int = 1, step: int = 0) -> D
 func attempt_versus(base: int, resister: int, power: int, armor: int, prize: int = 1,
 		step: int = 0) -> D5.Attempt:
 	if dice == null:
-		push_warning("Match.attempt_versus: %s has not started." % thing_id)
+		push_warning("Match.attempt_versus: %s has not started." % __name__)
 		return null
 	return dice.attempt_versus(base, resister, power, armor, rng, prize, step)
 
@@ -110,7 +110,7 @@ func _count_down() -> void:
 				over.append(tag as Effect)
 		for ran_out: Effect in over:
 			thing.remove(ran_out)
-			thing.send(EFFECT_OVER, { "effect": ran_out.thing_id }, thing)
+			thing.send(EFFECT_OVER, { "effect": ran_out.__name__ }, thing)
 
 static func _gather(at: Thing, out: Array[Thing]) -> void:
 	out.append(at)

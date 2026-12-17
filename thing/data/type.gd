@@ -15,8 +15,11 @@
 extends Resource
 class_name ThingType
 
-var type_id: String = ""
-var ancestor: String = ""
+## Its whole chain as content writes it, `Groove.polka.light` (D60): who it is.
+var __qualname__: String = ""
+## What it inherits from, its qualname, or the native at the root of its chain,
+## `mechanic`; "" when it inherits from none, right under a Def of the game.
+var __base__: String = ""
 var script_id: String = ""
 var is_abstract: bool = false        # true = template, cannot be instantiated (see ThingCatalog.create)
 var data: Dictionary = {}
@@ -26,7 +29,11 @@ var has: Array[String] = []       # the ids of the Things the catalog puts insid
 # when it goes in, so "+2" works on its number.
 var parameters: Dictionary = {}      # name -> Array[Dictionary]
 var tags: Array[String] = []      # the ids of the Tags the catalog puts in an instance's `is`, each once (D31)
-var tag_parameters: Dictionary = {}  # name -> Array[Dictionary], the fields given to each Tag
+var tag_parameters: Dictionary = {}
+# The qualname each id of `has` and `tags` finds from this type, by its scope
+# (D60): worked out once, when the catalog resolves the type, so an instance
+# never searches again. An id that finds none is not in it.
+var found: Dictionary = {}  # name -> Array[Dictionary], the fields given to each Tag
 # What the Thing's own layers write in `has` and in `is`, in order, each
 # [writing, whether it is of `is`]: the catalog plugs them over what the Thing
 # inherits (J204).

@@ -69,10 +69,41 @@ static var catalog: ThingCatalog = null
 
 # --- Data ---
 
-## Its name: `loot` for the Thing written `card.loot`.
-var thing_id: String = ""
-## The Thing it inherits from: `card` for `card.loot`.
-var ancestor: String = ""
+## Who it is (D60, SPEC 25): its whole chain as content writes it,
+## `Groove.polka.light`, Python's `__qualname__`. The engine writes it, as it
+## writes every name `__x__`; content never does.
+var __qualname__: String = "":
+	set(value):
+		__qualname__ = value
+		_short = Content.name_of(value)
+## Its name, the last word of its qualname: `light`. Only its siblings need
+## another one.
+var __name__: String:
+	get:
+		return _short
+## What it inherits from, the second of its `__mro__`: `Groove.polka`,
+## `mechanic`; "" when it inherits from nothing.
+var __base__: String:
+	get:
+		var whole: Array[String] = __mro__
+		return whole[1] if whole.size() > 1 else ""
+## The qualnames it inherits, itself first, as content writes them, up to the
+## native at the root of its chain: Python's `__mro__`,
+## `["Groove.polka.light", "Groove.polka", "Groove"]`. Shared: read it, never
+## change it.
+var __mro__: Array[String]:
+	get:
+		if _mro_of != __qualname__:
+			_mro = [] as Array[String]
+			if catalog != null:
+				for q: String in catalog.mro(__qualname__):
+					_mro.append(Content.written(q))
+			_mro_of = __qualname__
+		return _mro
+## The module that wrote it first (D60); "" for a Thing no module wrote.
+var __module__: String:
+	get:
+		return Content.module_of(__qualname__)
 ## The canonical payload: the data of the JSON, merged over the ancestors'.
 var data: Dictionary = {}
 ## The mechanics among them, in the same order: read it, never change it.
@@ -83,7 +114,7 @@ var mechanics: Array[Mechanic] = []
 var proper_name: StringName:
 	get:
 		if _proper_name == &"":
-			_proper_name = StringName("%s@%d" % [thing_id if thing_id != "" else "thing", get_instance_id()])
+			_proper_name = StringName("%s@%d" % [_short if _short != "" else "thing", get_instance_id()])
 		return _proper_name
 	set(value):
 		if _proper_name != &"" and value != _proper_name:
@@ -98,6 +129,9 @@ var host: Thing:
 		return null if _host == null else _host.get_ref() as Thing
 
 var _proper_name: StringName = &""
+var _short: String = ""
+var _mro: Array[String] = []
+var _mro_of: String = "\n"
 var _host: WeakRef = null
 # What it has, the Things inside it, in the order they came: it owns them
 # (D30). Only `add` and `remove` change it; the library reads it, a game asks
@@ -141,12 +175,10 @@ var _kids_all: Array[Thing] = []
 # The species of its fields, read once from `species` (D12a): field -> Species.
 var _declared: Dictionary = {}
 var _declared_epoch: int = -1
-# Its lineage, worked out once for the id and the ancestor it has (D16): an
+# Its lineage, worked out once for the qualname it has (D16, D60): an
 # instance keeps the one it was born with, across a change of module too.
 var _lineage: Array[StringName] = []
 var _lineage_id: String = "
-"
-var _lineage_ancestor: String = "
 "
 # Whether it is frozen (D28): the definition of an event, which every time the
 # event happens shares, on any thread. All it reads of itself was read when it
@@ -303,9 +335,19 @@ func listens_to(e: Event) -> bool:
 		return false
 	if _hears_all:
 		return true
-	for name: StringName in e.lineage():
-		if _heard.has(name):
+	var names: Array[StringName] = e._names_up()
+	for i: int in names.size():
+		var heard: Variant = _heard.get(names[i])
+		if heard == null:
+			continue
+		if heard is bool:
 			return true
+		# A path, `phase.end`, hears only the events whose chain ends with it (D60).
+		var whole: Array[String] = catalog.mro(e.__qualname__) if catalog != null else [] as Array[String]
+		for path: String in (heard as Array):
+			for q: String in whole:
+				if Content.matches(q, path):
+					return true
 	return false
 
 ## Whether it, or a Thing inside it at any depth, listens to `e`: an event goes
@@ -317,7 +359,7 @@ func hears_below(e: Event) -> bool:
 		return false
 	if _below_all:
 		return true
-	for name: StringName in e.lineage():
+	for name: StringName in e._names_up():
 		if _below.has(name):
 			return true
 	return false
@@ -348,26 +390,42 @@ func is_(name: StringName = &"") -> Variant:
 	if name == &"":
 		var carried: Array[Tag] = _is.duplicate()
 		return carried
+	if String(name).contains(ID_DOT):
+		return _is_path(Content.key(String(name)))
 	var key: Variant = _name_keys.find(name)
 	if key == null:
 		key = Thing.key_of(String(name))
 		_name_keys.keep(name, key)
-	if lineage().has(key):
+	if _names_up().has(key):
 		return true
 	for tag: Tag in _is:
-		var chain: Array[StringName] = tag.lineage()
+		var chain: Array[StringName] = tag._names_up()
 		var at: int = chain.find(key)
 		if at >= 0 and (at < chain.size() - 1 or chain.size() == 1):
 			return true
 	return false
 
-## Its name and the names it inherits, the closest first, up to the native at
-## the root of its chain. Shared: read it, never change it.
-func lineage() -> Array[StringName]:
-	if _lineage_id != thing_id or _lineage_ancestor != ancestor:
-		_lineage = catalog.lineage(thing_id if ancestor == "" else ancestor + ID_DOT + thing_id)
-		_lineage_id = thing_id
-		_lineage_ancestor = ancestor
+# Whether a path, `Groove.polka` or `polka.light`, is one its chain ends with,
+# or one of a Tag it carries (D60).
+func _is_path(path: String) -> bool:
+	if catalog == null:
+		return false
+	for q: String in catalog.mro(__qualname__):
+		if Content.matches(q, path):
+			return true
+	for tag: Tag in _is:
+		for q: String in catalog.mro(tag.__qualname__):
+			if Content.matches(q, path) and not Drive.is_native(q):
+				return true
+	return false
+
+# Its name and the names it inherits, the closest first, up to the native at
+# the root of its chain: the last words of its `__mro__`, what `is_`, the ears
+# and the Tags compare. Shared: read it, never change it.
+func _names_up() -> Array[StringName]:
+	if _lineage_id != __qualname__:
+		_lineage = catalog.lineage(__qualname__)
+		_lineage_id = __qualname__
 	return _lineage
 
 ## Bilingual text resolution: `data[key]` is either a raw string or an
@@ -388,7 +446,7 @@ func add(thing: Thing) -> bool:
 	if thing == null or thing == self or _has.has(thing) or (thing is Tag and _is.has(thing as Tag)):
 		return false
 	if _frozen or thing._frozen:
-		push_error(FROZEN % [(self if _frozen else thing).thing_id, "takes" if _frozen else "goes in"])
+		push_error(FROZEN % [(self if _frozen else thing).__name__, "takes" if _frozen else "goes in"])
 		return false
 	var at: Thing = self
 	while at != null:
@@ -426,7 +484,7 @@ func remove(thing: Thing) -> void:
 	if thing == null:
 		return
 	if _frozen and (_has.has(thing) or (thing is Tag and _is.has(thing as Tag))):
-		push_error(FROZEN % [thing_id, "loses"])
+		push_error(FROZEN % [__name__, "loses"])
 		return
 	if thing is Tag and _is.has(thing as Tag):
 		(thing as Tag)._detaching()
@@ -477,18 +535,17 @@ func clone() -> Thing:
 	var copy: Thing = (get_script() as Script).new()
 	if copy == null:
 		return null
-	copy._apply_data(thing_id, ancestor, data)
+	copy._apply_data(__qualname__, data)
 	return copy
 
 # --- Library ---
 
 # Called by the catalog after instantiation to seed the Thing with its
-# resolved id / ancestor / merged data. Kept as a method (not a constructor
-# arg) so the catalog can clone prototypes via the script-less `script.new()`
-# path and then populate them.
-func _apply_data(new_id: String, new_ancestor: String, new_data: Dictionary) -> void:
-	thing_id = new_id
-	ancestor = new_ancestor
+# qualname and merged data (D60). Kept as a method (not a constructor arg) so
+# the catalog can clone prototypes via the script-less `script.new()` path and
+# then populate them.
+func _apply_data(new_qualname: String, new_data: Dictionary) -> void:
+	__qualname__ = new_qualname
 	data = new_data.duplicate(true)
 	_declared_epoch = -1
 	_ears_read = false
@@ -517,6 +574,23 @@ func _read_ears() -> void:
 	_places.clear()
 	for id: StringName in _listens:
 		_heard[id] = true
+	# A path, `phase.end`, hears only the events whose chain ends with it (D60):
+	# its name keeps the paths instead of `true`, unless the name is heard alone too.
+	var paths: Dictionary = {}
+	var alone: Dictionary = {}
+	for one: Variant in ((written as Dictionary).keys() if written is Dictionary else (written as Array if written is Array else [written])):
+		var text: String = String(one)
+		var path: String = _path_of(text) if text.contains(ID_DOT) else ""
+		var id := StringName(Thing.name_of(text))
+		if path == "":
+			alone[id] = true
+		else:
+			if not paths.has(id):
+				paths[id] = []
+			(paths[id] as Array).append(path)
+	for id: StringName in paths:
+		if not alone.has(id):
+			_heard[id] = paths[id]
 	if written is Dictionary:
 		for key: Variant in (written as Dictionary):
 			var value: Variant = (written as Dictionary)[key]
@@ -531,7 +605,7 @@ func _read_ears() -> void:
 func _own_place(e: Event) -> int:
 	if _places.is_empty():
 		return 0
-	for name: StringName in e.lineage():
+	for name: StringName in e._names_up():
 		if _places.has(name):
 			return _places[name]
 	return _places.get(Channel.ANY, 0)
@@ -579,7 +653,7 @@ func _freeze() -> void:
 		one._read_ears()
 		one._read_declared()
 		if catalog != null:
-			one.lineage()
+			one._names_up()
 		one.effect()
 		if one is Tag:
 			(one as Tag)._work()
@@ -589,6 +663,19 @@ func _freeze() -> void:
 	_read_below()
 	for one: Thing in all:
 		one._frozen = true
+
+# The path a listened id says beyond its name (D60), as the library keeps it:
+# `phase.end` in `Event.phase.end`, `phase.end` itself; "" for a name, or a type
+# and a name, `Event.end`, which hear every `end`.
+static func _path_of(id: String) -> String:
+	var text: String = id.strip_edges()
+	var at: int = text.find(ID_DOT)
+	if at < 0:
+		return ""
+	var typed: bool = text[0] != text[0].to_lower()
+	if typed and not text.substr(at + 1).contains(ID_DOT):
+		return ""
+	return Content.key(text)
 
 # The names the content writes, learned at the boot (D28): each id and each
 # name, by its text and by its StringName, as `is_` and `key_of` ask them.
@@ -675,7 +762,7 @@ func _listening(e: Event) -> Array[Thing]:
 		_read_below()
 	var found: Array[Thing] = _kids_all
 	var lists: int = 0 if _kids_all.is_empty() else 1
-	for name: StringName in e.lineage():
+	for name: StringName in e._names_up():
 		var kids: Variant = _kids.get(name)
 		if kids == null:
 			continue

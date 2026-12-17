@@ -33,7 +33,7 @@ func issues_of(id: String, thing: Thing) -> Array[String]:
 			issues.append("Thing '%s': %s" % [id, problem])
 		var node: Node2D = part.node()
 		if node != null:
-			bodies.append(part.thing_id)
+			bodies.append(part.__name__)
 			node.free()
 	if bodies.size() > 1:
 		issues.append("Thing '%s': has %d bodies, %s; a Thing is one node, and '%s' mounts"

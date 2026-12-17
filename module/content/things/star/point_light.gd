@@ -21,7 +21,7 @@ func refresh(on: Node2D) -> void:
 
 func problems() -> Array[String]:
 	if own("radius") != null and float(own("radius")) <= 0.0:
-		return ["%s has a radius of %s, and a light needs one above 0" % [thing_id, own("radius")]]
+		return ["%s has a radius of %s, and a light needs one above 0" % [__name__, own("radius")]]
 	return []
 
 # A round texture of `radius`, white at its centre and clear at its edge.

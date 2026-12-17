@@ -83,10 +83,10 @@ func _joins(t: Thing) -> bool:
 	if not super(t):
 		return false
 	var stack: String = String(data.get("stack", STACK_RENEW)).strip_edges().to_lower()
-	if stack == STACK_ADD or thing_id == "":
+	if stack == STACK_ADD or __qualname__ == "":
 		return true
 	for there: Tag in t._is:
-		if there is Effect and there.thing_id == thing_id and there != self:
+		if there is Effect and there.__qualname__ == __qualname__ and there != self:
 			if stack == STACK_RENEW:
 				var turns: int = _turns()
 				var kept := there as Effect

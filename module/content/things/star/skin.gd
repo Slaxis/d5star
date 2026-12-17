@@ -80,14 +80,14 @@ func problems() -> Array[String]:
 	var out: Array[String] = []
 	var layers: Variant = own("layers")
 	if layers != null and not layers is Array:
-		out.append("%s has `layers` that are no list: one map for each layer" % thing_id)
+		out.append("%s has `layers` that are no list: one map for each layer" % __name__)
 	var hides: Variant = own("hides")
 	if hides != null and not hides is Array:
-		out.append("%s has `hides` that is no list: the names of the Things it hides" % thing_id)
+		out.append("%s has `hides` that is no list: the names of the Things it hides" % __name__)
 	elif hides is Array:
 		for name: Variant in hides:
 			if God.things.resolve_type(String(name)) == null:
-				out.append("%s hides '%s', and no module has a Thing of that name" % [thing_id, name])
+				out.append("%s hides '%s', and no module has a Thing of that name" % [__name__, name])
 	for entry: Dictionary in _entries():
 		out.append_array(_problems_of(entry))
 	return out
@@ -142,15 +142,15 @@ func _problems_of(entry: Dictionary) -> Array[String]:
 	var asset: String = String(entry.get("asset", ""))
 	var lines: Array[String] = _lines(entry.get("glyph"))
 	if asset == "" and lines.is_empty():
-		return ["%s has a layer with no asset and no glyph: a layer is an image or a character" % thing_id]
+		return ["%s has a layer with no asset and no glyph: a layer is an image or a character" % __name__]
 	if asset != "" and Drive.texture(asset) == null:
-		return ["%s names the asset '%s', and no module has its image" % [thing_id, asset]]
+		return ["%s names the asset '%s', and no module has its image" % [__name__, asset]]
 	var legend: Array[String] = _lines(entry.get("legend"))
 	if asset != "" or legend.is_empty():
 		return []
 	var out: Array[String] = []
 	if legend.map(func(l: String) -> int: return l.length()) != lines.map(func(l: String) -> int: return l.length()):
-		out.append("%s has a legend of another shape than its glyph: one letter for each cell" % thing_id)
+		out.append("%s has a legend of another shape than its glyph: one letter for each cell" % __name__)
 	var written: Variant = entry.get("colors")
 	if written is Dictionary:
 		var missing: Array[String] = []
@@ -159,7 +159,7 @@ func _problems_of(entry: Dictionary) -> Array[String]:
 				if key != " " and not (written as Dictionary).has(key) and not missing.has(key):
 					missing.append(key)
 		if not missing.is_empty():
-			out.append("%s has the keys %s in its legend, and no colour for them" % [thing_id, ", ".join(missing)])
+			out.append("%s has the keys %s in its legend, and no colour for them" % [__name__, ", ".join(missing)])
 	return out
 
 # The colours of a glyph, each key with its Color: a palette's when `written` names one, a role's when a value does.

@@ -30,19 +30,23 @@
 # native Thing that a lib registers (`natives` in engine.json and d5star.json),
 # the parent of the Things written right under it; or a Def of the game,
 # provided or inferred, which gives its Things no data (`Flow` in
-# `Flow.rally_flow`). The name of a Thing is unique, as a class_name is; a type
-# is no Thing, so `Ref.interval` and `Musician.musician` are Things. The
+# `Flow.rally_flow`). A Thing is its whole chain, its qualname (D60): its name
+# is unique only among its siblings, so `Groove.polka.light` and
+# `Groove.baiao.light` both live, and every table here is kept by the qualname.
+# A type is no Thing, so `Ref.interval` and `Musician.musician` are Things. The
 # declarations of `Ref` are placed apart (D22, sw1:R11): their names are the
 # types they speak of, never a Thing's, so `Ref.hexel` and `Hexel.hexel` both
-# live, the catalog never reads a declaration, and a name finds the Thing.
+# live, and the catalog never reads a declaration. The qualnames, with the
+# module that wrote each, go to `Content.know`, which finds a Thing by a path.
 #
 # Mesclar (J188): the Things read with one name and one def are the layers of
 # one Thing, as Caves of Qud merges a blueprint: each changes only what it
 # writes, the operators work on what came before it, and the lists join. A
 # patch, a Thing whose id has no dot, only its name and
 # what it changes, is a layer of the Thing of its name, so a mod changes one
-# number without copying the line; a name that is a Thing of two defs makes it
-# say its def.
+# number without copying the line; a name that two Things have makes it write
+# the whole id, which is a layer too (D60). A key written `__x__` is the
+# engine's, never the content's (D60): it stops the boot.
 extends D5Manager
 class_name DefManager
 
@@ -95,12 +99,19 @@ var _base_json: Dictionary = {}
 var _inferred: Array[String] = []    # the KindDefs inferred for the active modules
 var _errors: Array[String] = []      # the Things the last activation could not place
 var _error_paths: Array[String] = [] # the file of each of those lines, in the same order (D29)
-var _things: Dictionary = {}         # name -> the layers of the Thing of its last read, as written
-var _paths: Dictionary = {}          # name -> the files that wrote it, every layer (D29)
+var _things: Dictionary = {}         # qualname -> the layers of the Thing of its last read, as written (D60)
+var _paths: Dictionary = {}          # qualname -> the files that wrote it, every layer (D29)
+var _by_name: Dictionary = {}        # while it places: name -> the Things of that name that are no patch
+var _ranks: Dictionary = {}          # qualname -> the rank of the content root of its first layer, 0 the active module's
+var _modules: Dictionary = {}        # qualname -> the module of that root
 ## The walk of a folder and the listing of one, the PathManager's `files` and
 ## `entries`, which the Drive hands at boot (D43): what the walk skips, a mod of
 ## the player that broke (D29), no Thing of it is read.
 var files: Callable = Callable()
+## Whether its index of the names is the one every reference is found in
+## (D60): the Drive's is; one made apart, a test's, keeps its own.
+var publishes: bool = false
+var _index: Dictionary = {}
 var entries: Callable = Callable()
 
 func _read_json(path: String) -> Dictionary:
@@ -121,6 +132,8 @@ func scan() -> void:
 	_error_paths.clear()
 	_things.clear()
 	_paths.clear()
+	_ranks.clear()
+	_modules.clear()
 	_scan_defs(defs_root)
 
 # The provided Defs: each script of the folder whose instance is a Def. An
@@ -214,6 +227,8 @@ func apply_module_overrides(content_roots: Array[String]) -> void:
 	_error_paths.clear()
 	_things.clear()
 	_paths.clear()
+	_ranks.clear()
+	_modules.clear()
 	for def_id: String in _scripts.keys():
 		_reset_def(def_id)
 	for def_id: String in _scripts.keys():
@@ -233,8 +248,17 @@ func error_paths() -> Array[String]:
 # order read: a declaration of `Ref` too. Empty when none did.
 func paths_of(thing_id: String) -> Array[String]:
 	var out: Array[String] = []
-	out.assign(_paths.get(Content.name_of(_key(thing_id)), []))
+	out.assign(_paths.get(_found(thing_id), []))
 	return out
+
+# The qualname a reference finds (D60), or the reference as it is kept when it
+# finds none: a declaration of `Ref`, a native.
+func _found(ref: String) -> String:
+	var key: String = _key(ref)
+	if _things.has(key):
+		return key
+	var q: String = Content.resolve(ref, "", _index)
+	return q if q != "" else key
 
 # A Thing of the active modules as its layers write it, with the keys that
 # place it: the Thing of the last read of its id, which is the module's of
@@ -255,8 +279,8 @@ func thing(thing_id: String) -> Dictionary:
 # The layers of that Thing, each as it was written, the lowest priority first
 # (Mesclar, J188): the catalog merges each over the one before, over what the
 # Thing inherits. Copies; empty when no module has the id.
-## The name of each Thing the active modules write, a template too, sorted:
-## what the catalog compiles at the boot (D28).
+## The qualname of each Thing the active modules write, a template too, sorted:
+## what the catalog compiles at the boot (D28, D60).
 func thing_names() -> Array[String]:
 	var out: Array[String] = []
 	out.assign(_things.keys())
@@ -268,18 +292,11 @@ func layers(thing_id: String) -> Array[Dictionary]:
 	var key: String = _key(thing_id)
 	if Refs.declares(key):
 		return out    # a declaration is no Thing of the catalog (D22)
-	var written: Variant = _things.get(Content.name_of(key), null)
+	var written: Variant = _things.get(_found(key), null)
 	if not written is Array:
 		return out
-	var ancestor: String = ""
 	for layer: Dictionary in (written as Array):
-		var named: String = _key(String(layer.get(KEY_ANCESTOR, "")))
-		if named != "":
-			ancestor = named
 		out.append(layer.duplicate(true))
-	var parent: String = Content.parent_of(key)
-	if parent != "" and ancestor != "" and ancestor != parent:
-		out.clear()
 	return out
 
 # ─── Reading the Things ───────────────────────────────────────────
@@ -296,8 +313,12 @@ func _read_things(content_roots: Array[String]) -> Array[Dictionary]:
 		_error("", "no walk of a folder: the Drive hands the PathManager's at boot")
 		return found
 	for i: int in range(content_roots.size() - 1, -1, -1):
+		var from: int = found.size()
 		for path: String in files.call(content_roots[i] + "/" + def_things_subdir, JSON_EXT):
 			_read_file(path, found)
+		for at: int in range(from, found.size()):
+			found[at]["rank"] = i
+			found[at]["module"] = content_roots[i].get_base_dir().get_file()
 	return found
 
 func _read_file(path: String, found: Array[Dictionary]) -> void:
@@ -338,6 +359,10 @@ func _take(raw: Dictionary, path: String, fallback_id: String, found: Array[Dict
 		if raw.has(key):
 			_error(path, "'%s' writes '%s': %s" % [written, key, GONE[key]])
 			return
+	for key: Variant in raw:
+		if String(key).begins_with("__") and String(key).ends_with("__"):
+			_error(path, "'%s' writes '%s': a name written __x__ is the engine's, which writes it; content never does (D60)" % [written, key])
+			return
 	if written.contains(Content.ID_DOT) and not _split_id(entry, written):
 		return
 	found.append(entry)
@@ -356,7 +381,8 @@ func _split_id(entry: Dictionary, written: String) -> bool:
 		_error(entry["path"], "'%s' takes the name of the native '%s'" % [_label(entry), own_name])
 		return false
 	entry["name"] = own_name
-	entry["parent"] = parent
+	entry["parent"] = Content.ID_DOT.join(chain.slice(0, chain.size() - 1))    # the parent's qualname (D60)
+	entry["q"] = written
 	entry["chain"] = chain
 	return true
 
@@ -368,27 +394,28 @@ func _whole_chain(entry: Dictionary, by_id: Dictionary) -> bool:
 	var parent: String = entry["parent"]
 	var label: String = _label(entry)
 	if chain.size() == 2:
-		return _a_type(entry, by_id)    # the first word is the type, never a Thing (D19)
-	if natives.has(parent) or not by_id.has(parent):
-		_error(entry["path"], "'%s' names '%s' in its chain, and no Thing is '%s'" % [label, parent, parent])
-		return false
-	var above: Dictionary = by_id[parent][0]
-	var expected: PackedStringArray = (above.get("chain", PackedStringArray([parent])) as PackedStringArray).duplicate()
-	expected.append(String(entry["name"]))
-	if expected != chain:
+		return _a_type(entry)    # the first word is the type, never a Thing (D19)
+	if by_id.has(parent):
+		return true
+	var word: String = chain[chain.size() - 2]
+	var named: Array = _by_name.get(word, [])
+	if named.size() == 1 and (named[0] as Dictionary).has("chain"):
+		var expected: PackedStringArray = (named[0]["chain"] as PackedStringArray).duplicate()
+		expected.append(String(entry["name"]))
 		_error(entry["path"], "'%s' is not the whole chain: write '%s'" % [label, Content.written(Content.ID_DOT.join(expected))])
-		return false
-	return true
+	else:
+		_error(entry["path"], "'%s' names '%s' in its chain, and no Thing is '%s'" % [label, word, Content.written(parent)])
+	return false
 
 # Whether the type an entry writes right under it is no Thing of another type:
 # `Birth.twins` when `birth` is `Mechanic.birth` is a chain cut short, said with
 # the chain to write. A declaration of `Ref` has the name of the type it speaks
 # of, and a Thing may have the name of its own type, `Musician.musician` (D19).
-func _a_type(entry: Dictionary, by_id: Dictionary) -> bool:
+func _a_type(entry: Dictionary) -> bool:
 	var parent: String = entry["parent"]
 	if natives.has(parent):
 		return true
-	for other: Dictionary in by_id.get(parent, []):
+	for other: Dictionary in _by_name.get(parent, []):
 		var chain: Variant = other.get("chain", null)
 		if not chain is PackedStringArray:
 			continue
@@ -413,6 +440,7 @@ func _a_type(entry: Dictionary, by_id: Dictionary) -> bool:
 # The declarations of `Ref` are placed apart, their names never a Thing's, and
 # only the Things go to the catalog (D22).
 func _place(read: Array[Dictionary]) -> void:
+	_target_patches(read)
 	for entry: Dictionary in read:
 		var paths: Array = _paths.get(_name(entry), [])
 		if not paths.has(entry["path"]):
@@ -426,15 +454,55 @@ func _place(read: Array[Dictionary]) -> void:
 		else:
 			things.append(entry)
 	var placed: int = _place_apart(things, true) + _place_apart(declarations, false)
+	_by_name = {}
+	_know()
 	if not read.is_empty():
 		print("[DefManager] %d of %d Things placed; %d Defs, %d of them inferred; %d errors" % [
 			placed, read.size(), _defs.size(), _inferred.size(), _errors.size()])
 
+# Each patch to the Thing its name finds (D60): the qualname of the only Thing
+# of that name, or, of several, the one its scope finds; said when none does.
+func _target_patches(read: Array[Dictionary]) -> void:
+	var ranks: Dictionary = {}
+	for entry: Dictionary in read:
+		if entry.has("q") and (entry["chain"] as PackedStringArray)[0] != Refs.DEF and not ranks.has(entry["q"]):
+			ranks[entry["q"]] = int(entry.get("rank", 0))
+	var index: Dictionary = Content.index_of(ranks)
+	for entry: Dictionary in read:
+		if not _is_patch(entry):
+			continue
+		var ref: String = _key(String(entry["thing"][KEY_ID]))
+		var q: String = Content.resolve(ref, "", index)
+		if q != "":
+			entry["target"] = q
+			continue
+		var found: Array[String] = Content.candidates(ref, index)
+		if found.size() > 1:
+			entry["ambiguous"] = true
+			_error(entry["path"], "'%s' is a patch of %s: write the whole id of the one it changes (D60)" % [
+				_label(entry), " or ".join(found.map(func(q2: String) -> String: return "'%s'" % Content.written(q2)))])
+
+# The index of the names, for `Content.resolve` (D60): each Thing placed, with
+# the rank and the module of the content root its first layer came from.
+func _know() -> void:
+	var ranks: Dictionary = {}
+	var modules: Dictionary = {}
+	for q: String in _things:
+		ranks[q] = int(_ranks.get(q, 0))
+		modules[q] = String(_modules.get(q, ""))
+	_index = Content.index_of(ranks, modules)
+	if publishes:
+		Content.use(_index)
+
 # Places the Things of one namespace, `read`, and says how many: the catalog
-# reads them when `catalogued`. Their names are unique among them.
+# reads them when `catalogued`. Their qualnames are unique among them (D60).
 func _place_apart(read: Array[Dictionary], catalogued: bool) -> int:
-	var found: Array[Dictionary] = _unique_names(read)
-	var by_id: Dictionary = {}    # name -> its Things that are no patch, in the order read
+	var found: Array[Dictionary] = []
+	for entry: Dictionary in read:
+		if not entry.get("ambiguous", false):
+			found.append(entry)
+	var by_id: Dictionary = {}    # qualname -> its Things that are no patch, in the order read
+	_by_name = {}                 # name -> its Things that are no patch, in the order read
 	for entry: Dictionary in found:
 		if _is_patch(entry):
 			continue
@@ -442,6 +510,10 @@ func _place_apart(read: Array[Dictionary], catalogued: bool) -> int:
 		if not by_id.has(id):
 			by_id[id] = []
 		(by_id[id] as Array).append(entry)
+		var own: String = String(entry.get("name", id))
+		if not _by_name.has(own):
+			_by_name[own] = []
+		(_by_name[own] as Array).append(entry)
 	var index: Dictionary = {}    # name -> def -> its Thing, with its layers
 	var placed: int = 0
 	for thing_of: Dictionary in _layered(found, by_id, index, catalogued):
@@ -462,7 +534,7 @@ func _place_apart(read: Array[Dictionary], catalogued: bool) -> int:
 			kind.def_id = def_id
 			_defs[def_id] = kind
 			_inferred.append(def_id)
-		var thing: Dictionary = { KEY_ID: first.get("name", first["thing"][KEY_ID]) }
+		var thing: Dictionary = { KEY_ID: _name(first) }
 		thing.merge(data as Dictionary)
 		kind.add_thing(thing)
 		placed += 1
@@ -500,8 +572,7 @@ func _layered(found: Array[Dictionary], by_id: Dictionary, index: Dictionary, ca
 				_error(entry["path"], "'%s' names no def, and '%s' is a Thing of %s: say its def" % [
 					_label(entry), own_name, " and ".join(defs)])
 		if def_id == "":
-			latest[own_name] = { "layers": [entry] }
-			continue
+			continue    # said why already: no Thing of the catalog (D60)
 		if not index.has(own_name):
 			index[own_name] = {}
 		if not (index[own_name] as Dictionary).has(def_id):
@@ -518,6 +589,9 @@ func _layered(found: Array[Dictionary], by_id: Dictionary, index: Dictionary, ca
 		for layer: Dictionary in latest[own_name]["layers"]:
 			written.append(_as_written(layer))
 		_things[own_name] = written
+		var first: Dictionary = latest[own_name]["layers"][0]
+		_ranks[own_name] = int(first.get("rank", 0))
+		_modules[own_name] = String(first.get("module", ""))
 	return things
 
 # A patch: a Thing that writes no def, no ancestor nor parent, only its name and
@@ -550,33 +624,12 @@ func _naming(thing_of: Dictionary) -> Dictionary:
 			out = layer
 	return out
 
-# A name of the format of J188 is unique, as a class_name is: every Thing that
-# writes it is the same Thing, with the same whole id, or a patch of it. One
-# that takes the name of another, of either format, is left out, after saying
-# so with its path. Two Things of the format of before may still share an id
-# in two defs.
-func _unique_names(read: Array[Dictionary]) -> Array[Dictionary]:
-	var first: Dictionary = {}    # name -> the first Thing read with it
-	var kept: Array[Dictionary] = []
-	for entry: Dictionary in read:
-		var own_name: String = _name(entry)
-		var before: Dictionary = first.get(own_name, {})
-		if _is_patch(entry):
-			pass    # a layer of the Thing of its name, whatever its format
-		elif before.is_empty():
-			first[own_name] = entry
-		elif (entry.has("parent") or before.has("parent")) and \
-				(entry.has("parent") != before.has("parent") or _ancestor(entry) != _ancestor(before)):
-			_error(entry["path"], "'%s' takes the name '%s', which is '%s' in %s: a name is unique" % [
-				_label(entry), own_name, _label(before), before["path"]])
-			continue
-		kept.append(entry)
-	return kept
-
-# The name of the Thing of an entry: its id, or the name in an id of the format
-# of J188.
+# The Thing of an entry, as every table here keeps it (D60): its qualname, or,
+# for a patch, the qualname of the Thing it changes, else its name.
 func _name(entry: Dictionary) -> String:
-	return String(entry["name"]) if entry.has("name") else _key(String(entry["thing"][KEY_ID]))
+	if entry.has("q"):
+		return String(entry["q"])
+	return String(entry["target"]) if entry.has("target") else _key(String(entry["thing"][KEY_ID]))
 
 # The id of an entry as it was written, for what the boot says.
 func _label(entry: Dictionary) -> String:
@@ -598,7 +651,7 @@ func _ancestor_word(entry: Dictionary) -> String:
 func _as_written(entry: Dictionary) -> Dictionary:
 	if not entry.has("parent"):
 		return entry["thing"]
-	var out: Dictionary = { KEY_ID: entry["name"] }
+	var out: Dictionary = { KEY_ID: entry["q"] }
 	if not entry.get("def_root", false):
 		out[KEY_ANCESTOR] = entry["parent"]
 	for key: Variant in entry["thing"]:

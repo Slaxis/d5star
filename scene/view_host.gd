@@ -66,10 +66,10 @@ func mount(p_screen: Thing) -> void:
 	for view: View in views():
 		var box: Control = _slots.get(view.slot()) as Control
 		if box == null:
-			push_warning("ViewHost.mount: the view %s stands in the slot '%s', which the screen %s does not lay." % [view.thing_id, view.slot(), screen.thing_id])
+			push_warning("ViewHost.mount: the view %s stands in the slot '%s', which the screen %s does not lay." % [view.__name__, view.slot(), screen.__name__])
 			continue
 		var root := VBoxContainer.new()
-		root.name = view.thing_id
+		root.name = view.__name__
 		root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if box is BoxContainer:
 			root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -93,7 +93,7 @@ func views() -> Array[View]:
 func view(id: String) -> View:
 	var name: String = Thing.name_of(id)
 	for one: View in views():
-		if one.thing_id == name:
+		if one.__name__ == name:
 			return one
 	return null
 

@@ -46,12 +46,12 @@ func _read_colors() -> Dictionary:
 	var raw: Variant = data.get("colors", {})
 	var found: Dictionary = {}
 	if not raw is Dictionary:
-		Log.log(self, "error", "Palette '%s': its colours are a Dictionary of names and colours" % thing_id)
+		Log.log(self, "error", "Palette '%s': its colours are a Dictionary of names and colours" % __name__)
 		return found
 	for name: Variant in raw:
 		var color: Variant = parse(raw[name])
 		if color is Color:
 			found[String(name)] = color
 		else:
-			Log.log(self, "error", "Palette '%s': '%s' is no colour: %s" % [thing_id, name, str(raw[name])])
+			Log.log(self, "error", "Palette '%s': '%s' is no colour: %s" % [__name__, name, str(raw[name])])
 	return found

@@ -97,7 +97,7 @@ func issues_of(id: String, data: Dictionary, hub: ThingHub) -> Array[String]:
 		if kind == null:
 			issues.append("Thing '%s': the field '%s' is of '%s', which is no species" % [id, field, named])
 		elif data.has(field) and data[field] != null and not kind.fits(data[field]):
-			issues.append("Thing '%s': the field '%s' is %s, which is no %s" % [id, field, JSON.stringify(data[field]), kind.thing_id])
+			issues.append("Thing '%s': the field '%s' is %s, which is no %s" % [id, field, JSON.stringify(data[field]), kind.__name__])
 	return issues
 
 ## The fields of one Thing, `id`, that end its chain, its merged `data`, in a

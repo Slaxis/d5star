@@ -107,7 +107,7 @@ func chroma(chroma_id: String) -> Chroma:
 		if type != null:
 			var own: Script = _script_of(type, Chroma)
 			made = own.new() if own != null else Chroma.new()
-			made._apply_data(type.type_id, type.ancestor, type.data)
+			made._apply_data(type.__qualname__, type.data)
 		_chromas[chroma_id] = made
 	return _chromas[chroma_id]
 
@@ -120,7 +120,7 @@ func palette(palette_id: String) -> Palette:
 		if type != null:
 			var own: Script = _script_of(type, Palette)
 			made = own.new() if own != null else Palette.new()
-			made._apply_data(type.type_id, type.ancestor, type.data)
+			made._apply_data(type.__qualname__, type.data)
 		_palettes[palette_id] = made
 	return _palettes[palette_id]
 
