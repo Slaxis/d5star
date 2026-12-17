@@ -227,13 +227,52 @@ está escrito, só o resto em minúsculas (D21): `"MapTemplate.Ilha"` lê
 erro, com o caminho. A cadeia tem de ser a inteira, a do pai mais o nome:
 `raquete.esquerda` é erro quando `raquete` é `Thing.raquete`, e o boot diz o
 id a escrever. O def é a raiz: uma nativa, ou um Def do jogo, que não dá dado
-nenhum às coisas dele (`Flow.rally_flow`). O nome, o último pedaço, é único,
-como um `class_name`, e uma coisa se acha pelo nome ou pelo id inteiro; um id
-sem ponto é um nome, e numa camada de mod muda só o que escreve. As nativas
+nenhum às coisas dele (`Flow.rally_flow`). Uma coisa é a cadeia inteira dela
+(D60): o nome, o último pedaço, é único só entre os irmãos, como o nome de um
+método numa classe do Python, então `Groove.polka.light` e `Groove.baiao.light`
+são duas coisas. Um id sem ponto é um nome, e numa camada de mod muda só o que
+escreve (o boot recusa o nome que duas coisas terminam). As nativas
 da lib são nove, em `"natives"` no `engine.json`: `thing`, `mechanic`,
 `event`, `effect`, `universe`, `tag`, `species`, `view` e `star_thing`; um jogo acrescenta as suas
 no `res://d5star.json`. O dado e a partida são coisas do módulo da lib
 (D13a), e a cadeia passa por elas: `Thing.dice.rally`, `Universe.match.quadra`.
+
+**Os nomes na árvore** (D60, SPEC 25, o Python dos jogos). Quem a coisa é, o
+motor escreve em nomes `__x__`, como o Python; o conteúdo nunca escreve um, e
+um `__x__` num JSON para o boot:
+
+| | O que é | `Groove.polka.light` |
+|---|---|---|
+| `__name__` | o nome, o último pedaço | `light` |
+| `__qualname__` | a cadeia inteira, como o conteúdo escreve: a identidade | `Groove.polka.light` |
+| `__base__` | de quem herda, a cadeia inteira | `Groove.polka` |
+| `__mro__` | a cadeia que herda, ela primeiro, até a nativa | `["Groove.polka.light", "Groove.polka", "groove"]` |
+| `__module__` | o módulo que a escreveu primeiro | `w4v3s` |
+
+Uma referência é um caminho, `light` ou `polka.light`: a primeira palavra se
+acha pelo escopo de quem a escreveu (os filhos dela, os irmãos, subindo a
+cadeia, depois o módulo e os que ele pede), e o resto desce pelos filhos. O
+irmão ganha de uma coisa longe, e a coisa de um mod de uma do jogo base. Duas
+candidatas à mesma distância param o boot, com as duas (`NamesValidator`); o
+caminho só vale quando chega ao fim, então `banda.leve` não é `prato.leve`.
+Quem lê um campo do conteúdo passa a coisa que o escreveu,
+`God.things.create("light", perto)`; sem ela, o escopo começa no módulo. O
+código de uma lib escreve o caminho absoluto, `Groove.polka.light`, que nunca
+fica ambíguo.
+
+- `God.things.family(id)` dá as cadeias inteiras, `Event.saque.reto`; um
+  sorteio (`pick`) também.
+- `God.things.qualname(ref)` dá a cadeia que uma referência acha;
+  `God.things.mro(id)`, o `__mro__` dela.
+- A tabela de um tipo (`KindDef`) guarda pelo nome; só os nomes repetidos
+  ganham o fim de caminho que os separa (`tambor.leve`, `prato.leve`), e
+  `qualname_of(chave)` dá a cadeia.
+- Um script de nome repetido é `<caminho>.gd`, `prato.leve.gd`; sem ele, a
+  coisa nasce do script do pai.
+- `listens` com um caminho, `["compasso.fim"]`, ouve só aquele evento; o nome,
+  `["fim"]`, ouve todos os `fim`. `is_` lê um nome ou um caminho da cadeia.
+- Um save guarda o `__qualname__`, que não muda quando outro módulo acrescenta
+  uma coisa de mesmo nome.
 
 **Uma mecânica** (J189) é o JSON dela e, quando faz alguma coisa, o
 `<id>.gd` dela, que estende `Mechanic` e reescreve só os ganchos:
@@ -1016,7 +1055,7 @@ compilação, o estresse morria com um objeto já liberado.
 ## ⚠️ Nomes reservados
 
 GDScript **não tem namespace**. Todo `class_name` da lib ocupa o registro
-global do projeto inteiro. Um jogo que declarar qualquer um destes 90 nomes
+global do projeto inteiro. Um jogo que declarar qualquer um destes 91 nomes
 colide com a engine:
 
 ```
@@ -1031,19 +1070,25 @@ EffectValidator         Event                   Flow                    Game
 HasValidator            HookValidator           JsonLoader              Kept
 KindDef                 Lang                    LightThing2D            Loader
 Match                   Mechanic                MediaHub                Menu
-ModuleInfo              ModuleManager           MultiplyOperator        Overlay
-Palette                 Parser                  ParserManager           PathManager
-Record                  Refs                    RefsValidator           ResourceManager
-RigidThing2D            RuleHub                 RulesParser             SaveHub
-SceneFlow               SceneLoader             ScriptBindingValidator  ScriptLoader
-SeedRng                 ShaderLoader            SoundLoader             Species
-SpeciesValidator        SpriteThing2D           StarThing               StarValidator
-StaticThing2D           SubtractOperator        Tag                     TextureLoader
-Thing                   Thing2D                 ThingAssembler          ThingCatalog
-ThingHub                ThingOperator           ThingType               Transition
-TransitionValidator     Universe                Validator               View
-ViewHost                World
+ModuleInfo              ModuleManager           MultiplyOperator        NamesValidator
+Overlay                 Palette                 Parser                  ParserManager
+PathManager             Record                  Refs                    RefsValidator
+ResourceManager         RigidThing2D            RuleHub                 RulesParser
+SaveHub                 SceneFlow               SceneLoader             ScriptBindingValidator
+ScriptLoader            SeedRng                 ShaderLoader            SoundLoader
+Species                 SpeciesValidator        SpriteThing2D           StarThing
+StarValidator           StaticThing2D           SubtractOperator        Tag
+TextureLoader           Thing                   Thing2D                 ThingAssembler
+ThingCatalog            ThingHub                ThingOperator           ThingType
+Transition              TransitionValidator     Universe                Validator
+View                    ViewHost                World
 ```
+
+Os nomes `__x__` de uma coisa (`__name__`, `__qualname__`, `__base__`,
+`__mro__`, `__module__`) são do motor (D60): um script de jogo os lê, nunca os
+declara, e o conteúdo nunca os escreve. As três famílias não se misturam: `_x`
+é da Godot e do privado, `x_` são os verbos da coisa (`is_`, `has_`), `__x__`
+são os fatos que o motor escreve.
 
 Três nomes já foram cedidos aos jogos de propósito, porque eram genéricos
 demais para uma lib compartilhada:
