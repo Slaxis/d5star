@@ -212,7 +212,7 @@ func test_the_module_names_its_universe_and_the_game_starts_it(h: TestHelper) ->
 	var names: Array[String] = []
 	for one: Thing in court.has_():
 		if not one is Mechanic and not one is Dice:
-			names.append(one.thing_id)
+			names.append(one.__name__)
 	h.assert_eq(names, ["bola", "esquerda", "direita"] as Array[String], "the opening put the ball and the rackets on it")
 	h.assert_eq(Game.pick_seed(PackedStringArray(["module=rally", "seed=42"])), 42, "the seed comes from the command line")
 
@@ -243,7 +243,7 @@ func test_a_world_is_a_node_that_holds_a_3d_map(h: TestHelper) -> void:
 	world.free()
 
 func _tapped(e: Event, _channel: StringName) -> void:
-	_heard.append(String(e.thing_id))
+	_heard.append(String(e.__name__))
 
 # A universe of a game with no turns, as a module would write it: `{ "id": "Universe.vazio" }`.
 func _bare() -> Universe:
@@ -251,7 +251,7 @@ func _bare() -> Universe:
 	return God.things.create("vazio") as Universe
 
 func _hear(e: Event) -> void:
-	_heard.append(String(e.thing_id))
+	_heard.append(String(e.__name__))
 
 func _rng(one_seed: int) -> RandomNumberGenerator:
 	var rng := RandomNumberGenerator.new()

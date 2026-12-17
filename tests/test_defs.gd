@@ -20,7 +20,7 @@ func tests() -> Array:
 		"test_inside_stops_the_boot_and_says_has",
 		"test_the_def_is_the_root_of_the_chain",
 		"test_a_def_of_the_game_is_a_root_that_gives_no_data",
-		"test_a_name_is_unique",
+		"test_two_things_of_one_name_live_under_different_parents",
 		"test_the_type_is_written_in_camel_case",
 		"test_a_field_that_writes_an_id_reads_its_type_as_written",
 		"test_a_type_and_a_thing_never_share_a_name",
@@ -70,7 +70,7 @@ func test_the_id_writes_the_whole_chain(h: TestHelper) -> void:
 	var most: Variant = twins.get("max")
 	h.assert_true(most is float and most == 4.0, "the twins take the birth's max, plus 1: got %s" % var_to_str(most))
 	h.assert_eq(twins.get("rate"), 0.5, "and its rate, which they do not write")
-	h.assert_eq(defs.thing("mechanic.birth.twins").get("id"), "twins", "and finds the Thing by its whole id too")
+	h.assert_eq(defs.thing("mechanic.birth.twins").get("id"), "mechanic.birth.twins", "and finds the Thing by its whole id too, its qualname (D60)")
 	h.assert_true(defs.thing("mechanic.twins").is_empty(), "but not by a parent it does not have")
 	_wipe(ROOT)
 
@@ -90,7 +90,7 @@ func test_a_chain_that_is_not_whole_is_an_error(h: TestHelper) -> void:
 	var path: String = mod + "/things/birth.json"
 	h.assert_eq(defs.errors(), [
 		path + ": 'Birth.twins' writes the type 'Birth', which is the Thing 'Mechanic.birth': write 'Mechanic.birth.twins'",
-		path + ": 'Mechanic.labor.twins_too' names 'labor' in its chain, and no Thing is 'labor'",
+		path + ": 'Mechanic.labor.twins_too' names 'labor' in its chain, and no Thing is 'Mechanic.labor'",
 	] as Array[String], "each is said, with the chain to write")
 	var mechanics: KindDef = defs.get_def("mechanic") as KindDef
 	h.assert_eq(mechanics.ids() if mechanics != null else [] as Array[String], ["birth"] as Array[String],
@@ -186,10 +186,11 @@ func test_the_def_is_the_root_of_the_chain(h: TestHelper) -> void:
 		"the civilian has the consumer's needs, the scrapper's hp and what it has")
 	_wipe(ROOT)
 
-# A name is unique, as a class_name is: a Thing that takes the name of another,
-# or of a native, is an error with its path, and is left out; so is a chain
-# through a Thing that is not there.
-func test_a_name_is_unique(h: TestHelper) -> void:
+# A Thing is its whole chain (D60): two Things of one name live under different
+# parents, each in its table. A Thing that takes the name of a native is an
+# error with its path, and is left out; so is a chain through a Thing that is
+# not there.
+func test_two_things_of_one_name_live_under_different_parents(h: TestHelper) -> void:
 	_wipe(ROOT)
 	var mod: String = _module("names", {
 		"things/a.json": [
@@ -204,14 +205,15 @@ func test_a_name_is_unique(h: TestHelper) -> void:
 	var path: String = mod + "/things/a.json"
 	h.assert_eq(defs.errors(), [
 		path + ": 'Thing.mechanic' takes the name of the native 'mechanic'",
-		path + ": 'Thing.birth' takes the name 'birth', which is 'Mechanic.birth' in " + path + ": a name is unique",
-		path + ": 'Card.loot.big' names 'loot' in its chain, and no Thing is 'loot'",
+		path + ": 'Card.loot.big' names 'loot' in its chain, and no Thing is 'Card.loot'",
 	] as Array[String], "each is said, with its path")
 	var mechanics: KindDef = defs.get_def("mechanic") as KindDef
-	h.assert_eq(mechanics.ids() if mechanics != null else [] as Array[String], ["birth"] as Array[String],
-		"the first birth stays")
-	h.assert_eq(mechanics.table()["birth"].get("max") if mechanics != null else null, 3.0, "as it was written")
-	h.assert_true(defs.get_def("thing") == null, "and the Things that took a name are left out")
+	var things: KindDef = defs.get_def("thing") as KindDef
+	h.assert_eq([mechanics.ids() if mechanics != null else [], things.ids() if things != null else []], [["birth"], ["birth"]],
+		"each birth lives in its own table, by its name")
+	h.assert_eq([defs.thing("Mechanic.birth").get("max"), defs.thing("Thing.birth").get("max")], [3.0, 9.0],
+		"each as it was written, found by its qualname")
+	h.assert_eq(defs.thing("birth"), {}, "and the name alone finds neither: it is two")
 	_wipe(ROOT)
 
 # The first word of an id is its type, in CamelCase (D19, "ok p tudo"); the library keeps it in snake case, as
@@ -235,7 +237,7 @@ func test_the_type_is_written_in_camel_case(h: TestHelper) -> void:
 # rest goes to lower case (D21, sw1:R10): it equals the same id read raw. Every other text is normalised as before.
 func test_a_field_that_writes_an_id_reads_its_type_as_written(h: TestHelper) -> void:
 	var table := Thing.new()
-	table.thing_id = "mesa"
+	table.__qualname__ = "mesa"
 	table.data = { "acts": "Event.phase.act", "map": " MapTemplate.Ilha ", "kept": "event.phase.act",
 		"side": " Esquerda ", "said": "Olá. Tudo bem", "count": 3 }
 	h.assert_eq(table.attribute("acts"), "Event.phase.act", "an id keeps its type")

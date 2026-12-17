@@ -33,7 +33,7 @@ func test_a_stat_is_an_int_from_zero(h: TestHelper) -> void:
 	var stat: Species = Species.find("stat")
 	h.assert_eq([stat.settle(4.0), stat.settle(-3)], [4, 0], "4.0 reads 4, and -3 reads 0")
 	var racket: Thing = God.things.create("esquerda") as Thing
-	h.assert_eq(racket.species_of("skill").thing_id, "stat", "the racket's skill is a stat")
+	h.assert_eq(racket.species_of("skill").__name__, "stat", "the racket's skill is a stat")
 	h.assert_eq(typeof(racket.attr("skill")), TYPE_INT, "and reads an int")
 	h.assert_eq(God.things.lineage("rapidez"), [&"rapidez", &"stat", &"species"] as Array[StringName], "the rapidez is a stat")
 	h.assert_eq(Species.find("rapidez").settle(-1.0), 0, "so it reads no less than 0, as a stat")

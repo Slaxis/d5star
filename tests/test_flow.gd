@@ -115,14 +115,14 @@ func test_every_swap_closes_the_cover_swaps_and_opens_it(h: TestHelper) -> void:
 func test_with_nothing_written_the_flow_fades(h: TestHelper) -> void:
 	var stage: Stage = await _stage(_flow("b"))
 	var own: Transition = stage.transition_of("")
-	h.assert_eq(own.thing_id if own != null else "", "fade", "a flow that names no transition fades")
+	h.assert_eq(own.__name__ if own != null else "", "fade", "a flow that names no transition fades")
 	h.assert_eq(float(own.attr("close", 0.0)) if own != null else 0.0, 0.25, "in a quarter of a second")
 	h.assert_eq(stage.mask_at_swap, [0], "the whole cover at once, by its opacity")
 	await _done(stage)
 
 func test_the_flow_and_an_exit_choose_their_transition(h: TestHelper) -> void:
 	var stage: Stage = await _stage(_flow({ "to": "b", "with": "iris" }, "cut"))
-	h.assert_eq(stage.transition_of("").thing_id, "cut", "the flow names its own")
+	h.assert_eq(stage.transition_of("").__name__, "cut", "the flow names its own")
 	stage.scene.go("next")
 	await _settle(stage)
 	h.assert_eq(stage.mask_at_swap[1], Transition.MASKS.find("radial"), "the exit asks for the iris, and the iris covers")

@@ -412,7 +412,7 @@ func test_is_a_is_gone(h: TestHelper) -> void:
 func _ids(things: Array) -> Array:
 	var out: Array = []
 	for one: Thing in things:
-		out.append(one.thing_id)
+		out.append(one.__name__)
 	return out
 
 func _register(specs: Array) -> void:

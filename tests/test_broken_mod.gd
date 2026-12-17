@@ -62,7 +62,7 @@ func test_a_mod_that_breaks_without_a_left_out_one_is_left_out_too(h: TestHelper
 		"the mod that names nothing goes first, and the one that needed it after")
 	if skipped.size() == 2:
 		h.assert_true(String(skipped[0]["reasons"][0]).begins_with("Thing 'entortada'"), "%s" % [skipped[0]["reasons"]])
-		h.assert_true(String(skipped[1]["reasons"][0]).contains("no Thing is 'torta'"), "%s" % [skipped[1]["reasons"]])
+		h.assert_true(String(skipped[1]["reasons"][0]).contains("no Thing is 'Thing.torta'"), "%s" % [skipped[1]["reasons"]])
 	_back(h)
 
 # The same error, in a module of the game: nothing is left out, and it stops the boot as before.

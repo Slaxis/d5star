@@ -58,7 +58,7 @@ func test_an_ear_hears_an_id_and_its_heirs_by_weight(h: TestHelper) -> void:
 func test_one_listener_hears_an_event_once_with_two_ears(h: TestHelper) -> void:
 	var on: Channel = Channel.of(&"test.once")
 	var heard: Array[String] = [] 
-	var ear: Callable = func(e: Event) -> void: heard.append(e.thing_id)
+	var ear: Callable = func(e: Event) -> void: heard.append(e.__name__)
 	on.subscribe(&"event.saque", ear)
 	on.subscribe(&"saque.alto", ear)
 	on.dispatch(Event.make("event.saque.alto"))
@@ -71,7 +71,7 @@ func test_a_weight_may_weigh_each_event(h: TestHelper) -> void:
 	var heard: Array[String] = []
 	on.subscribe(&"event.saque", func(_e: Event) -> void: heard.append("fixed"), 2)
 	on.subscribe(&"event.saque", func(_e: Event) -> void: heard.append("weighs"), 0,
-		func(e: Event) -> int: return 5 if e.thing_id == "alto" else 0)
+		func(e: Event) -> int: return 5 if e.__name__ == "alto" else 0)
 	on.dispatch(Event.make("event.saque.alto"))
 	on.dispatch(Event.make("event.saque.baixo"))
 	h.assert_eq(heard, ["weighs", "fixed", "fixed", "weighs"] as Array[String],
@@ -105,7 +105,7 @@ func test_a_closed_channel_hears_nothing_and_leaves_the_catalog(h: TestHelper) -
 
 func test_the_telemetry_sees_every_event_of_every_channel(h: TestHelper) -> void:
 	var seen: Array[String] = []
-	var tap: Callable = func(e: Event, channel: StringName) -> void: seen.append("%s on %s" % [e.thing_id, channel])
+	var tap: Callable = func(e: Event, channel: StringName) -> void: seen.append("%s on %s" % [e.__name__, channel])
 	Channel.tap(tap)
 	Channel.of(&"test.a").dispatch(Event.make("event.tick"))
 	Channel.new().dispatch(Event.make("event.posicao"))
@@ -183,7 +183,7 @@ func test_closing_every_channel_drops_the_ears_and_the_telemetry(h: TestHelper) 
 	var seen: Array[String] = []
 	Channel.of(&"test.all.a").subscribe(&"event.tick", func(_e: Event) -> void: heard.append("a"))
 	Channel.of(&"test.all.b").subscribe(Channel.ANY, func(_e: Event) -> void: heard.append("b"))
-	Channel.tap(func(e: Event, _channel: StringName) -> void: seen.append(e.thing_id))
+	Channel.tap(func(e: Event, _channel: StringName) -> void: seen.append(e.__name__))
 	var kept: WeakRef = _held_by_its_own_ear(heard)
 	h.assert_true(kept.get_ref() != null, "an ear that uses a Thing, on its own channel, keeps it alive")
 	var its_name: StringName = (kept.get_ref() as Thing).proper_name
@@ -201,7 +201,7 @@ func test_closing_every_channel_drops_the_ears_and_the_telemetry(h: TestHelper) 
 # A Thing only an ear of its own channel holds: made here, so that nothing of the test keeps it.
 func _held_by_its_own_ear(heard: Array[String]) -> WeakRef:
 	var held: Thing = God.things.create("bola")
-	Channel.of(held.proper_name).subscribe(&"event.tick", func(_e: Event) -> void: heard.append(held.thing_id))
+	Channel.of(held.proper_name).subscribe(&"event.tick", func(_e: Event) -> void: heard.append(held.__name__))
 	return weakref(held)
 
 # The proof is the end of this very process: the ears below are left on purpose, each holding a Thing with its own
@@ -234,7 +234,7 @@ func test_an_event_sent_in_a_thread_is_heard_on_the_main_thread(h: TestHelper) -
 	var on: Array[int] = []
 	var seen: Array[int] = []
 	var tap := func(e: Event, _channel: StringName) -> void:
-		if e.thing_id == "tick":
+		if e.__name__ == "tick":
 			seen.append(OS.get_thread_caller_id())
 	Channel.of(court.proper_name).subscribe(&"event.tick", func(_e: Event) -> void: on.append(OS.get_thread_caller_id()))
 	Channel.tap(tap)

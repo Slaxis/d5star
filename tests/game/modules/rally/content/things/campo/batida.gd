@@ -4,4 +4,4 @@ extends Mechanic
 
 func _on_received(e: Event) -> void:
 	host.data["batidas"] = int(host.data.get("batidas", 0)) + 1
-	host.data["contra"] = String(e.target.thing_id) if e.target != null else "?"
+	host.data["contra"] = String(e.target.__name__) if e.target != null else "?"

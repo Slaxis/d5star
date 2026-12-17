@@ -96,7 +96,7 @@ func test_a_host_gives_a_priority_where_it_declares_a_thing(h: TestHelper) -> vo
 	var guarded: Thing = God.things.create("guardado") as Thing
 	var names: Array[String] = []
 	for one: Thing in guarded.has_():
-		names.append("%s %d" % [one.thing_id, one.priority()])
+		names.append("%s %d" % [one.__name__, one.priority()])
 	h.assert_eq(names, ["ouvido 10", "porteiro 0"] as Array[String], "each Thing inside it takes the priority its host wrote")
 	_off(h)
 
@@ -145,7 +145,7 @@ func test_hold_empties_the_route(h: TestHelper) -> void:
 	court.put(guarded)
 	court.put(after)
 	var told: Array[String] = []
-	Channel.of(court.proper_name).subscribe(Channel.ANY, func(e: Event) -> void: told.append(e.thing_id))
+	Channel.of(court.proper_name).subscribe(Channel.ANY, func(e: Event) -> void: told.append(e.__name__))
 	var point: Event = court.send("event.ponto", { "lado": "esquerda" })
 	h.assert_true(point.held, "the doorman, priority 0, holds it")
 	h.assert_eq(told, [] as Array[String], "a screen on the match does not hear what was held")
@@ -350,7 +350,7 @@ func test_an_heir_of_a_template_without_the_hook_is_still_a_warning(h: TestHelpe
 		"it writes no `listens`: it inherits the template's")
 	h.assert_eq(hooks.deaf_type("Mechanic.jogador.maquina", heir), "", "its script writes the hook: nothing to say")
 	var deaf := ThingType.new()
-	deaf.type_id = heir.type_id
+	deaf.__qualname__ = heir.__qualname__
 	deaf.script_id = "mechanic"
 	deaf.data = heir.data
 	h.assert_eq(hooks.deaf_type("Mechanic.jogador.surdo", deaf),
@@ -407,10 +407,10 @@ func _on(h: TestHelper, extra: Array = []) -> bool:
 		"extends Mechanic",
 		"func _on_received(e: Event) -> void:",
 		"	var heard: Array = host.data.get(\"ouvidos\", [])",
-		"	heard.append(e.thing_id)",
+		"	heard.append(e.__name__)",
 		"	host.data[\"ouvidos\"] = heard",
 		"	var order: Array = e.data.get(\"ordem\", [])",
-		"	order.append(host.data.get(\"nome\", host.thing_id))",
+		"	order.append(host.data.get(\"nome\", host.__name__))",
 		"	e.data[\"ordem\"] = order",
 		"",
 	]))
@@ -419,7 +419,7 @@ func _on(h: TestHelper, extra: Array = []) -> bool:
 		"extends Mechanic",
 		"func _on_received(e: Event) -> void:",
 		"	var order: Array = e.data.get(\"ordem\", [])",
-		"	order.append(host.data.get(\"nome\", host.thing_id))",
+		"	order.append(host.data.get(\"nome\", host.__name__))",
 		"	e.data[\"ordem\"] = order",
 		"	if e.data.get(\"agora\") is Thing:",
 		"		e.now(e.data[\"agora\"])",

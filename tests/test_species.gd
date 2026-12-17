@@ -40,7 +40,7 @@ func test_a_declared_field_settles_by_its_species(h: TestHelper) -> void:
 	var ball: Thing = God.things.create("bola") as Thing
 	h.assert_eq(typeof(ball.data["x"]), TYPE_FLOAT, "the JSON gives a float")
 	h.assert_eq(typeof(ball.attr("x")), TYPE_INT, "and the field of an int reads an int")
-	h.assert_eq(ball.species_of("speed").thing_id, "rapidez", "the speed is a rapidez")
+	h.assert_eq(ball.species_of("speed").__name__, "rapidez", "the speed is a rapidez")
 	ball.data["speed"] = 20
 	h.assert_eq(ball.attr("speed"), 12, "above its max, it reads the max")
 	ball.data["speed"] = -1
@@ -50,8 +50,8 @@ func test_a_declared_field_settles_by_its_species(h: TestHelper) -> void:
 # A heir inherits the declarations of its chain, and adds its own over them.
 func test_an_heir_inherits_the_declaration(h: TestHelper) -> void:
 	var left: Thing = God.things.create("esquerda") as Thing
-	h.assert_eq(left.species_of("skill").thing_id, "stat", "the left racket's skill is a stat, as the racket declares")
-	h.assert_eq(left.species_of("side").thing_id, "text", "and its side a text")
+	h.assert_eq(left.species_of("skill").__name__, "stat", "the left racket's skill is a stat, as the racket declares")
+	h.assert_eq(left.species_of("side").__name__, "text", "and its side a text")
 	var heir: Dictionary = Species.merge_fields({ "species": { "a": "int" }, "a": 1.0 }, { "species": { "b": "text" } })
 	h.assert_eq(heir["species"], { "a": "int", "b": "text" }, "a heir's declarations go over its ancestor's")
 
@@ -107,8 +107,7 @@ func test_a_field_of_no_species_or_of_another_type_is_a_warning(h: TestHelper) -
 # The event is made by hand: `Event.make` would warn, and a warning makes the run red.
 func test_a_mark_the_event_does_not_declare_warns_once(h: TestHelper) -> void:
 	var arrived := Event.new()
-	arrived.thing_id = "chegada"
-	arrived.ancestor = "event"
+	arrived.__qualname__ = "event.chegada"
 	arrived.data = { "ldo": "esquerda", "y": "dez", "bola": God.things.create("bola") }
 	h.assert_eq(Event.marks_wrong(arrived, arrived.data), [
 		"Event 'chegada': the mark 'ldo' is not declared in its species",
@@ -117,8 +116,7 @@ func test_a_mark_the_event_does_not_declare_warns_once(h: TestHelper) -> void:
 	h.assert_eq(Event.warn_marks("teste.chegada", arrived).size(), 2, "the first time it is sent, it warns")
 	h.assert_eq(Event.warn_marks("teste.chegada", arrived), [] as Array[String], "and never again")
 	var serve := Event.new()
-	serve.thing_id = "reto"
-	serve.ancestor = "saque"
+	serve.__qualname__ = "saque.reto"
 	h.assert_eq(Event.marks_wrong(serve, { "qualquer": 1 }), [] as Array[String], "an event that declares no mark says nothing")
 
 # An event that declares its marks is checked at the boot: what its text fills and where its effect lands.
@@ -185,7 +183,7 @@ func test_a_species_that_is_no_text_stops_the_boot_and_crashes_nothing(h: TestHe
 	var heir: Dictionary = Species.merge_fields(elves, { "elf": 7, "peso": 3 })
 	h.assert_eq([heir["elf"], heir["peso"]], [7, 3], "a heir merges over it as over any field")
 	var sled := Thing.new()
-	sled.thing_id = "trenó"
+	sled.__qualname__ = "trenó"
 	sled.data = elves.duplicate(true)
 	h.assert_eq([sled.species_of("elf"), sled.species_of("peso") != null, sled.attribute("peso")], [null, true, 2],
 		"a Thing reads its fields: a number declares no species")
@@ -207,6 +205,6 @@ func _species(body: String, name: String) -> Species:
 	script.source_code = "extends Species\n\n" + body
 	script.reload()
 	var made: Species = script.new()
-	made.thing_id = name
+	made.__qualname__ = name
 	made.data = { "type": "float" }
 	return made

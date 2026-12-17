@@ -210,7 +210,7 @@ func test_a_light_becomes_a_light_thing_2d_child_with_its_numbers(h: TestHelper)
 	h.assert_eq(light.color.to_html(false), "ffd080", "of its colour")
 	h.assert_eq([light.energy, light.position], [1.5, Vector2(0, -4)], "its energy and its offset")
 	h.assert_eq(light.texture.get_width(), 48, "as wide as its radius twice")
-	h.assert_true(light.thing is StarThing and light.thing.thing_id == "point_light", "and it holds its part")
+	h.assert_true(light.thing is StarThing and light.thing.__name__ == "point_light", "and it holds its part")
 	lamp.has_("point_light")[0].data["energy"] = 3.0
 	Thing2D.refresh(node)
 	h.assert_eq(light.energy, 3.0, "refresh sets a number changed")
@@ -231,7 +231,7 @@ func test_a_skin_paints_its_asset_with_its_colors(h: TestHelper) -> void:
 	var skin: StarThing = _make("palhaco").has_("skin")[0] as StarThing
 	var image: Image = skin.call("texture").get_image()
 	h.assert_eq(image.get_pixel(0, 0).to_html(false), "ff3030", "the white key painted red")
-	h.assert_eq(God.media.chroma_of("pixel").thing_id, "giz", "by the chroma its sprite names")
+	h.assert_eq(God.media.chroma_of("pixel").__name__, "giz", "by the chroma its sprite names")
 
 # The clown mounts as a RigidThing2D with its shape and a SpriteThing2D at its offset, which holds the skin.
 func test_a_thing_with_a_skin_mounts_a_sprite_child(h: TestHelper) -> void:
@@ -240,7 +240,7 @@ func test_a_thing_with_a_skin_mounts_a_sprite_child(h: TestHelper) -> void:
 	h.assert_true(node is RigidThing2D and _shape_of(node) != null, "the clown's body and shape")
 	h.assert_true(sprite != null, "and his sprite")
 	h.assert_eq(sprite.offset, Vector2(0, -1), "its centre at the skin's offset")
-	h.assert_eq(sprite.thing.thing_id, "skin", "which holds his skin")
+	h.assert_eq(sprite.thing.__name__, "skin", "which holds his skin")
 	h.assert_eq(sprite.texture.get_image().get_pixel(1, 1).to_html(false), "ff3030", "painted red")
 	node.free()
 

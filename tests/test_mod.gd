@@ -26,7 +26,7 @@ func test_a_native_mod_changes_the_game_by_merge(h: TestHelper) -> void:
 	h.assert_eq(int(God.things.create("esquerda").attr("size")), size - 2,
 		"a racket reads the size its template lost: an heir takes the change of its parent")
 	var more: Array[StringName] = serves.duplicate()
-	more.append(&"rasante")
+	more.append(&"Event.saque.rasante")
 	more.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
 	h.assert_eq(God.things.family("event.saque"), more,
 		"and the draw of the serve takes the mod's new serve, by existing (a family is sorted)")
@@ -68,13 +68,13 @@ func test_a_user_mod_changes_a_number_takes_a_mechanic_and_adds_a_thing(h: TestH
 		var score: Dictionary = _play(1)
 		h.assert_true(int(score["esquerda"]) % 2 == 0 and int(score["direita"]) % 2 == 0 and int(score["esquerda"]) + int(score["direita"]) > 0,
 			"and a match counts two for each point: %s" % score)
-		h.assert_true(God.things.family("event.saque").has(&"lob"), "its new serve enters the draw by existing")
+		h.assert_true(God.things.family("event.saque").has(&"Event.saque.lob"), "its new serve enters the draw by existing")
 	modules.user_root = user_root
 	modules.scan_user()
 	h.assert_true(Drive.set_module("rally"), "the game's module is back")
 	_wipe(ROOT)
 	h.assert_eq(int(God.things.create("bola").attr("speed")), 2, "with the game's ball")
-	h.assert_true(not God.things.family("event.saque").has(&"lob") and not Drive.script_by_id("placar").resource_path.begins_with(ROOT),
+	h.assert_true(not God.things.family("event.saque").has(&"Event.saque.lob") and not Drive.script_by_id("placar").resource_path.begins_with(ROOT),
 		"and nothing of the mod left")
 
 # What the placar counted, the mod's when it brings one: the rackets' boxes count one a point (D13b).

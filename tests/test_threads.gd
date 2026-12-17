@@ -159,7 +159,7 @@ func _play_in(box: Array, at: int, game: Script, match_seed: int) -> void:
 
 func _warn_in(box: Array, at: int, mark: String) -> void:
 	var sent := Event.new()
-	sent.thing_id = "posicao"
+	sent.__qualname__ = "posicao"
 	sent.data = { mark: 1 }
 	box[at] = Event.warn_marks("posicao", sent)
 

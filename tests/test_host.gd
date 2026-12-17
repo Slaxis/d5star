@@ -132,10 +132,10 @@ func test_has_puts_any_thing_in_a_thing_when_it_is_made(h: TestHelper) -> void:
 		var box: Thing = God.things.create("caixa") as Thing
 		var ball: Thing = null
 		for one: Thing in box.has_():
-			if one.thing_id == "bola":
+			if one.__name__ == "bola":
 				ball = one
 		h.assert_true(ball != null and ball.host == box, "the ball, a Thing that is no mechanic, is inside the box")
-		h.assert_true(box.mechanics.size() == 1 and box.mechanics[0].thing_id == "voo", "and a flight, a mechanic, plugs into it")
+		h.assert_true(box.mechanics.size() == 1 and box.mechanics[0].__name__ == "voo", "and a flight, a mechanic, plugs into it")
 		h.assert_true(ball != null and ball.mechanics.size() == 1, "the ball holds its own flight, as its JSON says")
 		h.assert_eq(int(ball.attr("speed")) if ball != null else 0, 9, "it takes the box's 9 for speed")
 		var empty: Thing = God.things.create("vazia") as Thing
@@ -149,7 +149,7 @@ func test_a_tag_goes_in_the_is_and_is_asks_for_it(h: TestHelper) -> void:
 	var ball: Thing = God.things.create("bola") as Thing
 	var racket: Thing = God.things.create("esquerda") as Thing
 	var tag: Tag = ball._is[0] if not ball._is.is_empty() else null
-	h.assert_true(tag != null and tag.thing_id == "rapida", "the ball's JSON puts the tag rapida in its is")
+	h.assert_true(tag != null and tag.__name__ == "rapida", "the ball's JSON puts the tag rapida in its is")
 	h.assert_true(not ball.has_().has(tag), "it is not among what the ball has")
 	h.assert_true(ball.is_(&"rapida") and not racket.is_(&"rapida"), "the ball is rapida, the racket is not")
 	h.assert_true(ball.is_(&"bola") and ball.is_(&"thing") and racket.is_(&"raquete"), "and each is its chain too")
@@ -175,10 +175,9 @@ func test_a_mechanic_finds_its_new_table_once_its_thing_moves(h: TestHelper) -> 
 # The lineage an instance keeps is the one of the id it has now (D16).
 func test_the_kept_lineage_follows_a_new_id(h: TestHelper) -> void:
 	var e: Event = Event.new()
-	e.thing_id = "saque"
-	e.ancestor = "event"
+	e.__qualname__ = "event.saque"
 	h.assert_true(e.is_("event.saque"), "an event is what its id says")
-	e.thing_id = "ponto"
+	e.__qualname__ = "ponto"
 	h.assert_true(e.is_("event.ponto") and not e.is_("event.saque"), "and, given a new id, what the new one says")
 
 # What makes no sense inside a Thing, a heir of `event` or of `universe`, a Match too (D11a), is a warning at the
