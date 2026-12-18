@@ -562,6 +562,12 @@ mede a direção, e ela está respeitada; ele não vê uma camada engordar.
 | 16 | [D] 2026-12-18 As tabelas de Things têm o nome do root type, `MapTemplate`; as tabelas de dados, que não são tipos (`rules`, `directories`), continuam em minúscula, como um dicionário no nível do módulo no Python. |
 | 17 | [D] 2026-12-18 O molde de um root type é o próprio root type (D56): `{ "id": "Genre", "tempo": 120 }` dá os dados a toda `Genre.<...>`, como `class Genre: tempo = 120`; a convenção `Genre.genre` sai. |
 | 18 | [D] 2026-12-18 O D70 vem antes do D65, em cima do D64, para o `Id` nascer sem `key` e `written`. |
+| 19 | [D] 2026-12-18 O plano do D70 ("/f"): um `KindDef` toma o nome do arquivo, `map_template.gd` é `MapTemplate`, porque o guia de estilo da Godot pede arquivo em snake case, como o Python; uma maiúscula depois da primeira palavra para o boot, em vez de ser corrigida em silêncio; a dica do snake case vindo do código entra já; o `format_attr`, que põe em minúscula o texto de um valor, fica para depois (S1). |
+| 20 | [P] Como funciona (D70, `feature/D70-uma-forma-so`): `Content.key`, `written`, `type_key` e `typed` saíram; `is_absolute` (a primeira letra é maiúscula) e `matches` fazem o trabalho. As nativas e as tabelas guardam o nome exato. O único lugar da conversão é o disco: o nome de um arquivo vira o root type por `Content.type_of_file` (`map_template` → `MapTemplate`). |
+| 21 | [P] Desvio: saiu a regra "uma Thing com o nome de uma nativa é erro". `Thing.mechanic` mora ao lado do root type `Mechanic`, separados pela maiúscula, como no Python uma variável `list` não é a classe `list`. |
+| 22 | [P] Desvio: uma declaração de `Ref` continua escrevendo o alvo em minúsculas (`"biome"`, no `refs.json` do sw1); `Refs.def_of` o lê como o root type (`Biome`). Não muda nada nos jogos; a forma única nas declarações fica para o D66, que mexe nos Defs. |
+| 23 | [P] O `is_` com ponto (`e.is_("Event.tick")`, em todo evento do rally) guarda a resposta por caminho e cadeia até o próximo boot. O bench do D70 ficou igual ao do D64, medidos lado a lado (4.707 contra 4.733 ms); a máquina dá hoje 1,19× a mediana guardada nos dois, então a mediana não foi regravada. |
+| 24 | [P] Medido: as 1.024 referências do conteúdo dos quatro projetos (d5star, w4v3s, sw1, pf, tcs) acham a mesma Thing pela regra nova, e nenhum id deles tem maiúscula no meio. |
 
 ### O mapa
 
