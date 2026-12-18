@@ -553,7 +553,10 @@ mede a direção, e ela está respeitada; ele não vê uma camada engordar.
 | 7 | [D] Uma pergunta, uma porta: as perguntas de conteúdo saem do `Drive` e ficam em `God.things`; os módulos ganham a porta `God.modules`. |
 | 8 | [D] Oito peças no lugar de quatro: `Content` vira `Id`, `Merge` e `Names`; `DefManager` vira `DefReader`, `DefLayers` e `DefDatabase`; `ThingCatalog` e `ThingAssembler` viram `TypeTable` e `ThingFactory`. |
 | 9 | [D] A skill `/d5` (`Gaming/.claude/skills/d5`), só leitura, confere o código contra este mapa: os arquivos da lib acima do teto de linhas e, nos jogos e nas libs, toda chamada abaixo da camada do objeto, com a porta certa. O Flow a chama pela seção de validação do `.claude/flow.md`, sem mudar as skills do Flow. |
-| 10 | [P] O teto é 500 linhas por arquivo da lib (`rules.json` da skill). Hoje quatro passam: `thing.gd`, `manager/def.gd`, `catalog.gd`, `drive.gd`. |
+| 10 | [P] O teto é 4k tokens por arquivo da lib (caracteres ÷ 4), a mesma régua do canon (`files_over_4k_tokens`), para o workspace ter uma medida só. O autor perguntou de onde vinham as 500 linhas da primeira proposta: eram um número redondo da cabeça, sem estatística. Hoje cinco arquivos passam: `manager/def.gd`, `thing.gd`, `catalog.gd`, `drive.gd`, `content.gd`. |
+| 11 | [D] A chave `"species"` de uma Thing vira `"fields"`, e os ids `Species.<nome>` viram `Field.<nome>` ("1k"). |
+| 12 | [D] O `KindDef` sobe para a camada do objeto ("2k"): os jogos já o estendem para dar mais a um root type. |
+| 13 | [D] A ordem de construção ("vai oq vc achar melhor"), uma peça por vez, cada uma numa branch em cima da anterior, com a suíte e o bench verdes entre elas: D64 os nomes, D65 o `Content`, D66 o `DefManager`, D67 a camada e as portas, D68 o catálogo, D69 a `Thing` e o `Type`, T26 o teto na suíte (P42). |
 
 ### O mapa
 
@@ -584,6 +587,5 @@ mede a direção, e ela está respeitada; ele não vê uma camada engordar.
 - [P] Os sorteios (`family`, `pick`) saem do `God.things` para junto do `Drawing`; falta ler o `Drawing`.
 - [P] Se algum jogo muda o `listens` por instância, parte dos ouvidos não pode ir para o `Type`.
 - [P] A camada do `Record`.
-- [P] O `KindDef` é nomeado pelos jogos (sw1 70 vezes, pf 69, w4v3s 12, medido pela `/d5`): ou ele sobe para a camada do objeto, ou os jogos ganham outra forma de dar mais a um root type.
 - [P] A palavra `"type": "int"` dentro de um `Field` é um terceiro uso de "type".
-- [P] A chave `"species"` de uma Thing e os ids `Species.<nome>` do conteúdo mudam junto com a classe; no conteúdo dos `Ref` já existe uma chave `"fields"`, com outro sentido.
+- [P] No conteúdo dos `Ref` já existe uma chave `"fields"`, com outro sentido da nova chave `"fields"` de uma Thing.

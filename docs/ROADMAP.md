@@ -69,6 +69,7 @@ pra frente".
 | P39 | Os nomes na árvore | D60 |  |
 | P40 | O Python dos jogos | D61, D62, T24, T25 |  |
 | P41 | O mapa que tira | D63 |  |
+| P42 | As camadas e as peças | D64, D65, D66, D67, D68, D69, T26 |  |
 
 ## Backlog
 
@@ -170,11 +171,18 @@ pra frente".
 | D61 | [D] 2026-12-17 A `doc` e a inspeção de uma Thing (SPEC 25, linha 11; "5k"): uma chave `doc` opcional em toda Thing, lida em `__doc__`; `__file__`, o arquivo que a escreveu, e `__class__`, o `ThingType` dela; e um comando que mostra uma Thing resolvida, com os dados, o `__mro__` e de qual camada veio cada campo, o `help()` e o `dir()` do Python. Depois do D60 |  |
 | D62 | [D] 2026-12-17 O "você quis dizer" (SPEC 25, linha 11; "5k"): uma referência que não aponta para nada diz a Thing de nome mais parecido, como o Python recente sugere o nome certo no erro. Depois do D60 |  |
 | D63 | tcs:R14 · O `{"-": [...]}` tira chaves de um mapa herdado, como já tira do `has` (Diego, 2026-12-17, no J111 do tcs: "um blueprint filho pode acrescentar e tirar elementos facilmente"; "k"). Hoje o `Content.merge` só lê o `-` como operador de lista: sobre um mapa herdado, o `_list_operator` junta numa lista vazia e o mapa inteiro some (`resources/content/content.gd:127`). O tcs faz isso na sua `Species.layout`, com um `combine` próprio, enquanto isso |  |
+| D64 | [D] 2026-12-17 Os dois nomes (SPEC 26; Diego, 2026-12-17: "vamos com muita calma e nivel de detalhe, sem pressa"): `ThingType` vira `Type` ("Nao poderia ser so Type?") e `Species` vira `Field` ("o nome universal pra esse pattern é field"), com a chave `"species"` de uma Thing virando `"fields"` e os ids `Species.<nome>` virando `Field.<nome>` ("1k"). É só troca; em cima do D60 |  |
+| D65 | [D] 2026-12-17 O `Content` vira três (SPEC 26, linha 8): `Id`, o formato do id; `Merge`, a mescla e os operadores; `Names`, o índice dos nomes e o escopo, sem `static`. Depende do D64 |  |
+| D66 | [D] 2026-12-17 O `DefManager` vira três (SPEC 26, linha 8): `DefReader`, `DefLayers` e `DefDatabase`, que é dona do `Names`. Depende do D65 |  |
+| D67 | [D] 2026-12-17 A camada da linguagem ganha a pasta e o número (SPEC 26, linhas 4 a 7); o `Drive` perde as perguntas de conteúdo, que ficam em `God.things`; entra a porta `God.modules`; o `KindDef` sobe para a camada do objeto ("2k"). Depende do D66 |  |
+| D68 | [D] 2026-12-17 O `ThingCatalog` e o `ThingAssembler` viram `TypeTable` e `ThingFactory` (SPEC 26, linha 8). Depende do D67 |  |
+| D69 | [D] 2026-12-17 A `Thing` passa ao `Type` o que é igual para todas as instâncias: os dunders, a cadeia, os ouvidos escritos no `listens` (SPEC 26, linha 3). Depende do D68 |  |
 | T21 | [P] 2026-12-13 (do `/canon`, `.flow/canon/2026-12-13.md`; o autor: "rode o roadmap nessas notas e inclua na sequencia junto com os pedidos dos repos") a suíte numa CI: a cada push na `dev`, a suíte sem tela numa Godot 4.8 fixa, no GitHub; hoje ela só roda pelo `host.py` com a Godot do Steam, que já trocou de versão no meio de uma prova | 0.21.0 |
 | T22 | [P] 2026-12-13 (do `/canon`, `.flow/canon/2026-12-13.md`; o autor: "rode o roadmap nessas notas e inclua na sequencia junto com os pedidos dos repos") os docs sem a versão no nome: `docs/SPEC-0.18.md` (que já guarda as decisões da 0.19 e da 0.20) vira `docs/SPEC.md`, o `GUIA-0.18.md` (migração cumprida) vai para `docs/archive/` com o `test_guide` e o `old_names.py` apontando para lá, e o README e o `CLAUDE.md` dizem Godot 4.8, não 4.7 | 0.21.0 |
 | T23 | [P] 2026-12-13 (do `/canon`, `.flow/canon/2026-12-13.md`; o autor: "rode o roadmap nessas notas e inclua na sequencia junto com os pedidos dos repos") o atlas marcado como gerado: `docs/uml/*.html` (231 mil tokens, 83% dos tokens de docs) com `-diff linguist-generated` no `.gitattributes` | 0.21.0 |
 | T24 | [D] 2026-12-17 O tutorial, "o seu primeiro jogo" (SPEC 25, linha 11; "5k"): a doc do Python separa o tutorial da referência, e o README da lib é só referência. Para quem vem "do mundo" e conhece Python: um jogo pequeno do zero, sobre a demo, com a analogia do Python a cada passo |  |
 | T25 | [D] 2026-12-17 O Zen da D5Star (SPEC 25, linha 11; "5k"): umas dez linhas ao lado do postulado, como o PEP 20, que digam como a lib decide. As frases são do autor; a cabeça propõe a lista |  |
+| T26 | [D] 2026-12-17 O teto de tamanho entra na suíte: nenhum arquivo da lib acima de 4k tokens, a régua do canon e da `/d5` (SPEC 26, linha 10). Depende do D69 |  |
 
 ## Pedidos
 
