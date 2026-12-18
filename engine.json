@@ -2,7 +2,7 @@
   "parsers": "globals/drive/parser/parsers",
   "loaders": "globals/drive/loader/loaders",
   "validators": "globals/god/validator/validators",
-  "operators": "resources/content/operators",
+  "operators": "language/operators",
   "natives": {
     "Thing": "thing/data/thing.gd",
     "Mechanic": "thing/data/mechanic.gd",

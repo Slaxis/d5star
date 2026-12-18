@@ -15,7 +15,7 @@ const PLUGIN: String = "res://addons/d5star/plugin/d5star_plugin.gd"
 # Folders of the library that are not the library: its tests, its tools, its docs.
 const SKIP: Array[String] = ["tests/", "tools/", "docs/", ".git", ".godot", ".claude"]
 # The Drive and its services, the only ones that touch the disk (D14e).
-const DRIVE: Array[String] = ["globals/drive/", "resources/"]
+const DRIVE: Array[String] = ["globals/drive/", "resources/", "language/def_reader.gd"]
 # What opens, lists, loads or writes a file.
 const DISK: Array[String] = ["FileAccess", "DirAccess", "ResourceLoader", "ResourceSaver"]
 
@@ -144,15 +144,15 @@ func test_the_format_of_the_content_is_read_below_the_things(h: TestHelper) -> v
 # The language of the content is three classes, one job each (D65, SPEC 26): `Id` reads a text, `Merge` lays a layer
 # over another, `Names` is an index. Neither `Id` nor `Merge` names `Names`, and no index is static: each is an object.
 func test_the_three_have_one_job_each(h: TestHelper) -> void:
-	var id: String = FileAccess.get_file_as_string(LIBRARY + "resources/content/id.gd")
-	var merge: String = FileAccess.get_file_as_string(LIBRARY + "resources/content/merge.gd")
-	var names: String = FileAccess.get_file_as_string(LIBRARY + "resources/content/names.gd")
+	var id: String = FileAccess.get_file_as_string(LIBRARY + "language/id.gd")
+	var merge: String = FileAccess.get_file_as_string(LIBRARY + "language/merge.gd")
+	var names: String = FileAccess.get_file_as_string(LIBRARY + "language/names.gd")
 	h.assert_true(not id.is_empty() and not merge.is_empty() and not names.is_empty(), "the three are there")
 	h.assert_true(not _names_in(id).has("Names") and not _names_in(merge).has("Names"), "Id and Merge never name the index")
 	h.assert_true(not _names_in(id).has("Merge") and not _names_in(merge).has("Id"), "nor each other")
 	h.assert_true(not id.contains("static var") and not names.contains("static var") and not names.contains("static func"),
 		"Id keeps nothing, and the index is an object, with nothing static")
-	h.assert_true(not FileAccess.file_exists(LIBRARY + "resources/content/content.gd"), "and Content is gone")
+	h.assert_true(not FileAccess.file_exists(LIBRARY + "language/content.gd"), "and Content is gone")
 
 # A catalog made apart keeps its own index of the names (D65): a type it learns at runtime is found there, and the
 # game's index never knows it; God hands the catalog of the game the Drive's.
@@ -167,10 +167,10 @@ func test_a_catalog_apart_learns_its_own_names(h: TestHelper) -> void:
 # The DefManager is three pieces and a shell (D66): the reader names nothing it would build, the layers and the
 # database touch no disk, the database names neither of the others, and the shell only hands the work out.
 func test_each_piece_of_the_defs_has_one_job(h: TestHelper) -> void:
-	var reader: String = FileAccess.get_file_as_string(LIBRARY + "resources/manager/def_reader.gd")
-	var layers: String = FileAccess.get_file_as_string(LIBRARY + "resources/manager/def_layers.gd")
-	var database: String = FileAccess.get_file_as_string(LIBRARY + "resources/manager/def_database.gd")
-	var shell: String = FileAccess.get_file_as_string(LIBRARY + "resources/manager/def.gd")
+	var reader: String = FileAccess.get_file_as_string(LIBRARY + "language/def_reader.gd")
+	var layers: String = FileAccess.get_file_as_string(LIBRARY + "language/def_layers.gd")
+	var database: String = FileAccess.get_file_as_string(LIBRARY + "language/def_database.gd")
+	var shell: String = FileAccess.get_file_as_string(LIBRARY + "language/def_manager.gd")
 	h.assert_true(not reader.is_empty() and not layers.is_empty() and not database.is_empty(), "the three are there")
 	var built: Array[String] = []
 	for name: String in ["Def", "KindDef", "Names", "DefLayers", "DefDatabase"]:
