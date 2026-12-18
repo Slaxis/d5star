@@ -58,7 +58,7 @@ static func content() -> Array[Dictionary]:
 static func things_by_name(all_content: Array[Dictionary]) -> Dictionary:
 	var out: Dictionary = {}
 	for raw: Dictionary in all_content:
-		var id: String = String(raw.get("id", "")).strip_edges().to_lower()
+		var id: String = String(raw.get("id", "")).strip_edges()
 		if id == "" or (raw.size() < 2 and not id.contains(Thing.ID_DOT)) or Refs.declares(id):
 			continue
 		var own_name: String = Thing.name_of(id)
@@ -66,7 +66,7 @@ static func things_by_name(all_content: Array[Dictionary]) -> Dictionary:
 			continue
 		out[own_name] = raw
 		if id.contains(Thing.ID_DOT):
-			out[Content.key(id)] = raw    # by its qualname too: two Things may share a name (D60)
+			out[id] = raw    # by its qualname too: two Things may share a name (D60)
 	return out
 
 # A patch: a Thing that writes no def, no ancestor nor parent, only its name and
@@ -81,7 +81,7 @@ static func parent_of(raw: Dictionary) -> String:
 	var parent: String = Thing.parent_of(String(raw.get("id", "")))
 	if parent != "":
 		return parent
-	return String(raw.get("ancestor", "")).strip_edges().to_lower()
+	return String(raw.get("ancestor", "")).strip_edges()
 
 # Whether `script` is `base` or extends it.
 static func extends_script(script: Script, base: Script) -> bool:

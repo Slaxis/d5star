@@ -27,7 +27,7 @@ func validate(hub: ThingHub) -> Array[String]:
 func check(rows: Array[Dictionary], hub: ThingHub) -> Array[String]:
 	var issues: Array[String] = []
 	for raw: Dictionary in rows:
-		var id: String = String(raw.get("id", "")).strip_edges().to_lower()
+		var id: String = String(raw.get("id", "")).strip_edges()
 		if id == "":
 			continue
 		if raw.has(Thing.PRIORITY) and not _in_range(raw[Thing.PRIORITY]):
@@ -44,7 +44,7 @@ func check(rows: Array[Dictionary], hub: ThingHub) -> Array[String]:
 func stops(hub: ThingHub) -> Array[String]:
 	var found: Array[String] = []
 	for raw: Dictionary in content():
-		var id: String = String(raw.get("id", "")).strip_edges().to_lower()
+		var id: String = String(raw.get("id", "")).strip_edges()
 		if id == "":
 			continue
 		if raw.get(ON) is Array and _is_mechanic(id, hub):
@@ -57,12 +57,12 @@ func stops(hub: ThingHub) -> Array[String]:
 # Whether `id` is a mechanic, by its chain.
 static func _is_mechanic(id: String, hub: ThingHub) -> bool:
 	var chain: Array[StringName] = hub.lineage(id) if hub != null else [] as Array[StringName]
-	return not chain.is_empty() and chain.back() == &"mechanic"
+	return not chain.is_empty() and chain.back() == &"Mechanic"
 
 # Whether a map names an event, or every event.
 static func _names_events(written: Dictionary) -> bool:
 	for key: Variant in written:
-		var text: String = String(key).strip_edges().to_lower()
+		var text: String = String(key).strip_edges()
 		if text == String(Channel.ANY) or text.begins_with(Event.NATIVE + Thing.ID_DOT):
 			return true
 	return false
@@ -83,6 +83,6 @@ func _route(id: String, written: Variant, hub: ThingHub) -> Array[String]:
 	for one: Variant in (written as Array):
 		var named: String = String(one)
 		var lineage: Array[StringName] = hub.lineage(named) if hub != null else [] as Array[StringName]
-		if lineage.is_empty() or lineage.back() != &"mechanic":
+		if lineage.is_empty() or lineage.back() != &"Mechanic":
 			out.append("Thing '%s': '%s', in its route, is no mechanic" % [id, named])
 	return out

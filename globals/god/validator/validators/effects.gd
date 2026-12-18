@@ -19,14 +19,14 @@ func validate(hub: ThingHub) -> Array[String]:
 			if not RESERVED.has(String(key)):
 				fields[String(key)] = true
 	for raw: Dictionary in all_content:
-		var written: String = String(raw.get("id", "")).strip_edges().to_lower()
+		var written: String = String(raw.get("id", "")).strip_edges()
 		if written == "":
 			continue
 		var root: Array[StringName] = hub.lineage(written)
 		if root.is_empty():
 			continue
 		var mods: Variant = null
-		if root.back() == &"effect" or root.back() == StringName(Tag.NATIVE):
+		if root.back() == &"Effect" or root.back() == StringName(Tag.NATIVE):
 			mods = raw.get("mods")
 		elif root.back() == StringName(Event.NATIVE) and raw.get("effect") is Dictionary:
 			mods = (raw["effect"] as Dictionary).get("mods")

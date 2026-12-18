@@ -96,8 +96,7 @@ var __mro__: Array[String]:
 		if _mro_of != __qualname__:
 			_mro = [] as Array[String]
 			if catalog != null:
-				for q: String in catalog.mro(__qualname__):
-					_mro.append(Content.written(q))
+				_mro.assign(catalog.mro(__qualname__))
 			_mro_of = __qualname__
 		return _mro
 ## The module that wrote it first (D60); "" for a Thing no module wrote.
@@ -187,6 +186,9 @@ var _frozen: bool = false
 # The name of each id asked, as `is_` reads it (D16): the ids and the names of
 # the content, learned at the boot, and a few others, kept apart (D28).
 static var _name_keys: Kept = Kept.new()
+# Whether a chain ends with a path, by the path and then the qualname (D70): what `is_` with a dot asks on every
+# event, worked out once per boot.
+static var _path_ends: Dictionary = {}
 
 # --- Tools ---
 
@@ -212,15 +214,14 @@ static func parent_of(id: String) -> String:
 
 ## Normalises leaf values so consumers don't have to handle case / whitespace
 ## differences on every read. Static, so Type and others can call it
-## without owning a Thing. An id with its type (D21, sw1:R10), a word with a
-## dot and no space whose first letter is a capital, `Event.phase.act`, keeps
-## its type as content writes it, and only the rest goes to lower case:
-## `MapTemplate.Ilha` reads `MapTemplate.ilha`, the same id read raw.
+## without owning a Thing. An id with its root type (D21, sw1:R10, D70), a word
+## with a dot and no space whose first letter is a capital, `Event.phase.act`,
+## reads as content writes it.
 static func format_attr(value: Variant) -> Variant:
 	if value is String:
 		var text: String = String(value).strip_edges()
-		if text.contains(ID_DOT) and not text.contains(" ") and text[0] != text[0].to_lower():
-			return Content.written(text)
+		if text.contains(ID_DOT) and not text.contains(" ") and Content.is_absolute(text):
+			return text
 		return text.to_lower()
 	return value
 
@@ -391,7 +392,7 @@ func is_(name: StringName = &"") -> Variant:
 		var carried: Array[Tag] = _is.duplicate()
 		return carried
 	if String(name).contains(ID_DOT):
-		return _is_path(Content.key(String(name)))
+		return _is_path(String(name).strip_edges())
 	var key: Variant = _name_keys.find(name)
 	if key == null:
 		key = Thing.key_of(String(name))
@@ -405,14 +406,26 @@ func is_(name: StringName = &"") -> Variant:
 			return true
 	return false
 
-# Whether a path, `Groove.polka` or `polka.light`, is one its chain ends with,
-# or one of a Tag it carries (D60).
+# Whether a path is one of its chain, or of a Tag it carries (D60): with a
+# capital, `Groove.polka`, that qualname (D70); else one its chain ends with,
+# `polka.light`.
 func _is_path(path: String) -> bool:
 	if catalog == null:
 		return false
-	for q: String in catalog.mro(__qualname__):
-		if Content.matches(q, path):
-			return true
+	var by_q: Variant = _path_ends.get(path)
+	if by_q == null:
+		by_q = {}
+		_path_ends[path] = by_q
+	var ends: Variant = (by_q as Dictionary).get(__qualname__)
+	if ends == null:
+		ends = false
+		for q: String in catalog.mro(__qualname__):
+			if Content.matches(q, path):
+				ends = true
+				break
+		(by_q as Dictionary)[__qualname__] = ends
+	if ends:
+		return true
 	for tag: Tag in _is:
 		for q: String in catalog.mro(tag.__qualname__):
 			if Content.matches(q, path) and not Drive.is_native(q):
@@ -664,18 +677,12 @@ func _freeze() -> void:
 	for one: Thing in all:
 		one._frozen = true
 
-# The path a listened id says beyond its name (D60), as the library keeps it:
-# `phase.end` in `Event.phase.end`, `phase.end` itself; "" for a name, or a type
-# and a name, `Event.end`, which hear every `end`.
+# The path a listened id says (D60, D70): `phase.end`, heard in every chain
+# that ends so; `Event.phase.end` or `Event.end`, anchored at the root by its
+# capital, heard only as itself; "" for a name, which hears every Thing of it.
 static func _path_of(id: String) -> String:
 	var text: String = id.strip_edges()
-	var at: int = text.find(ID_DOT)
-	if at < 0:
-		return ""
-	var typed: bool = text[0] != text[0].to_lower()
-	if typed and not text.substr(at + 1).contains(ID_DOT):
-		return ""
-	return Content.key(text)
+	return text if text.contains(ID_DOT) else ""
 
 # The names the content writes, learned at the boot (D28): each id and each
 # name, by its text and by its StringName, as `is_` and `key_of` ask them.
@@ -687,6 +694,7 @@ static func _learn(ids: Array[String]) -> void:
 
 static func _names_open() -> void:
 	_name_keys.open()
+	_path_ends.clear()
 
 static func _names_close() -> void:
 	_name_keys.close()

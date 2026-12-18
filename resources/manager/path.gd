@@ -35,7 +35,7 @@ func configure(config: Dictionary) -> void:
 	var given: Variant = config.get("natives", {})
 	if given is Dictionary:
 		for id: Variant in (given as Dictionary):
-			natives[String(id).strip_edges().to_lower()] = String((given as Dictionary)[id])
+			natives[String(id).strip_edges()] = String((given as Dictionary)[id])    # as its class is named, `StarThing` (D70)
 	scene_dir_id = String(config.get("scene_dir", scene_dir_id))
 	game_config_name = String(config.get("game_config", game_config_name))
 
@@ -210,7 +210,7 @@ func operators_root() -> String:
 
 # The script of a native Thing, by its id; "" when no lib registers that id.
 func native_script(id: String) -> String:
-	var path: String = String(natives.get(String(id).strip_edges().to_lower(), ""))
+	var path: String = String(natives.get(String(id).strip_edges(), ""))
 	if path == "":
 		return ""
 	return path if path.begins_with(RES_ROOT) else engine_root + "/" + path

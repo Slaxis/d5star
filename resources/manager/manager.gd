@@ -14,4 +14,4 @@ func on_module_changed(_module_id: String, _content_roots: Array[String], _modul
 	pass
 
 func _key(id: String) -> String:
-	return Content.key(id)
+	return id.strip_edges().to_lower()    # an id of the disk, a file's or a module's

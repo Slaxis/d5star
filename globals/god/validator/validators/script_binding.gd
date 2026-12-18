@@ -18,12 +18,12 @@ class_name ScriptBindingValidator
 
 func validate(_hub: ThingHub) -> Array[String]:
 	var issues: Array[String] = []
-	if Drive.script_by_id("thing") == null and Drive.script_by_id("mechanic") == null:
+	if Drive.script_by_id("Thing") == null and Drive.script_by_id("Mechanic") == null:
 		return issues   # engine bases missing — Loader/ancestor validators cover that
 	var all_content: Array[Dictionary] = content()
 	var by_name: Dictionary = things_by_name(all_content)
 	for raw: Dictionary in all_content:
-		var written: String = String(raw.get("id", "")).strip_edges().to_lower()
+		var written: String = String(raw.get("id", "")).strip_edges()
 		var id: String = Thing.name_of(written)
 		if id == "" or (raw.size() < 2 and not written.contains(Thing.ID_DOT)):
 			continue
@@ -47,10 +47,10 @@ func validate(_hub: ThingHub) -> Array[String]:
 # The native whose script a Thing's own must extend: the native its chain
 # goes up to; `thing` for a name with no chain, or a chain that loops.
 func _root(raw: Dictionary, by_name: Dictionary, seen: Array) -> String:
-	var written: String = String(raw.get("id", "")).strip_edges().to_lower()
+	var written: String = String(raw.get("id", "")).strip_edges()
 	var id: String = Thing.name_of(written)
 	if not written.contains(Thing.ID_DOT) or seen.has(id):
-		return "thing"
+		return "Thing"
 	var parent: String = Thing.parent_of(written)
 	if Drive.is_native(parent):
 		return parent

@@ -32,7 +32,7 @@ class_name Field
 ## The field where a Thing declares the Field of each field.
 const KEY := "fields"
 ## The native at the root of every Field of the content.
-const NATIVE := "field"
+const NATIVE := "Field"
 ## The words of `type`, each a Field of its own when a declaration names it.
 const TYPES: Array[String] = ["any", "int", "float", "text", "bool", "list", "map", "thing", "ref"]
 ## The hooks of a Field, which its script may override.

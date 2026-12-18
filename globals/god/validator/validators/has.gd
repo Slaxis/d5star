@@ -32,8 +32,8 @@ const EARS: Array[String] = ["listens", "priority"]
 # What no Thing has, with why (D17): a Thing whose native's
 # script is one of these, or a heir of one, as a Match is a Universe (D11a, D13a).
 const NEVER_HAD: Dictionary = {
-	&"event": "an event happens and is gone",
-	&"universe": "a universe holds a game and sits inside nothing",
+	&"Event": "an event happens and is gone",
+	&"Universe": "a universe holds a game and sits inside nothing",
 }
 
 func validate(hub: ThingHub) -> Array[String]:
@@ -48,7 +48,7 @@ func validate(hub: ThingHub) -> Array[String]:
 ## (`Validator.things_by_name`).
 func issues_of(raw: Dictionary, by_name: Dictionary, hub: ThingHub) -> Array[String]:
 	var issues: Array[String] = []
-	var id: String = String(raw.get("id", "")).strip_edges().to_lower()
+	var id: String = String(raw.get("id", "")).strip_edges()
 	if id == "":
 		return issues
 	for named: String in _listed(raw, KEY):
@@ -81,7 +81,7 @@ func _listed(raw: Dictionary, field: String) -> Array[String]:
 			else:
 				items.append(key)
 	for one: Variant in items:
-		var id: String = String(one).strip_edges().to_lower()
+		var id: String = String(one).strip_edges()
 		if id != "" and not out.has(id):
 			out.append(id)
 	return out
@@ -100,7 +100,7 @@ func _fields(hub: ThingHub, id: String, named: String, written: Variant) -> Arra
 		return out
 	var given: Variant = null
 	for key: Variant in (written as Dictionary):
-		if String(key).strip_edges().to_lower() == named and not _operates(String(key), (written as Dictionary)[key]):
+		if String(key).strip_edges() == named and not _operates(String(key), (written as Dictionary)[key]):
 			given = (written as Dictionary)[key]
 	if given == null:
 		return out
@@ -139,7 +139,7 @@ func stops(hub: ThingHub) -> Array[String]:
 ## `by_name` (`Validator.things_by_name`).
 func stops_of(raw: Dictionary, by_name: Dictionary, hub: ThingHub) -> Array[String]:
 	var out: Array[String] = []
-	var id: String = String(raw.get("id", "")).strip_edges().to_lower()
+	var id: String = String(raw.get("id", "")).strip_edges()
 	if id == "" or hub == null:
 		return out
 	for named: String in _listed(raw, KEY):
@@ -152,7 +152,7 @@ func stops_of(raw: Dictionary, by_name: Dictionary, hub: ThingHub) -> Array[Stri
 			out.append("Thing '%s': '%s', in its is, is no Tag: write it in 'has'" % [id, named])
 	var own: Array[StringName] = hub.lineage(id)
 	if not own.is_empty() and _extends(own.back(), Tag.NATIVE):
-		if _extends(own.back(), "effect"):
+		if _extends(own.back(), "Effect"):
 			if raw.has("lends"):
 				out.append("Thing '%s': an Effect writes 'lends': what it brings is its 'has' (D31): write 'has'" % id)
 		else:

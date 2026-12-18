@@ -60,7 +60,7 @@ extends Thing
 class_name Event
 
 ## The native at the root of every event of the content.
-const NATIVE := "event"
+const NATIVE := "Event"
 ## The field of a definition that says where it starts: mechanics of `route`.
 const ROUTE := "route"
 

@@ -6,8 +6,8 @@
 extends Validator
 class_name TransitionValidator
 
-const DEF := "transition"
-const FLOW := "flow"
+const DEF := "Transition"
+const FLOW := "Flow"
 # The keys of a flow that name a transition, as the Flow reads them (`Flow.TRANSITION`, `Flow.WITH`): the Flow is a
 # layer above.
 const OWN := "transition"
@@ -16,7 +16,7 @@ const WITH := "with"
 func validate(hub: ThingHub) -> Array[String]:
 	var issues: Array[String] = []
 	for raw: Dictionary in content():
-		var written: String = String(raw.get("id", "")).strip_edges().to_lower()
+		var written: String = String(raw.get("id", "")).strip_edges()
 		if written.begins_with(DEF + "."):
 			issues.append_array(Transition.problems(written, raw))
 		elif written.begins_with(FLOW + "."):
@@ -45,5 +45,5 @@ func _named(flow: Dictionary) -> Array[String]:
 	return out
 
 func _is_transition(hub: ThingHub, name: String) -> bool:
-	var key: String = name.strip_edges().to_lower()
+	var key: String = name.strip_edges()
 	return hub.resolve_type(key) != null and hub.lineage(key).has(StringName(DEF))

@@ -11,7 +11,7 @@ func validate(hub: ThingHub) -> Array[String]:
 		return issues
 	var done: Dictionary = {}
 	for raw: Dictionary in content():
-		var id: String = String(raw.get("id", "")).strip_edges().to_lower()
+		var id: String = String(raw.get("id", "")).strip_edges()
 		var name: String = Thing.name_of(id)
 		if name == "" or done.has(name) or not raw.has(HasValidator.KEY):
 			continue
@@ -44,6 +44,6 @@ func issues_of(id: String, thing: Thing) -> Array[String]:
 func _has_a_part(hub: ThingHub, type: Type) -> bool:
 	for named: String in type.has:
 		var chain: Array[StringName] = hub.lineage(named)
-		if not chain.is_empty() and chain.back() == &"star_thing":
+		if not chain.is_empty() and chain.back() == &"StarThing":
 			return true
 	return false

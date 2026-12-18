@@ -90,7 +90,7 @@ func _swap() -> void:
 # One Thing, by its id, put in unless one of its name is there, and the
 # fields given to it, a writing after those before.
 func _plug_one(one: Variant, fields: Variant) -> void:
-	var id: String = String(one).strip_edges().to_lower()
+	var id: String = String(one).strip_edges()
 	if id == "":
 		return
 	var name: String = Thing.name_of(id)
@@ -111,7 +111,7 @@ func _operate(op: ThingOperator, items: Array) -> void:
 	var given: Array = []
 	var spelled: Dictionary = {}    # name -> the id as the operation wrote it
 	for one: Variant in items:
-		var id: String = String(one).strip_edges().to_lower()
+		var id: String = String(one).strip_edges()
 		if id != "":
 			given.append(Thing.name_of(id))
 			spelled[Thing.name_of(id)] = id

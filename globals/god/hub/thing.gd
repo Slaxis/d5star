@@ -50,7 +50,7 @@ func on_module_changed(_module_id: String) -> void:
 		for name: String in _names():
 			if not names.has(name):
 				names.append(name)
-		_catalog.compile(names, _written())
+		_catalog.compile(names)
 
 func _run_validation() -> void:
 	for issue: String in validate():
@@ -147,10 +147,7 @@ func lineage(id: String, root: String = "") -> Array[StringName]:
 ## The qualnames a Thing inherits, itself first, as content writes them, up to
 ## the native at the root of its chain (D60): Python's `__mro__`.
 func mro(id: String) -> Array[String]:
-	var out: Array[String] = []
-	for q: String in _catalog.mro(id):
-		out.append(Content.written(q))
-	return out
+	return _catalog.mro(id).duplicate()
 
 ## The qualname a reference finds, as content writes it (D60): `Groove.polka.light`
 ## for `polka.light`; the reference itself when no Thing has it.
@@ -176,7 +173,7 @@ func definition(id: String) -> Thing:
 # and the Thing `id` names is, when it is not. Worked out once per template; the
 # array is shared, so read it and never change it.
 func family(id: String) -> Array[StringName]:
-	var q: String = Content.key(_catalog.qualname_of(id))
+	var q: String = _catalog.qualname_of(id)
 	_families_lock.lock()
 	var known: Variant = _families.get(q)
 	_families_lock.unlock()
@@ -266,20 +263,11 @@ func _names() -> Array[String]:
 			for q: String in kind.qualnames():
 				seen[q] = true
 	for spec: Dictionary in _catalog.runtime_specs():
-		seen[Content.key(String(spec.get("id", "")))] = true
+		seen[String(spec.get("id", "")).strip_edges()] = true
 	seen.erase("")
 	var out: Array[String] = []
 	out.assign(seen.keys())
 	out.sort()
-	return out
-
-# The ids of the Things of the active modules as content writes them (D28,
-# D60), `Mechanic.jogador.maquina`: how a `has`, a `listens` and a draw ask the
-# catalog for one, learned at the boot.
-func _written() -> Array[String]:
-	var out: Array[String] = []
-	for q: String in _names():
-		out.append(Content.written(q))
 	return out
 
 # --- Script lookup (Thing-specific) ---

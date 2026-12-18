@@ -28,7 +28,7 @@ func _put(owner: Thing, type: Type, ids: Array[String], given: Dictionary, catal
 	var type_id: String = type.__qualname__
 	for id: String in ids:
 		# By the scope of its host (D60), found when the type was resolved.
-		var made: RefCounted = catalog.create(type.found.get(id, id), Content.key(type_id))
+		var made: RefCounted = catalog.create(type.found.get(id, id), type_id)
 		if not made is Thing:
 			Log.log(self, "warning", "ThingAssembler: '%s', in the %s of '%s', is no Thing." % [id, key, type_id])
 			continue

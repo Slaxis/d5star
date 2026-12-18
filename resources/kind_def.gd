@@ -20,7 +20,7 @@ var _qualnames: Dictionary = {}  # key -> its qualname, as the library keeps it 
 # same name, each of them takes the shortest end of its qualname that tells it
 # apart, `polka.light` and `baiao.light`, and keeps its place.
 func add_thing(thing: Dictionary) -> void:
-	var q: String = Content.key(String(thing["id"]))
+	var q: String = String(thing["id"]).strip_edges()
 	var name: String = Content.name_of(q)
 	var group: Array[String] = [q]
 	for key: String in _qualnames:
@@ -81,7 +81,7 @@ func qualnames() -> Array[String]:
 # The key a reference finds in the table: the key itself, or the one whose
 # qualname the reference ends; "" when none, or two.
 func _key_of(ref: String) -> String:
-	var k: String = Content.key(ref)
+	var k: String = ref.strip_edges()
 	if _things.has(k):
 		return k
 	var found: String = ""

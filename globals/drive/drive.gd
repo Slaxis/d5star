@@ -467,10 +467,12 @@ func script_by_id(id: String) -> Script:
 	var pm: PathManager = _m(PathManager.ID) as PathManager
 	if rm == null or pm == null:
 		return null
-	var key: String = String(id).strip_edges().to_lower()
+	# A native by its name, `Thing` (D70); a script of the content by its file,
+	# which is named in snake case.
+	var key: String = String(id).strip_edges()
 	var path: String = pm.native_script(key)
 	if path == "" and key != "":
-		path = pm.content_path(key, "gd")
+		path = pm.content_path(key.to_lower(), "gd")
 	if path == "":
 		return null
 	return rm.load_resource(path) as Script

@@ -38,7 +38,7 @@ static func universe_error(id: String) -> String:
 	if not Drive.is_native(root):
 		return "The universe '%s' is no Thing of the module." % id
 	if not Validator.extends_script(Drive.script_by_id(root), Universe):
-		return "The universe '%s' is no heir of 'universe': its chain ends in '%s'." % [id, root]
+		return "The universe '%s' is no heir of 'Universe': its chain ends in '%s'." % [id, root]
 	return ""
 
 # Makes the universe `id` and starts it with `match_seed`: it sends `started`,
@@ -82,7 +82,7 @@ Modules: " + ", ".join(ids))
 			return
 	# The flows of screens are Things of the Def `flow`, which D5Star infers.
 	var flow_id: String = the_rules.get_flow()
-	var flows: KindDef = Drive.def("flow") as KindDef
+	var flows: KindDef = Drive.def("Flow") as KindDef
 	var flow_data: Dictionary = flows.get_thing(flow_id) if flows != null else {}
 	if flow_data.is_empty():
 		_boot_error("Flow '" + flow_id + "' not found — no Thing of the module with \"def\": \"flow\" has that id.")

@@ -55,7 +55,7 @@ func validate(hub: ThingHub) -> Array[String]:
 	_read_natives()
 	var done: Dictionary = {}
 	for raw: Dictionary in content():
-		var written: String = String(raw.get("id", "")).strip_edges().to_lower()
+		var written: String = String(raw.get("id", "")).strip_edges()
 		var id: String = Thing.name_of(written)
 		if id == "" or Drive.is_native(id) or done.has(id):
 			continue

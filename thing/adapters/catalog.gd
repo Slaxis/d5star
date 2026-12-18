@@ -63,7 +63,6 @@ var _mros: Kept = Kept.new()
 # The names of the Things of the content, as the last `compile` took them, and
 # whether it compiled: a type registered after it compiles again.
 var _names: Array[String] = []
-var _written: Array[String] = []
 var _compiled: bool = false
 var _holding: bool = false
 
@@ -82,7 +81,6 @@ func reset() -> void:
 	_prototypes.wipe()
 	_runtime_specs.clear()
 	_names = []
-	_written = []
 	_compiled = false
 	_forget_chains()
 
@@ -105,9 +103,8 @@ func _forget_chains() -> void:
 ## frozen; and the names are learned. Then every table closes: from here on
 ## they are only read. The hub calls it at the boot, after the validation, on
 ## the main thread.
-func compile(names: Array[String], written: Array[String] = []) -> void:
+func compile(names: Array[String]) -> void:
 	_names = names.duplicate()
-	_written = written.duplicate()
 	_compiled = true
 	_compile()
 
@@ -119,8 +116,7 @@ func _compile() -> void:
 	Thing._names_open()
 	Field._open()
 	var all: Array[String] = []
-	for name: String in _names:
-		all.append(Content.key(name))
+	all.assign(_names)
 	for key: Variant in _runtime_specs:
 		if not all.has(String(key)):
 			all.append(String(key))
@@ -129,15 +125,12 @@ func _compile() -> void:
 	var learned: Array[String] = []
 	for name: String in all:
 		var type: Type = _resolve_type(name)
-		if type == null or Content.key(type.__qualname__) != name:
+		if type == null or type.__qualname__ != name:
 			continue
 		learned.append(name)
-		learned.append(type.__qualname__)
 		learned.append(Content.name_of(name))
 		var chain: Array[StringName] = lineage(name)
-		lineage(type.__qualname__)
 		lineage(name, Event.NATIVE)
-		lineage(type.__qualname__, Event.NATIVE)
 		if Content.resolve(Content.name_of(name)) == name:
 			lineage(Content.name_of(name))
 			lineage(Content.name_of(name), Event.NATIVE)
@@ -151,11 +144,6 @@ func _compile() -> void:
 			events.append(name)
 		elif chain.has(StringName(Field.NATIVE)):
 			kinds.append(name)
-	for id: String in _written:
-		if resolve_type(id) != null:
-			learned.append(id)
-			lineage(id)
-			lineage(id, Event.NATIVE)
 	for id: String in learned:
 		_found.keep(id, _q(id))
 		qualname_of(id)
@@ -210,7 +198,7 @@ func _script(script_id: String) -> Script:
 # for a name two have, the file of the longest end of its chain first,
 # `polka.light.gd`, then the shorter ones, then its name. "" when none.
 func _script_for(q: String) -> String:
-	var words: PackedStringArray = Content.key(q).split(Thing.ID_DOT)
+	var words: PackedStringArray = q.split(Thing.ID_DOT)
 	if words.is_empty() or q == "":
 		return ""
 	var name: String = words[words.size() - 1]
@@ -247,7 +235,7 @@ func _resolve_script_id(base: Type, parent: Type) -> String:
 	var above: String = _script_for(base.__base__) if base.__base__ != "" else ""
 	if above != "":
 		return above
-	var base_name: String = "thing"
+	var base_name: String = "Thing"
 	if _has_script(base_name):
 		return base_name
 	Log.log(self, "error", "ThingCatalog: base script '%s' not found." % base_name)
@@ -255,8 +243,8 @@ func _resolve_script_id(base: Type, parent: Type) -> String:
 
 func _parse_type(raw: Dictionary) -> Type:
 	var type: Type = Type.new()
-	type.__qualname__ = Content.written(String(raw.get(KEY_ID, "")))
-	type.__base__ = Content.written(String(raw.get(KEY_ANCESTOR, "")))
+	type.__qualname__ = String(raw.get(KEY_ID, "")).strip_edges()
+	type.__base__ = String(raw.get(KEY_ANCESTOR, "")).strip_edges()
 	type.is_abstract = bool(raw.get(KEY_ABSTRACT, false))
 	_plug(type, raw)
 	var data: Dictionary = {}
@@ -283,7 +271,7 @@ func _q(ref: String, near: String = "") -> String:
 		var hit: Variant = _found.find(ref)
 		if hit != null:
 			return hit
-	var k: String = Content.key(ref)
+	var k: String = ref.strip_edges()
 	if k == "" or Content.knows(k) or _runtime_specs.has(k) or Drive.is_native(k):
 		return k
 	var found: String = Content.resolve(k, near)
@@ -361,7 +349,7 @@ func _resolve_type(key: String) -> Type:
 func _resolve(base: Type) -> Type:
 	var parent: Type = null
 	if base.__base__ != "":
-		parent = _resolve_type(Content.key(base.__base__))
+		parent = _resolve_type(base.__base__)
 		if parent == null and _script_for(base.__base__) == "":
 			Log.log(self, "error", "ThingCatalog: ancestor type not found: " + base.__base__)
 			return null
@@ -410,7 +398,7 @@ func register_runtime_type(spec: Dictionary, replace: bool = true) -> Type:
 	if spec.is_empty():
 		return null
 	var raw: Dictionary = spec.duplicate(true)
-	var type_id: String = Content.key(String(raw.get(KEY_ID, "")))
+	var type_id: String = String(raw.get(KEY_ID, "")).strip_edges()
 	if type_id == "":
 		return null
 	for table: Kept in _tables():
@@ -423,7 +411,7 @@ func register_runtime_type(spec: Dictionary, replace: bool = true) -> Type:
 		above = type_id.substr(0, type_id.rfind(Thing.ID_DOT))
 		type_id = Thing.name_of(type_id)
 	elif raw.has(KEY_ANCESTOR):
-		above = Content.key(String(raw[KEY_ANCESTOR]))
+		above = String(raw[KEY_ANCESTOR]).strip_edges()
 	if above != "":
 		above = _q(above)
 		raw[KEY_ANCESTOR] = above
@@ -522,13 +510,13 @@ func qualname_of(id: String) -> String:
 	if known != null:
 		return known
 	var q: String = _q(id)
-	var out: String = Content.written(q) if Content.knows(q) or _runtime_specs.has(q) else id
+	var out: String = q if Content.knows(q) or _runtime_specs.has(q) else id
 	_qualnames.keep(id, out)
 	return out
 
-## The qualnames a Thing inherits, itself first, as the library keeps them, up
-## to the native at the root of its chain (D60), Python's `__mro__`:
-## `["groove.polka.light", "groove.polka"]`, `["mechanic.voo", "mechanic"]`.
+## The qualnames a Thing inherits, itself first, as content writes them (D70),
+## up to the native at the root of its chain (D60), Python's `__mro__`:
+## `["Groove.polka.light", "Groove.polka", "Groove"]`, `["Mechanic.voo", "Mechanic"]`.
 ## A Thing right under a Def of the game ends with the Def. A reference no
 ## module wrote gives itself and the parent its id says.
 func mro(id: String, near: String = "") -> Array[String]:
@@ -544,7 +532,7 @@ func mro(id: String, near: String = "") -> Array[String]:
 		if Drive.is_native(q):
 			break
 		var type: Type = _resolve_type(q)
-		var up: String = Content.key(type.__base__) if type != null else ""
+		var up: String = type.__base__ if type != null else ""
 		if up == "" and first and q.contains(Thing.ID_DOT):
 			up = q.substr(0, q.rfind(Thing.ID_DOT))    # the parent its id says, a Def of the game
 		first = false
@@ -576,6 +564,15 @@ func definition(id: String) -> Thing:
 		_definitions.keep(q, known)
 	return known as Thing if known is Thing else null
 
+# The id a reference in snake case was meant to be, `Thing.bola` for
+# `thing.bola`, when a Thing has it (D70); else "".
+func _snake(ref: String) -> String:
+	var text: String = ref.strip_edges()
+	if not text.contains(Thing.ID_DOT) or Content.is_absolute(text):
+		return ""
+	var meant: String = Content.with_capital(text)
+	return meant if Content.knows(meant) or _runtime_specs.has(meant) or Drive.is_native(meant) else ""
+
 func get_type(type_id: String) -> Type:
 	return _get_type(_q(type_id))
 
@@ -596,13 +593,16 @@ func create(type_id: String, near: String = "") -> RefCounted:
 		var found: Array[String] = Content.candidates(type_id)
 		if found.size() > 1 and not Content.knows(type_id):
 			Log.log(self, "error", "ThingCatalog: '%s' is %s: write the path that tells them apart (D60)" % [
-				type_id, " or ".join(found.map(func(q: String) -> String: return "'%s'" % Content.written(q)))])
+				type_id, " or ".join(found.map(func(q: String) -> String: return "'%s'" % q))])
+		elif found.is_empty() and _snake(type_id) != "":
+			Log.log(self, "error", "ThingCatalog: no Thing is '%s': a root type has a capital, write '%s' (D70)" % [
+				type_id, _snake(type_id)])
 		return null
 	if type.is_abstract:
 		Log.log(self, "warning",
 			"ThingCatalog: cannot instantiate abstract type '%s' (template only)" % type.__qualname__)
 		return null
-	var key: String = Content.key(type.__qualname__)
+	var key: String = type.__qualname__
 	var proto: RefCounted = _prototypes.find(key) as RefCounted
 	if proto != null:
 		if proto.has_method("clone"):

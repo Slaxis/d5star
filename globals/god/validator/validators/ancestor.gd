@@ -15,7 +15,7 @@ func validate(_hub: ThingHub) -> Array[String]:
 	var all_content: Array[Dictionary] = content()
 	var known: Dictionary = things_by_name(all_content)
 	for raw: Dictionary in all_content:
-		var id: String = String(raw.get("id", "")).strip_edges().to_lower()
+		var id: String = String(raw.get("id", "")).strip_edges()
 		var anc: String = parent_of(raw)
 		if id == "" or anc == "":
 			continue

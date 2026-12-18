@@ -26,7 +26,7 @@
 # The chain is the only format (D9b, sw1:R4): a Thing writes no `def` and no
 # `ancestor`, and its chain must be the whole one, its parent's chain and its
 # name: `Raquete.esquerda` is no id when `raquete` is `Thing.raquete`. The root
-# is the def, the type, written in CamelCase and kept in snake case (D19): a
+# is the def, the root type, written and kept with its capital (D19, D70): a
 # native Thing that a lib registers (`natives` in engine.json and d5star.json),
 # the parent of the Things written right under it; or a Def of the game,
 # provided or inferred, which gives its Things no data (`Flow` in
@@ -37,7 +37,12 @@
 # declarations of `Ref` are placed apart (D22, sw1:R11): their names are the
 # types they speak of, never a Thing's, so `Ref.hexel` and `Hexel.hexel` both
 # live, and the catalog never reads a declaration. The qualnames, with the
-# module that wrote each, go to `Content.know`, which finds a Thing by a path.
+# module that wrote each, go to `Content.use`, which finds a Thing by a path.
+#
+# A provided Def that holds Things, a KindDef, is the table of a root type, and
+# takes its name from its file as Python names a class in its module (D70):
+# `map_template.gd` is the Def `MapTemplate`. A Def of data keeps the name of
+# its file, `rules`: it is no type.
 #
 # Mesclar (J188): the Things read with one name and one def are the layers of
 # one Thing, as Caves of Qud merges a blueprint: each changes only what it
@@ -67,7 +72,7 @@ const GONE: Dictionary = {
 	"mechanics": "what a Thing has is its 'has' (D9c)",
 	"parts": "what a Thing has is its 'has' (D9c)",
 	"inside": "what a Thing has is its 'has' (D30): write 'has'",
-	"kind": "a Thing is what its chain says, and a mechanic is a heir of 'mechanic' (D9c)",
+	"kind": "a Thing is what its chain says, and a mechanic is a heir of 'Mechanic' (D9c)",
 }
 
 func manager_id() -> String: return ID
@@ -91,9 +96,10 @@ func configure(config: Dictionary) -> void:
 	var given: Variant = config.get("natives", {})
 	if given is Dictionary:
 		for id: Variant in (given as Dictionary):
-			natives.append(_key(String(id)))
+			natives.append(String(id).strip_edges())
 
 var _scripts: Dictionary = {}
+var _files: Dictionary = {}         # def id -> the name of its file, `MapTemplate` -> `map_template` (D70)
 var _defs: Dictionary = {}
 var _base_json: Dictionary = {}
 var _inferred: Array[String] = []    # the KindDefs inferred for the active modules
@@ -147,8 +153,8 @@ func _scan_defs(root: String) -> void:
 	for entry: String in entries.call(root)["files"]:
 		if entry.get_extension().to_lower() != GD_EXT:
 			continue
-		var def_id: String = _key(entry.get_basename())
-		if def_id == "":
+		var file: String = entry.get_basename().strip_edges().to_lower()
+		if file == "":
 			continue
 		var script_path: String = root + "/" + entry
 		var script: GDScript = load(script_path) as GDScript
@@ -158,9 +164,11 @@ func _scan_defs(root: String) -> void:
 		if not instance is Def:
 			continue
 		var def: Def = instance as Def
+		var def_id: String = Content.type_of_file(file) if def is KindDef else file
 		def.def_id = def_id
 		_scripts[def_id] = script
-		var json_path: String = root + "/" + def_id + "." + JSON_EXT
+		_files[def_id] = file
+		var json_path: String = root + "/" + file + "." + JSON_EXT
 		var raw: Dictionary = _read_json(json_path)
 		_base_json[def_id] = raw
 		if not raw.is_empty():
@@ -183,7 +191,7 @@ func _reset_def(def_id: String) -> void:
 
 func _apply_override(def_id: String, content_roots: Array[String]) -> void:
 	for root: String in content_roots:
-		var script_path: String = root + "/" + system_subdir + "/" + def_id + "." + GD_EXT
+		var script_path: String = root + "/" + system_subdir + "/" + String(_files.get(def_id, def_id)) + "." + GD_EXT
 		if not ResourceLoader.exists(script_path):
 			continue
 		var script: GDScript = load(script_path) as GDScript
@@ -201,7 +209,7 @@ func _apply_override(def_id: String, content_roots: Array[String]) -> void:
 		break
 	var overrides: Array[Dictionary] = []
 	for root: String in content_roots:
-		var json_path: String = root + "/" + system_subdir + "/" + def_id + "." + JSON_EXT
+		var json_path: String = root + "/" + system_subdir + "/" + String(_files.get(def_id, def_id)) + "." + JSON_EXT
 		var raw: Dictionary = _read_json(json_path)
 		if not raw.is_empty():
 			overrides.append(raw)
@@ -254,7 +262,7 @@ func paths_of(thing_id: String) -> Array[String]:
 # The qualname a reference finds (D60), or the reference as it is kept when it
 # finds none: a declaration of `Ref`, a native.
 func _found(ref: String) -> String:
-	var key: String = _key(ref)
+	var key: String = ref.strip_edges()
 	if _things.has(key):
 		return key
 	var q: String = Content.resolve(ref, "", _index)
@@ -289,7 +297,7 @@ func thing_names() -> Array[String]:
 
 func layers(thing_id: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var key: String = _key(thing_id)
+	var key: String = thing_id.strip_edges()
 	if Refs.declares(key):
 		return out    # a declaration is no Thing of the catalog (D22)
 	var written: Variant = _things.get(_found(key), null)
@@ -350,11 +358,16 @@ func _take(raw: Dictionary, path: String, fallback_id: String, found: Array[Dict
 		raw[KEY_ID] = fallback_id
 	var entry: Dictionary = { "thing": raw, "path": path }
 	var raw_id: String = String(raw[KEY_ID]).strip_edges()
-	if not Content.typed(raw_id):
+	if raw_id.contains(Content.ID_DOT) and not Content.is_absolute(raw_id):
 		_error(path, "'%s' writes no type: the first word of an id is its type, in CamelCase: write '%s' (D19)" % [
-			raw_id, Content.written(raw_id)])
+			raw_id, Content.with_capital(raw_id)])
 		return
-	var written: String = _key(raw_id)
+	var capital: String = Content.capital_inside(raw_id)
+	if capital != "":
+		_error(path, "'%s' writes '%s' with a capital: only the root type has one (D70): write '%s'" % [
+			raw_id, capital, raw_id.substr(0, raw_id.find(Content.ID_DOT)) + raw_id.substr(raw_id.find(Content.ID_DOT)).to_lower()])
+		return
+	var written: String = raw_id
 	for key: String in GONE:
 		if raw.has(key):
 			_error(path, "'%s' writes '%s': %s" % [written, key, GONE[key]])
@@ -377,9 +390,8 @@ func _split_id(entry: Dictionary, written: String) -> bool:
 		return false
 	var parent: String = chain[chain.size() - 2]
 	var own_name: String = chain[chain.size() - 1]
-	if natives.has(own_name) and chain[0] != Refs.DEF:    # a declaration of Ref speaks of a native type too (D19)
-		_error(entry["path"], "'%s' takes the name of the native '%s'" % [_label(entry), own_name])
-		return false
+	# A name is never a native's: `mechanic` and the root type `Mechanic` live
+	# apart by their capital (D70).
 	entry["name"] = own_name
 	entry["parent"] = Content.ID_DOT.join(chain.slice(0, chain.size() - 1))    # the parent's qualname (D60)
 	entry["q"] = written
@@ -402,9 +414,9 @@ func _whole_chain(entry: Dictionary, by_id: Dictionary) -> bool:
 	if named.size() == 1 and (named[0] as Dictionary).has("chain"):
 		var expected: PackedStringArray = (named[0]["chain"] as PackedStringArray).duplicate()
 		expected.append(String(entry["name"]))
-		_error(entry["path"], "'%s' is not the whole chain: write '%s'" % [label, Content.written(Content.ID_DOT.join(expected))])
+		_error(entry["path"], "'%s' is not the whole chain: write '%s'" % [label, Content.ID_DOT.join(expected)])
 	else:
-		_error(entry["path"], "'%s' names '%s' in its chain, and no Thing is '%s'" % [label, word, Content.written(parent)])
+		_error(entry["path"], "'%s' names '%s' in its chain, and no Thing is '%s'" % [label, word, parent])
 	return false
 
 # Whether the type an entry writes right under it is no Thing of another type:
@@ -415,7 +427,7 @@ func _a_type(entry: Dictionary) -> bool:
 	var parent: String = entry["parent"]
 	if natives.has(parent):
 		return true
-	for other: Dictionary in _by_name.get(parent, []):
+	for other: Dictionary in _by_name.get(parent.to_snake_case(), []):
 		var chain: Variant = other.get("chain", null)
 		if not chain is PackedStringArray:
 			continue
@@ -424,8 +436,7 @@ func _a_type(entry: Dictionary) -> bool:
 		var whole: PackedStringArray = (chain as PackedStringArray).duplicate()
 		whole.append(String(entry["name"]))
 		_error(entry["path"], "'%s' writes the type '%s', which is the Thing '%s': write '%s'" % [
-			_label(entry), parent.to_pascal_case(), _label(other),
-			Content.written(Content.ID_DOT.join(whole))])
+			_label(entry), parent, _label(other), Content.ID_DOT.join(whole)])
 		return false
 	return true
 
@@ -471,7 +482,7 @@ func _target_patches(read: Array[Dictionary]) -> void:
 	for entry: Dictionary in read:
 		if not _is_patch(entry):
 			continue
-		var ref: String = _key(String(entry["thing"][KEY_ID]))
+		var ref: String = String(entry["thing"][KEY_ID]).strip_edges()
 		var q: String = Content.resolve(ref, "", index)
 		if q != "":
 			entry["target"] = q
@@ -480,7 +491,7 @@ func _target_patches(read: Array[Dictionary]) -> void:
 		if found.size() > 1:
 			entry["ambiguous"] = true
 			_error(entry["path"], "'%s' is a patch of %s: write the whole id of the one it changes (D60)" % [
-				_label(entry), " or ".join(found.map(func(q2: String) -> String: return "'%s'" % Content.written(q2)))])
+				_label(entry), " or ".join(found.map(func(q2: String) -> String: return "'%s'" % q2))])
 
 # The index of the names, for `Content.resolve` (D60): each Thing placed, with
 # the rank and the module of the content root its first layer came from.
@@ -629,7 +640,7 @@ func _naming(thing_of: Dictionary) -> Dictionary:
 func _name(entry: Dictionary) -> String:
 	if entry.has("q"):
 		return String(entry["q"])
-	return String(entry["target"]) if entry.has("target") else _key(String(entry["thing"][KEY_ID]))
+	return String(entry["target"]) if entry.has("target") else String(entry["thing"][KEY_ID]).strip_edges()
 
 # The id of an entry as it was written, for what the boot says.
 func _label(entry: Dictionary) -> String:
@@ -640,7 +651,7 @@ func _label(entry: Dictionary) -> String:
 func _ancestor(entry: Dictionary) -> String:
 	if entry.has("parent"):
 		return String(entry["parent"])
-	return _key(String(entry["thing"].get(KEY_ANCESTOR, "")))
+	return String(entry["thing"].get(KEY_ANCESTOR, "")).strip_edges()
 
 # How the boot names what an entry inherits from.
 func _ancestor_word(entry: Dictionary) -> String:
@@ -743,7 +754,11 @@ func _error(path: String, message: String) -> void:
 	push_error("[DefManager] " + line)
 
 func get_def(def_id: String) -> Def:
-	return _defs.get(_key(def_id), null)
+	var id: String = def_id.strip_edges()
+	var def: Def = _defs.get(id, null)
+	if def == null and _defs.get(Content.type_of_file(id), null) is KindDef and id != Content.type_of_file(id):
+		push_warning("[DefManager] no Def is '%s': the table of a root type has its capital, ask for '%s' (D70)" % [id, Content.type_of_file(id)])
+	return def
 
 func list_ids() -> Array[String]:
 	var ids: Array[String] = []

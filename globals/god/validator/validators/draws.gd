@@ -8,7 +8,7 @@ class_name DrawValidator
 func validate(hub: ThingHub) -> Array[String]:
 	var issues: Array[String] = []
 	for raw: Dictionary in content():
-		var written: String = String(raw.get("id", "")).strip_edges().to_lower()
+		var written: String = String(raw.get("id", "")).strip_edges()
 		if written == "":
 			continue
 		for template: String in _templates(raw, [] as Array[String]):
@@ -25,7 +25,7 @@ func _templates(value: Variant, out: Array[String]) -> Array[String]:
 		var dict: Dictionary = value
 		var from: Variant = dict.get(ThingHub.DRAW_FROM, null)
 		if from is String:
-			out.append(String(from).strip_edges().to_lower())
+			out.append(String(from).strip_edges())
 		for key: Variant in dict:
 			_templates(dict[key], out)
 	elif value is Array:

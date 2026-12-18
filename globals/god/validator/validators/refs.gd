@@ -38,13 +38,14 @@ func _declared(issues: Array[String]) -> Dictionary:
 	var refs: KindDef = Drive.def(Refs.DEF) as KindDef
 	if refs == null:
 		return declared
-	for def_id: String in refs.ids():
-		var fields: Variant = refs.get_thing(def_id).get("fields", {})
+	for name: String in refs.ids():
+		var fields: Variant = refs.get_thing(name).get("fields", {})
 		if not fields is Dictionary:
-			issues.append("ref '%s': its fields are no dictionary" % def_id)
+			issues.append("ref '%s': its fields are no dictionary" % name)
 			continue
+		var def_id: String = Refs.def_of(name)
 		if Drive.def(def_id) == null:
-			issues.append("ref '%s': no def has that id" % def_id)
+			issues.append("ref '%s': no def has that id" % name)
 			continue
 		var good: Dictionary = {}
 		for path: String in fields:

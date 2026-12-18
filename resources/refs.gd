@@ -28,14 +28,22 @@
 class_name Refs
 extends RefCounted
 
-const DEF := "ref"       # the def of the declarations
+const DEF := "Ref"       # the root type of the declarations
 const CLASS := "class"   # the target of a field that names a class_name
 
-# Whether an id is a declaration, `Ref.<type>`: its first word, as the library
-# keeps it, is the def of the declarations.
+# Whether an id is a declaration, `Ref.<type>`: its first word is the root type
+# of the declarations.
 static func declares(id: String) -> bool:
-	var kept: String = Content.key(id)
-	return kept.begins_with(DEF + Content.ID_DOT)
+	return id.strip_edges().begins_with(DEF + Content.ID_DOT)
+
+## The id of the Def a word of a declaration names, its name or a target,
+## written as a name is (D70): the Def of data of that name, `rules`, or else the
+## table of the root type its file names, `map_template` for `MapTemplate`.
+static func def_of(word: String) -> String:
+	var text: String = word.strip_edges()
+	if text == CLASS or Drive.defs().has(text):    # asked by the list: `def` would warn of a name in snake case
+		return text
+	return Content.type_of_file(text)
 
 # The fields the active modules declare for `def_id`, path -> target; empty
 # when they declare none.
@@ -43,7 +51,10 @@ static func fields_of(def_id: String) -> Dictionary:
 	var refs: KindDef = Drive.def(DEF) as KindDef
 	if refs == null:
 		return {}
-	var fields: Variant = refs.get_thing(def_id).get("fields", {})
+	var declared: Dictionary = refs.get_thing(def_id)
+	if declared.is_empty():
+		declared = refs.get_thing(def_id.to_snake_case())    # `Ref.map_template` speaks of `MapTemplate` (D70)
+	var fields: Variant = declared.get("fields", {})
 	return fields if fields is Dictionary else {}
 
 # What a field names, as { "def": String, "also": Array }: a def id, or an
@@ -51,10 +62,10 @@ static func fields_of(def_id: String) -> Dictionary:
 # Empty when the declaration names nothing.
 static func target(declared: Variant) -> Dictionary:
 	if declared is String and String(declared) != "":
-		return { "def": String(declared), "also": [] }
+		return { "def": def_of(String(declared)), "also": [] }
 	if declared is Dictionary and declared.get("def") is String and String(declared["def"]) != "":
 		var also: Variant = declared.get("also", [])
-		return { "def": String(declared["def"]), "also": also if also is Array else [] }
+		return { "def": def_of(String(declared["def"])), "also": also if also is Array else [] }
 	return {}
 
 # Every value `path` reaches in `data`, each as [where, value]: `where` is the

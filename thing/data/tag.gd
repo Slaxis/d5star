@@ -45,7 +45,7 @@ extends Thing
 class_name Tag
 
 ## The native at the root of every Tag of the content.
-const NATIVE := "tag"
+const NATIVE := "Tag"
 ## The fields of a Tag: who may carry it, what it changes and what it blocks.
 const REACHES := "reaches"
 const MODS := "mods"

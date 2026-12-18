@@ -38,4 +38,4 @@ func unfilled(_fields: Dictionary) -> Array[String]:
 	return []
 
 func _key(value: String) -> String:
-	return Content.key(value)
+	return value.strip_edges()

@@ -13,7 +13,7 @@ func validate(_hub: ThingHub) -> Array[String]:
 	var issues: Array[String] = []
 	var all_content: Array[Dictionary] = content()
 	for raw: Dictionary in all_content:
-		var owner_id: String = String(raw.get("id", "")).strip_edges().to_lower()
+		var owner_id: String = String(raw.get("id", "")).strip_edges()
 		var owner_label: String = owner_id if owner_id != "" else "<no-id>"
 		_check_class_in(raw, owner_label, "", issues)
 		for key: Variant in raw.keys():

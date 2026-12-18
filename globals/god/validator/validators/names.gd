@@ -18,13 +18,13 @@ func stops(_hub: ThingHub) -> Array[String]:
 		var thing: Dictionary = Drive.thing(q)
 		for field: String in FIELDS:
 			for ref: String in _named(thing.get(field)):
-				if Drive.is_native(Content.key(ref)) or Content.resolve(ref, q) != "":
+				if Drive.is_native(ref.strip_edges()) or Content.resolve(ref, q) != "":
 					continue
 				var found: Array[String] = Content.candidates(ref)
 				if found.size() > 1:
 					out.append("Thing '%s': '%s', in its %s, is %s: write the path that tells them apart (D60)" % [
-						Content.written(q), ref, field,
-						" or ".join(found.map(func(one: String) -> String: return "'%s'" % Content.written(one)))])
+						q, ref, field,
+						" or ".join(found.map(func(one: String) -> String: return "'%s'" % one))])
 	return out
 
 # The ids a `has` or an `is` names: the items of a list, or the keys of a map and

@@ -6,13 +6,13 @@
 extends Validator
 class_name DialogValidator
 
-const DEF := "dialog"
+const DEF := "Dialog"
 
 func validate(hub: ThingHub) -> Array[String]:
 	var issues: Array[String] = []
 	var done: Dictionary = {}
 	for raw: Dictionary in content():
-		var written: String = String(raw.get("id", "")).strip_edges().to_lower()
+		var written: String = String(raw.get("id", "")).strip_edges()
 		var id: String = Thing.name_of(written)
 		if id == "" or done.has(id) or not hub.lineage(id).has(StringName(DEF)):
 			continue
