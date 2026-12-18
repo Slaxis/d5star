@@ -69,7 +69,7 @@ pra frente".
 | P39 | Os nomes na árvore | D60 |  |
 | P40 | O Python dos jogos | D61, D62, T24, T25 |  |
 | P41 | O mapa que tira | D63 |  |
-| P42 | As camadas e as peças | D64, D70, D65, D66, D67, D68, D69, T26 |  |
+| P42 | As camadas e as peças | D64, D70, D65, D66, D71, D67, D68, D69, T26 |  |
 
 ## Backlog
 
@@ -173,6 +173,7 @@ pra frente".
 | D63 | tcs:R14 · O `{"-": [...]}` tira chaves de um mapa herdado, como já tira do `has` (Diego, 2026-12-17, no J111 do tcs: "um blueprint filho pode acrescentar e tirar elementos facilmente"; "k"). Hoje o `Content.merge` só lê o `-` como operador de lista: sobre um mapa herdado, o `_list_operator` junta numa lista vazia e o mapa inteiro some (`resources/content/content.gd:127`). O tcs faz isso na sua `Species.layout`, com um `combine` próprio, enquanto isso |  |
 | D64 | [D] 2026-12-17 Os dois nomes (SPEC 26; Diego, 2026-12-17: "vamos com muita calma e nivel de detalhe, sem pressa"): `ThingType` vira `Type` ("Nao poderia ser so Type?") e `Species` vira `Field` ("o nome universal pra esse pattern é field"), com a chave `"species"` de uma Thing virando `"fields"` e os ids `Species.<nome>` virando `Field.<nome>` ("1k"). É só troca; em cima do D60 |  |
 | D70 | [D] 2026-12-18 Uma forma só para o id, e a maiúscula é sintaxe (SPEC 26, linhas 14 a 18; Diego: "eu sou a favor agora de ficar só com uma forma. Qual o ponto de hibrido? [...] a presença do inicio como Maiuscula pode ter significado sintatico na nossa lib"; "/f"). O id é o do conteúdo em toda parte, o snake case só nos arquivos; uma maiúscula é um root type e prende o caminho na raiz. Hoje a lib converte na porta (`Content.key`, `Content.written`, 36 chamadas), e 15 validadores fazem `to_lower()` no id, o que dá `maptemplate` onde o `key` dá `map_template`. Depende do D64 |  |
+| D71 | [D] 2026-12-18 A forma única nas declarações de `Ref`: o alvo se escreve como o root type (`"Biome"`, não `"biome"`), e o `Refs.def_of` deixa de converter (SPEC 26, linhas 22 e 29: "2 ok", fora do D66, que é refactor puro). Muda o `refs.json` do sw1 no plano de ação. Depende do D66 |  |
 | D65 | [D] 2026-12-17 O `Content` vira três (SPEC 26, linha 8): `Id`, o formato do id; `Merge`, a mescla e os operadores; `Names`, o índice dos nomes e o escopo, sem `static`. Depois do D70, o `Id` nasce sem `key` e `written`. Depende do D70 |  |
 | D66 | [D] 2026-12-17 O `DefManager` vira três (SPEC 26, linha 8): `DefReader`, `DefLayers` e `DefDatabase`, que é dona do `Names`. Depende do D65 |  |
 | D67 | [D] 2026-12-17 A camada da linguagem ganha a pasta e o número (SPEC 26, linhas 4 a 7); o `Drive` perde as perguntas de conteúdo, que ficam em `God.things`; entra a porta `God.modules`; o `KindDef` sobe para a camada do objeto ("2k"). Depende do D66 |  |
