@@ -122,7 +122,7 @@ plural, `things/biomes/biomes.json`.
 Um Def fornecido, um script do jogo com aquele id em `game/defs/`, recebe a
 coisa se for um `KindDef`, o único Def que guarda coisas; sem script, a lib
 infere um `KindDef`, uma tabela, que vive enquanto o módulo está ativo.
-Qualquer outra coisa é erro, com o caminho do arquivo, em `Drive.def_errors()`,
+Qualquer outra coisa é erro, com o caminho do arquivo, em `God.things.errors()`,
 e o `Game` não sobe: uma coisa `rules.x`, por exemplo, já que o
 `RulesDef` lê o JSON dele inteiro e não guarda coisa.
 
@@ -552,10 +552,10 @@ e põem a deles por cima:
     `Id.parent_of(id)`, que `Thing.name_of` repete, e `Id.is_absolute(ref)`;
   - o `Merge` é a mescla, que era do `ThingVariant`: `Merge.merge(base, extra)`;
     as operações se registram com `Merge.register`, e os scripts delas moram em
-    `resources/content/operators/`. A combinação nativa de um `Field` é essa
+    `language/operators/`. A combinação nativa de um `Field` é essa
     mescla;
   - o `Names` é o índice dos nomes e o escopo, um objeto: cada `DefManager` tem
-    o seu, o `Drive.names()` dá o do jogo (até o D67), e um teste com o seu
+    o seu, o do jogo é `DefManager.current().names`, e um teste com o seu
     próprio `DefManager` não toca o do jogo.
 - O `DefManager` é três peças e uma casca (D66, SPEC 26), como o Python separa
   o que acha e lê o módulo (`importlib`), o MRO e o `sys.modules`:
@@ -568,8 +568,23 @@ e põem a deles por cima:
   - o `DefDatabase` guarda o que ficou pronto e responde (`thing`, `layers`,
     `paths_of`, `get_def`, `errors`); é dono do `Names`. Cada módulo ativado
     faz um banco novo, e quem guardou o de antes lê o de antes;
-  - o `DefManager` é o serviço que o `Drive` registra: configura, manda as
-    peças trabalharem e repassa as portas ao banco de agora (até o D67).
+  - o `DefManager` é o serviço da camada: configura, manda as peças
+    trabalharem e repassa as portas ao banco de agora.
+- A linguagem é uma camada, a 0.1, na pasta `language/` (D67, SPEC 26): sabe
+  como o conteúdo é escrito e não sabe o que é uma coisa. O `Drive`, o disco,
+  não nomeia nenhuma classe dela:
+  - o `God` inicia a linguagem ao subir (`DefManager.start()`), e o serviço
+    entra nos do `Drive` para ouvir a troca de módulo (`Drive.add_manager`);
+  - as camadas abaixo do `God` leem `DefManager.current()`; o jogo e as telas
+    perguntam ao `God`: `God.things.def("Flow")`, `defs()`, `errors()`,
+    `paths_of(nome)`, `names()`, `content(nome)`, `data(nome)`, `layers(nome)`
+    e `merge(base, extra)`;
+  - os módulos têm a porta `God.modules`: `activate(id)`, `active()`, `list()`
+    e `skipped()`. Por baixo é o `Drive`, que continua dono deles;
+  - o `Drive` larga um mod quebrado perguntando a cada serviço o que quebrou,
+    `broken_by_path()`, sem saber quem responde;
+  - o `KindDef` e o `Def` são da linguagem, que é quem monta as tabelas, e um
+    jogo pode nomeá-los e estendê-los.
 
 **Dentro, por id (J204).** Uma coisa põe dentro dela cada coisa uma vez, pelo
 nome: um herdeiro ou um patch que a nomeia de novo não põe outra, e `birth` e
@@ -622,7 +637,7 @@ arquivo; o que um validador acha (`Thing '<id>': ...`) leva os mods que
 escreveram alguma camada da coisa. Um mod que só quebra sem outro sai na rodada
 seguinte, até não sobrar erro de mod. O log diz cada um,
 `A mod of the player is left out, <pasta>: <motivo>`, e o jogo lê a lista para
-mostrar ao jogador: `Drive.skipped_mods()`, cada um `{ "path", "reasons" }`. Um
+mostrar ao jogador: `God.modules.skipped()`, cada um `{ "path", "reasons" }`. Um
 erro no conteúdo do jogo ou de uma lib (`res://`) **ainda para o boot**, como
 antes.
 
@@ -1091,7 +1106,7 @@ compilação, o estresse morria com um objeto já liberado.
 ## ⚠️ Nomes reservados
 
 GDScript **não tem namespace**. Todo `class_name` da lib ocupa o registro
-global do projeto inteiro. Um jogo que declarar qualquer um destes 96 nomes
+global do projeto inteiro. Um jogo que declarar qualquer um destes 97 nomes
 colide com a engine:
 
 ```
@@ -1107,18 +1122,19 @@ Field                   FieldValidator          Flow                    Game
 HasValidator            HookValidator           Id                      JsonLoader
 Kept                    KindDef                 Lang                    LightThing2D
 Loader                  Match                   Mechanic                MediaHub
-Menu                    Merge                   ModuleInfo              ModuleManager
-MultiplyOperator        Names                   NamesValidator          Overlay
-Palette                 Parser                  ParserManager           PathManager
-Record                  Refs                    RefsValidator           ResourceManager
-RigidThing2D            RuleHub                 RulesParser             SaveHub
-SceneFlow               SceneLoader             ScriptBindingValidator  ScriptLoader
-SeedRng                 ShaderLoader            SoundLoader             SpriteThing2D
-StarThing               StarValidator           StaticThing2D           SubtractOperator
-Tag                     TextureLoader           Thing                   Thing2D
-ThingAssembler          ThingCatalog            ThingHub                ThingOperator
-Transition              TransitionValidator     Type                    Universe
-Validator               View                    ViewHost                World
+Menu                    Merge                   ModuleHub               ModuleInfo
+ModuleManager           MultiplyOperator        Names                   NamesValidator
+Overlay                 Palette                 Parser                  ParserManager
+PathManager             Record                  Refs                    RefsValidator
+ResourceManager         RigidThing2D            RuleHub                 RulesParser
+SaveHub                 SceneFlow               SceneLoader             ScriptBindingValidator
+ScriptLoader            SeedRng                 ShaderLoader            SoundLoader
+SpriteThing2D           StarThing               StarValidator           StaticThing2D
+SubtractOperator        Tag                     TextureLoader           Thing
+Thing2D                 ThingAssembler          ThingCatalog            ThingHub
+ThingOperator           Transition              TransitionValidator     Type
+Universe                Validator               View                    ViewHost
+World
 ```
 
 Os nomes `__x__` de uma coisa (`__name__`, `__qualname__`, `__base__`,
@@ -1193,8 +1209,9 @@ python tools/host.py --run res://addons/d5star/tests/bench.tscn       # o tempo 
   mantém), `test_mod` (o `rally_turbo` e um mod de usuário escrito em `user://`), `test_layers` (T17, D14),
   `test_save` (a língua e os arquivos do jogador, D14b e D14e) e `test_guide` (T20a: a lib não escreve nenhum nome
   que o guia da 0.18 diz que saiu, e toda chave que o boot recusa está no guia).
-- **As camadas** (T17, D14), da spec do autor: 0.0 `Drive` e `Log` (com `util/` e `resources/`), 0.1 a Thing e o
-  canal, 0.2 `God`, 0.3 `The` e `I18n`, e acima de todas as telas, o boot e o plugin; 1.5, o módulo da lib.
+- **As camadas** (T17, D14, D67), da spec do autor: 0.0 o disco, `Drive` e `Log` (com `util/` e `resources/`), 0.1 a
+  linguagem (`language/`), 0.2 o objeto, a Thing e o canal, 0.3 `God`, 0.4 `The` e `I18n`, e acima de todas as telas,
+  o boot e o plugin; 1.5, o módulo da lib.
   Nenhum arquivo usa uma classe ou um autoload de uma camada acima da sua: o `above` de `tests/layers.json`
   ficou vazio no D14, e uma chamada nova para cima é vermelho. O que desceu ou subiu para isso:
   - a Thing acha a linhagem no catálogo que o `God` lhe entrega no boot, `Thing.catalog` (D14a);
