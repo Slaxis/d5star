@@ -186,9 +186,10 @@ var _frozen: bool = false
 # The name of each id asked, as `is_` reads it (D16): the ids and the names of
 # the content, learned at the boot, and a few others, kept apart (D28).
 static var _name_keys: Kept = Kept.new()
-# Whether a chain ends with a path, by the path and then the qualname (D70): what `is_` with a dot asks on every
-# event, worked out once per boot.
-static var _path_ends: Dictionary = {}
+# Whether a chain ends with a path, by the path and the qualname (D70): what `is_` with a dot asks on every event,
+# worked out once per boot. A match on a thread asks it too, so it is a Kept, as the names are (D28): a plain table
+# written by two threads at once took Godot down.
+static var _path_ends: Kept = Kept.new()
 
 # --- Tools ---
 
@@ -412,18 +413,15 @@ func is_(name: StringName = &"") -> Variant:
 func _is_path(path: String) -> bool:
 	if catalog == null:
 		return false
-	var by_q: Variant = _path_ends.get(path)
-	if by_q == null:
-		by_q = {}
-		_path_ends[path] = by_q
-	var ends: Variant = (by_q as Dictionary).get(__qualname__)
+	var asked: String = path + "\n" + __qualname__
+	var ends: Variant = _path_ends.find(asked)
 	if ends == null:
 		ends = false
 		for q: String in catalog.mro(__qualname__):
 			if Id.matches(q, path):
 				ends = true
 				break
-		(by_q as Dictionary)[__qualname__] = ends
+		_path_ends.keep(asked, ends)
 	if ends:
 		return true
 	for tag: Tag in _is:
@@ -694,10 +692,11 @@ static func _learn(ids: Array[String]) -> void:
 
 static func _names_open() -> void:
 	_name_keys.open()
-	_path_ends.clear()
+	_path_ends.wipe()
 
 static func _names_close() -> void:
 	_name_keys.close()
+	_path_ends.close()
 
 ## The names asked that the content does not write, kept apart (D28).
 static func late_names() -> Array:
