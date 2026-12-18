@@ -972,13 +972,20 @@ campos de um jogo guardam ids, então o jogo diz, como dado, numa coisa do tipo
 
 ```json
 { "id": "Ref.mutant", "fields": {
-    "element": "element",
-    "habitat[]": "biome",
-    "stats{}": "stat",
-    "res": { "def": "element", "also": ["luxury"] } } }
+    "element": "Element",
+    "habitat[]": "Biome",
+    "stats{}": "Stat",
+    "res": { "def": "Element", "also": ["luxury"] } } }
 { "id": "Ref.bot", "fields": { "plays[]": "class" } }
 ```
 
+- O alvo de um campo se escreve como o tipo se chama (D71): `"Biome"`,
+  `"MapTemplate"`, um Def de dados pelo nome dele (`"rules"`), ou `"class"`.
+  Nada converte o alvo: `"biome"` **para o boot** e diz
+  `ref 'Mutant': habitat[] writes 'biome': write 'Biome' (D71)`.
+- O nome da declaração é o do arquivo do tipo: `Ref.map_template` fala de
+  `MapTemplate`, como `map_template.gd` é `MapTemplate` (D70). `Ref.MapTemplate`
+  pararia o boot, porque tem maiúscula depois da primeira palavra.
 - A declaração fica fora dos nomes das coisas (D22, sw1:R11): o nome dela é o
   do tipo de que fala, e nunca toma o de uma coisa. `Ref.hexel` vive ao lado de
   `Hexel.hexel`, o catálogo nunca faz uma declaração, e
@@ -992,7 +999,7 @@ campos de um jogo guardam ids, então o jogo diz, como dado, numa coisa do tipo
 - A cada troca de módulo, o `RefsValidator` confere tudo. Um id que não
   aponta para nada **para o boot** (D12c, sw1:R1), como uma coisa sem Def: o
   `Game` mostra a tela de erro com a lista, e o log diz
-  `[CrossRef] Thing 'metallic' (mutant): element 'scrapp' is no element`.
+  `[CrossRef] Thing 'metallic' (Mutant): element 'scrapp' is no Element`.
   Só avisam, sem parar, a declaração de um tipo que não existe, o campo que
   nomeia um tipo sem coisas, e o campo declarado que nenhuma coisa tem, quase
   sempre um erro na própria declaração (`unfilled(fields)`).
