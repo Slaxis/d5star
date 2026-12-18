@@ -39,6 +39,7 @@ func tests() -> Array:
 		"test_only_the_drive_touches_the_disk",
 		"test_the_three_have_one_job_each",
 		"test_a_catalog_apart_learns_its_own_names",
+		"test_each_piece_of_the_defs_has_one_job",
 	]
 
 func test_a_name_in_a_comment_or_a_text_is_no_call(h: TestHelper) -> void:
@@ -162,6 +163,24 @@ func test_a_catalog_apart_learns_its_own_names(h: TestHelper) -> void:
 	h.assert_true(not Drive.names().knows("Thing.relic") and not God.things.catalog().names.knows("Thing.relic"),
 		"and the game's index does not")
 	h.assert_true(God.things.catalog().names == Drive.names(), "God's catalog finds references in the Drive's index")
+
+# The DefManager is three pieces and a shell (D66): the reader names nothing it would build, the layers and the
+# database touch no disk, the database names neither of the others, and the shell only hands the work out.
+func test_each_piece_of_the_defs_has_one_job(h: TestHelper) -> void:
+	var reader: String = FileAccess.get_file_as_string(LIBRARY + "resources/manager/def_reader.gd")
+	var layers: String = FileAccess.get_file_as_string(LIBRARY + "resources/manager/def_layers.gd")
+	var database: String = FileAccess.get_file_as_string(LIBRARY + "resources/manager/def_database.gd")
+	var shell: String = FileAccess.get_file_as_string(LIBRARY + "resources/manager/def.gd")
+	h.assert_true(not reader.is_empty() and not layers.is_empty() and not database.is_empty(), "the three are there")
+	var built: Array[String] = []
+	for name: String in ["Def", "KindDef", "Names", "DefLayers", "DefDatabase"]:
+		if _names_in(reader).has(name):
+			built.append(name)
+	h.assert_eq(built, [] as Array[String], "the reader names nothing it would build")
+	h.assert_eq(_disk_calls(layers) + _disk_calls(database), [] as Array[String], "the layers and the database touch no disk")
+	h.assert_true(not _names_in(database).has("DefReader") and not _names_in(database).has("DefLayers"),
+		"the database names neither of the others")
+	h.assert_true(shell.split("\n").size() < 150, "and the shell is thin: %d lines" % shell.split("\n").size())
 
 # The disk is the Drive's (D14e, "o disco passa só pelo Drive"): no file of the library opens, lists, loads or writes a
 # file but the Drive and its services, at 0.0; God's saves read and write the player's files through it.

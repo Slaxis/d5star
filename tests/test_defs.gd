@@ -30,6 +30,9 @@ func tests() -> Array:
 		"test_a_capital_past_the_first_word_stops_the_boot",
 		"test_a_root_type_of_two_words_is_one_name_everywhere",
 		"test_a_test_index_never_touches_the_games",
+		"test_the_reader_reads_and_places_nothing",
+		"test_the_layers_place_a_patch_with_no_disk",
+		"test_a_new_module_is_a_new_database",
 	]
 
 # The demo's content holds together: every id it names is a Thing, and the boot warns of nothing.
@@ -408,6 +411,57 @@ func test_a_test_index_never_touches_the_games(h: TestHelper) -> void:
 	h.assert_true(not Drive.names().knows("Thing.solo.leve") and Drive.names().knows("Thing.bola"),
 		"the game's index never knows it, and keeps the rally's ball")
 	h.assert_true(defs.names != Drive.names(), "each keeps its own")
+	_wipe(ROOT)
+
+# The DefReader says what is written (D66): each Thing it took, with its path, its rank, its module and its chain,
+# and what the format refused; it works out no def, which is the DefLayers'.
+func test_the_reader_reads_and_places_nothing(h: TestHelper) -> void:
+	_wipe(ROOT)
+	var mod: String = _module("reader", { "things/a.json": [{ "id": "Thing.solo", "size": 2 }, { "id": "thing.sem_tipo" }] })
+	var paths := PathManager.new()
+	var reader := DefReader.new(paths.files, paths.entries)
+	var read: Array[Dictionary] = reader.things([mod])
+	h.assert_eq(read.size(), 1, "it takes the Thing the format allows")
+	if read.size() == 1:
+		h.assert_eq([read[0]["q"], int(read[0]["thing"]["size"]), read[0]["rank"]], ["Thing.solo", 2, 0], "as written, with its rank")
+		h.assert_true(not read[0].has("def") and not read[0].has("target"), "and works out no def, nor the Thing a patch changes")
+	h.assert_eq(reader.errors.size(), 1, "it refuses the id with no type")
+	h.assert_true(reader.errors.size() == 1 and reader.errors[0].contains("writes no type") and reader.error_paths[0].ends_with("/a.json"),
+		"saying why, with the path")
+	_wipe(ROOT)
+
+# The DefLayers place what was read, with no disk (D66): a patch of a mod is a layer of the Thing its name finds, over
+# the base's, and the database answers for it by its name.
+func test_the_layers_place_a_patch_with_no_disk(h: TestHelper) -> void:
+	var read: Array[Dictionary] = [
+		{ "thing": { "id": "Thing.bola", "speed": 2, "size": 4 }, "path": "base.json", "rank": 1, "module": "base",
+			"name": "bola", "parent": "Thing", "q": "Thing.bola", "chain": PackedStringArray(["Thing", "bola"]) },
+		{ "thing": { "id": "bola", "speed": 5 }, "path": "mod.json", "rank": 0, "module": "mod" },
+	]
+	var db := DefDatabase.new()
+	var layers := DefLayers.new(Drive.natives())
+	h.assert_eq(layers.place(read, db), 1, "one Thing, of two layers")
+	h.assert_eq(layers.errors, [] as Array[String], "and nothing refused")
+	var bola: Dictionary = db.thing("bola")
+	h.assert_eq([bola.get("speed"), bola.get("size")], [5, 4], "the patch changes the speed only")
+	h.assert_eq(db.paths_of("bola"), ["base.json", "mod.json"] as Array[String], "both files wrote it")
+	h.assert_eq(db.names.module_of("Thing.bola"), "base", "its module is the one of its first layer")
+	var kind: KindDef = db.get_def("Thing") as KindDef
+	h.assert_eq(kind.qualnames() if kind != null else [] as Array[String], ["Thing.bola"] as Array[String],
+		"the KindDef of its root holds it")
+
+# A module made active makes a new database (D66): whoever held the one before reads it as it was.
+func test_a_new_module_is_a_new_database(h: TestHelper) -> void:
+	_wipe(ROOT)
+	var first: String = _module("first", { "things/a.json": [{ "id": "Thing.uno" }] })
+	var second: String = _module("second", { "things/b.json": [{ "id": "Thing.dos" }] })
+	var defs: DefManager = _manager("swap")
+	defs.apply_module_overrides([first])
+	var before: DefDatabase = defs.database()
+	defs.apply_module_overrides([second])
+	h.assert_true(before != defs.database(), "the module makes a new one")
+	h.assert_eq(before.thing_names(), ["Thing.uno"] as Array[String], "the one before still has its Thing")
+	h.assert_eq(defs.thing_names(), ["Thing.dos"] as Array[String], "and the manager answers with the new one")
 	_wipe(ROOT)
 
 # ─── Helpers ──────────────────────────────────────────────────────

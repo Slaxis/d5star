@@ -557,6 +557,19 @@ e põem a deles por cima:
   - o `Names` é o índice dos nomes e o escopo, um objeto: cada `DefManager` tem
     o seu, o `Drive.names()` dá o do jogo (até o D67), e um teste com o seu
     próprio `DefManager` não toca o do jogo.
+- O `DefManager` é três peças e uma casca (D66, SPEC 26), como o Python separa
+  o que acha e lê o módulo (`importlib`), o MRO e o `sys.modules`:
+  - o `DefReader` lê o disco e confere o formato: os scripts dos Defs do jogo,
+    os `system/` dos módulos e as coisas, cada uma como foi escrita, com o
+    caminho; não monta nada;
+  - o `DefLayers` junta as camadas sem tocar o disco: o Def com o seu JSON e
+    os overrides por cima, e cada coisa no `KindDef` da sua raiz, com o que
+    herda e os patches mesclados;
+  - o `DefDatabase` guarda o que ficou pronto e responde (`thing`, `layers`,
+    `paths_of`, `get_def`, `errors`); é dono do `Names`. Cada módulo ativado
+    faz um banco novo, e quem guardou o de antes lê o de antes;
+  - o `DefManager` é o serviço que o `Drive` registra: configura, manda as
+    peças trabalharem e repassa as portas ao banco de agora (até o D67).
 
 **Dentro, por id (J204).** Uma coisa põe dentro dela cada coisa uma vez, pelo
 nome: um herdeiro ou um patch que a nomeia de novo não põe outra, e `birth` e
@@ -1071,34 +1084,34 @@ compilação, o estresse morria com um objeto já liberado.
 ## ⚠️ Nomes reservados
 
 GDScript **não tem namespace**. Todo `class_name` da lib ocupa o registro
-global do projeto inteiro. Um jogo que declarar qualquer um destes 93 nomes
+global do projeto inteiro. Um jogo que declarar qualquer um destes 96 nomes
 colide com a engine:
 
 ```
 AddOperator             AncestorValidator       AreaThing2D             Asset
 AssetManager            Box                     Channel                 CharacterThing2D
 Chroma                  ClassRefValidator       Codex                   D5
-D5Hub                   D5Manager               Def                     DefManager
-Dialog                  DialogValidator         Dice                    Directories
-DirectoriesParser       DivideOperator          Drawing                 DrawValidator
-Driver                  EarsValidator           Effect                  EffectValidator
-Event                   Field                   FieldValidator          Flow
-Game                    HasValidator            HookValidator           Id
-JsonLoader              Kept                    KindDef                 Lang
-LightThing2D            Loader                  Match                   Mechanic
-MediaHub                Menu                    Merge                   ModuleInfo
-ModuleManager           MultiplyOperator        Names                   NamesValidator
-Overlay                 Palette                 Parser                  ParserManager
-PathManager             Record                  Refs                    RefsValidator
-ResourceManager         RigidThing2D            RuleHub                 RulesParser
-SaveHub                 SceneFlow               SceneLoader             ScriptBindingValidator
-ScriptLoader            SeedRng                 ShaderLoader            SoundLoader
-SpriteThing2D           StarThing               StarValidator           StaticThing2D
-SubtractOperator        Tag                     TextureLoader           Thing
-Thing2D                 ThingAssembler          ThingCatalog            ThingHub
-ThingOperator           Transition              TransitionValidator     Type
-Universe                Validator               View                    ViewHost
-World
+D5Hub                   D5Manager               Def                     DefDatabase
+DefLayers               DefManager              DefReader               Dialog
+DialogValidator         Dice                    Directories             DirectoriesParser
+DivideOperator          DrawValidator           Drawing                 Driver
+EarsValidator           Effect                  EffectValidator         Event
+Field                   FieldValidator          Flow                    Game
+HasValidator            HookValidator           Id                      JsonLoader
+Kept                    KindDef                 Lang                    LightThing2D
+Loader                  Match                   Mechanic                MediaHub
+Menu                    Merge                   ModuleInfo              ModuleManager
+MultiplyOperator        Names                   NamesValidator          Overlay
+Palette                 Parser                  ParserManager           PathManager
+Record                  Refs                    RefsValidator           ResourceManager
+RigidThing2D            RuleHub                 RulesParser             SaveHub
+SceneFlow               SceneLoader             ScriptBindingValidator  ScriptLoader
+SeedRng                 ShaderLoader            SoundLoader             SpriteThing2D
+StarThing               StarValidator           StaticThing2D           SubtractOperator
+Tag                     TextureLoader           Thing                   Thing2D
+ThingAssembler          ThingCatalog            ThingHub                ThingOperator
+Transition              TransitionValidator     Type                    Universe
+Validator               View                    ViewHost                World
 ```
 
 Os nomes `__x__` de uma coisa (`__name__`, `__qualname__`, `__base__`,
