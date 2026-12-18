@@ -526,3 +526,64 @@ os agentes codando a lib vao entender mais facil, ja que existe uma analogia dir
 | 14 | [D] 2026-12-17: quem lê do conteúdo uma referência passa a Thing que a escreveu, `God.things.create("light", perto)`, para o escopo valer também no código dos jogos, não só nos campos que a lib conhece. Sem `perto`, o escopo começa no módulo. |
 | 15 | [D] 2026-12-17: o D60 é um release que quebra e sai como 0.24.0, depois de "A cortina" (0.23.0) e da w4v3s 0.6.0 fecharem com as notas do autor. O D56 vai junto, em cima do D60, e a w4v3s mantém a mescla do molde dela até a 0.7.0. |
 | 16 | [D] 2026-12-17: o save grava a cadeia inteira (`__qualname__`), como no RimWorld o save grava o `defName`; é aviso no plano de ação dos jogos, porque quem grava são eles. |
+
+## 26. As camadas e as peças: o mapa-alvo (2026-12-17)
+
+O autor releu o código depois do D60: "Achei a thing muito cheia, com muitas responsabilidades novas [...] chegou num
+ponto que da pra modularizar ainda mais a thing básica [...] A minha sensação foi que eu perdi um pouco a noção e o
+controle das camadas. Drive, God, The, Things. Apareceram muitos caras novos, e como eu nao estou modularizando
+manualmente vendo tudo, sinto que perdi o controle. Então já que estamos fazendo esse refactory pra D5Star ser pro godot
+oq o Python é pra o C, vamos com muita calma e nivel de detalhe, sem pressa." Os jogos ficam na última versão publicada
+da D5Star e da w4v3s até o refactor acabar. Nada desta seção está construído: é o mapa que o código vai seguir, uma peça
+por vez, com a suíte verde entre elas.
+
+O que a leitura mediu (na branch do D60): `thing.gd` 798 linhas e cinco trabalhos (ouvidos e rota 209, árvore 137, nome
+91, dados 89, papéis 50); `DefManager` 752; `ThingCatalog` 644; `Drive` 519, com 48 funções; `Content` 439, com três
+trabalhos (o formato do id, a mescla, e desde o D60 o índice dos nomes, como estado `static`). O teste de camadas só
+mede a direção, e ela está respeitada; ele não vê uma camada engordar.
+
+| # | Decisão |
+|---|---|
+| 1 | [D] `ThingType` vira `Type`: "python é object e type, o nosso é thing e thingtype. Nao poderia ser so Type?". O par é `Thing` e `Type`, como `object` e `type`. Cada elo da cadeia de um id é um `Type`; a primeira palavra é o **root type** ("\"root type\" é legal"). |
+| 2 | [D] `Species` vira `Field`: "Eu tinha feito essa escolha la atras e pra mim parecia inteligente pelo contexto q tava (acho que do scrap tribes). mas o nome universal pra esse pattern é field." O `Type` é o tipo de uma Thing inteira; o `Field` é o tipo de um campo dela (no Python, o descritor do atributo). |
+| 3 | [D] O que é igual para todas as instâncias de um tipo mora no `Type`: os dunders, a cadeia, o `has`, o `is`, os ouvidos escritos no `listens`. A `Thing` fica com a instância: os dados, a árvore, enviar e receber. |
+| 4 | [D] Entra a camada da **linguagem**, entre o disco e o objeto: "camada linguagem é oq permite a camada objeto acima. perfeito." Ela sabe como o conteúdo é escrito e não sabe o que é uma Thing. O `Type` fica no andar da `Thing` (a herança combina cada campo pelo `Field` dele, que é uma Thing), como `object` e `type` nascem juntos no Python. |
+| 5 | [D] As camadas, renumeradas ("renumera como achar melhor"): 0.0 disco, 0.1 linguagem, 0.2 objeto, 0.3 God, 0.4 The e I18n, 1.0 as telas, 1.5 o módulo da lib. |
+| 6 | [D] Um jogo é construído da camada do objeto para cima, nunca abaixo: "tudo é acessado por God e a camada de objeto, nunca abaixo disso." As ferramentas são livres, como os builtins do Python: `Log`, `D5`, `Kept`, `SeedRng`, `Lang`. |
+| 7 | [D] Uma pergunta, uma porta: as perguntas de conteúdo saem do `Drive` e ficam em `God.things`; os módulos ganham a porta `God.modules`. |
+| 8 | [D] Oito peças no lugar de quatro: `Content` vira `Id`, `Merge` e `Names`; `DefManager` vira `DefReader`, `DefLayers` e `DefDatabase`; `ThingCatalog` e `ThingAssembler` viram `TypeTable` e `ThingFactory`. |
+| 9 | [D] A skill `/d5` (`Gaming/.claude/skills/d5`), só leitura, confere o código contra este mapa: os arquivos da lib acima do teto de linhas e, nos jogos e nas libs, toda chamada abaixo da camada do objeto, com a porta certa. O Flow a chama pela seção de validação do `.claude/flow.md`, sem mudar as skills do Flow. |
+| 10 | [P] O teto é 500 linhas por arquivo da lib (`rules.json` da skill). Hoje quatro passam: `thing.gd`, `manager/def.gd`, `catalog.gd`, `drive.gd`. |
+
+### O mapa
+
+| Camada | O que sabe | Classe | Uma responsabilidade | Vem de |
+|---|---|---|---|---|
+| 0.0 disco | arquivos | `Log`, `D5`, `Kept`, `SeedRng`, `Lang` | ferramentas, livres para todos | não mudam |
+| | | `Drive` | a porta do disco: boot, settings, arquivos do jogador, mídia | perde as perguntas de conteúdo |
+| | | `ModuleManager`, `PathManager`, `AssetManager`, loaders, parsers | módulos, caminhos e assets | não mudam |
+| 0.1 linguagem | como o conteúdo é escrito | `Id` | o formato do id: nome, pai, root type | `Content` |
+| | | `Merge` | a mescla e os operadores (`"+1"`) | `Content` |
+| | | `Names` | o índice dos nomes e a busca por escopo, sem `static` | `Content` (a parte do D60) |
+| | | `DefReader` | lê os arquivos e confere o formato | `DefManager` |
+| | | `DefLayers` | as camadas e os patches dos mods | `DefManager` |
+| | | `DefDatabase` | guarda as definições prontas; é dona do `Names` | `DefManager` |
+| | | `Def`, `KindDef`, `Refs` | a tabela de um root type e os campos que nomeiam Things | não mudam |
+| 0.2 objeto | o que é uma coisa viva | `Type` | o que é igual para todas as instâncias | `ThingType` e parte da `Thing` |
+| | | `Thing` | a instância: dados, árvore, enviar e receber | 798 linhas, para umas 500 |
+| | | `TypeTable` | monta os tipos, resolve a herança, acha o script | `ThingCatalog` |
+| | | `ThingFactory` | fabrica as instâncias: protótipo, clone, montagem | `ThingCatalog`, `ThingAssembler` |
+| | | `Field`, `Tag`, `Effect`, `Event`, `Mechanic`, o canal | como hoje | `Species` muda de nome |
+| 0.3 God | os serviços do jogo | `God.things` | a única porta do conteúdo e das Things | ganha as perguntas do `Drive` |
+| | | `God.modules` | escolher e listar os módulos | novo |
+| | | `God.rules`, `God.media`, `God.saves`, os validadores | como hoje | não mudam |
+| 0.4, 1.0, 1.5 | | `The`, `I18n`, as telas, o módulo | como hoje | não mudam |
+
+### O que o mapa ainda não decide
+
+- [P] Os sorteios (`family`, `pick`) saem do `God.things` para junto do `Drawing`; falta ler o `Drawing`.
+- [P] Se algum jogo muda o `listens` por instância, parte dos ouvidos não pode ir para o `Type`.
+- [P] A camada do `Record`.
+- [P] O `KindDef` é nomeado pelos jogos (sw1 70 vezes, pf 69, w4v3s 12, medido pela `/d5`): ou ele sobe para a camada do objeto, ou os jogos ganham outra forma de dar mais a um root type.
+- [P] A palavra `"type": "int"` dentro de um `Field` é um terceiro uso de "type".
+- [P] A chave `"species"` de uma Thing e os ids `Species.<nome>` do conteúdo mudam junto com a classe; no conteúdo dos `Ref` já existe uma chave `"fields"`, com outro sentido.

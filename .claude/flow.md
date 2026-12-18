@@ -80,6 +80,12 @@ Things' talk (D5 to D10) also runs `tests/bench.tscn`: more than 1.25 times the 
 records it again (`--run ... run.tscn record`) and says so in its commit. A change a game reads is still proved in
 that game too, by its session or the author: its submodule at the feature branch, its suite and its boot.
 
+The shape of the code is checked too (`docs/SPEC.md`, section 26; the author, 2026-12-17): before a `/feature` or a
+`/release` closes a change to a class, a layer or a door, run the `/d5` skill of the workspace
+(`python ../.claude/skills/d5/scripts/d5.py`, read-only) and carry what it finds in the report: a file of the lib over
+the ceiling that the change made larger, or a new call below the object layer, is said first. The action plan of a
+release takes each game's table from it.
+
 ## Version and build
 
 - The version is `version=` of `plugin.cfg`. A release is the tag `v<version>` on `main`, pushed: the tag is what a
