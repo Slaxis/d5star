@@ -37,6 +37,8 @@ func tests() -> Array:
 		"test_god_runs_the_validators_and_says_what_stops_the_boot",
 		"test_the_format_of_the_content_is_read_below_the_things",
 		"test_only_the_drive_touches_the_disk",
+		"test_the_three_have_one_job_each",
+		"test_a_catalog_apart_learns_its_own_names",
 	]
 
 func test_a_name_in_a_comment_or_a_text_is_no_call(h: TestHelper) -> void:
@@ -125,18 +127,41 @@ func validate(_hub: ThingHub) -> Array[String]:
 	God.things.validate()
 	h.assert_eq(God.boot_errors(), [] as Array[String], "and without it the rally boots again")
 
-# The format of the content is the Drive's (D14d): the id that writes the chain and the merge of the layers, with the
-# operations Drive registers at boot, are Content's, below the Things; a Thing reads its id with it, and a Field
-# combines over its merge.
+# The format of the content is below the Things (D14d, D65): the id that writes the chain is `Id`'s and the merge of
+# the layers, with the operations Drive registers at boot, `Merge`'s; a Thing reads its id with the one, and a Field
+# combines over the other.
 func test_the_format_of_the_content_is_read_below_the_things(h: TestHelper) -> void:
-	var symbols: Array[String] = Content.symbols()
+	var symbols: Array[String] = Merge.symbols()
 	symbols.sort()
 	h.assert_eq(symbols, ["*", "+", "-", "/"] as Array[String], "Drive registers the four operations of the library")
-	h.assert_eq([Content.name_of("Thing.raquete.esquerda"), Content.parent_of("Thing.raquete.esquerda")],
+	h.assert_eq([Id.name_of("Thing.raquete.esquerda"), Id.parent_of("Thing.raquete.esquerda")],
 		["esquerda", "raquete"], "the name of an id is its last link, and its parent the one before")
 	h.assert_eq(Thing.name_of("Thing.raquete.esquerda"), "esquerda", "a Thing reads its id as the Drive reads the files")
-	h.assert_eq([Content.merge(2.0, "+1"), Field.find("int").combine(2.0, "+1")], [3.0, 3.0],
+	h.assert_eq([Merge.merge(2.0, "+1"), Field.find("int").combine(2.0, "+1")], [3.0, 3.0],
 		"\"+1\" over 2 is 3, in the merge of the content and in a Field' native combination")
+
+# The language of the content is three classes, one job each (D65, SPEC 26): `Id` reads a text, `Merge` lays a layer
+# over another, `Names` is an index. Neither `Id` nor `Merge` names `Names`, and no index is static: each is an object.
+func test_the_three_have_one_job_each(h: TestHelper) -> void:
+	var id: String = FileAccess.get_file_as_string(LIBRARY + "resources/content/id.gd")
+	var merge: String = FileAccess.get_file_as_string(LIBRARY + "resources/content/merge.gd")
+	var names: String = FileAccess.get_file_as_string(LIBRARY + "resources/content/names.gd")
+	h.assert_true(not id.is_empty() and not merge.is_empty() and not names.is_empty(), "the three are there")
+	h.assert_true(not _names_in(id).has("Names") and not _names_in(merge).has("Names"), "Id and Merge never name the index")
+	h.assert_true(not _names_in(id).has("Merge") and not _names_in(merge).has("Id"), "nor each other")
+	h.assert_true(not id.contains("static var") and not names.contains("static var") and not names.contains("static func"),
+		"Id keeps nothing, and the index is an object, with nothing static")
+	h.assert_true(not FileAccess.file_exists(LIBRARY + "resources/content/content.gd"), "and Content is gone")
+
+# A catalog made apart keeps its own index of the names (D65): a type it learns at runtime is found there, and the
+# game's index never knows it; God hands the catalog of the game the Drive's.
+func test_a_catalog_apart_learns_its_own_names(h: TestHelper) -> void:
+	var own := ThingCatalog.new()
+	own.register_runtime_type({ "id": "Thing.relic" })
+	h.assert_true(own.names.knows("Thing.relic"), "the catalog apart learns the relic")
+	h.assert_true(not Drive.names().knows("Thing.relic") and not God.things.catalog().names.knows("Thing.relic"),
+		"and the game's index does not")
+	h.assert_true(God.things.catalog().names == Drive.names(), "God's catalog finds references in the Drive's index")
 
 # The disk is the Drive's (D14e, "o disco passa só pelo Drive"): no file of the library opens, lists, loads or writes a
 # file but the Drive and its services, at 0.0; God's saves read and write the player's files through it.

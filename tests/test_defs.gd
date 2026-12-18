@@ -29,6 +29,7 @@ func tests() -> Array:
 		"test_a_declared_field_names_a_thing_of_its_def",
 		"test_a_capital_past_the_first_word_stops_the_boot",
 		"test_a_root_type_of_two_words_is_one_name_everywhere",
+		"test_a_test_index_never_touches_the_games",
 	]
 
 # The demo's content holds together: every id it names is a Thing, and the boot warns of nothing.
@@ -394,6 +395,19 @@ func test_a_root_type_of_two_words_is_one_name_everywhere(h: TestHelper) -> void
 	var maps: KindDef = defs.get_def("MapTemplate") as KindDef
 	h.assert_true(maps != null and (maps.get_script() as Script).resource_path.ends_with("/map_template.gd"), "the provided one, from its file")
 	h.assert_eq(maps.qualnames() if maps != null else [] as Array[String], ["MapTemplate.ilha"] as Array[String], "and it holds the island")
+	_wipe(ROOT)
+
+# A DefManager made apart keeps its own index of the names (D65): it finds its Things by their names, and the
+# game's index, the Drive's, never knows them, nor loses its own.
+func test_a_test_index_never_touches_the_games(h: TestHelper) -> void:
+	_wipe(ROOT)
+	var mod: String = _module("apart", { "things/a.json": [{ "id": "Thing.solo" }, { "id": "Thing.solo.leve" }] })
+	var defs: DefManager = _manager("apart")
+	defs.apply_module_overrides([mod])
+	h.assert_eq(defs.names.resolve("leve"), "Thing.solo.leve", "the manager apart finds its leve")
+	h.assert_true(not Drive.names().knows("Thing.solo.leve") and Drive.names().knows("Thing.bola"),
+		"the game's index never knows it, and keeps the rally's ball")
+	h.assert_true(defs.names != Drive.names(), "each keeps its own")
 	_wipe(ROOT)
 
 # ─── Helpers ──────────────────────────────────────────────────────

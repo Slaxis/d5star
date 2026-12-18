@@ -5,7 +5,7 @@
 # The operations are not Field's (J133): each is a ThingOperator, a
 # script of the folder Drive reads at boot, so a new operation enters as a
 # script of its own, and a new type of value as a line from outside,
-# `Content.operator("+").on(TYPE_X, fn)`. The tests that add one take it
+# `Merge.operator("+").on(TYPE_X, fn)`. The tests that add one take it
 # out again.
 #
 # Every result is checked with its type (`_gives`): Godot cannot compare a
@@ -85,7 +85,7 @@ func test_each_operator_works_on_the_type_of_the_inherited_value(h: TestHelper) 
 		[2.0, null, 2.0],
 	]
 	for case: Array in cases:
-		_gives(h, Content.merge(case[0], case[1]), case[2],
+		_gives(h, Merge.merge(case[0], case[1]), case[2],
 			"%s over %s" % [_shown(case[1]), _shown(case[0])])
 
 # A list given over a list joins it, and so does {"+": [...]}, with nothing
@@ -94,20 +94,20 @@ func test_each_operator_works_on_the_type_of_the_inherited_value(h: TestHelper) 
 # operation handles no list, "/", is a key like any other. A dictionary over a
 # dictionary merges key by key, and the inherited data is never touched.
 func test_a_list_joins_or_merges_place_by_place(h: TestHelper) -> void:
-	_gives(h, Content.merge(["a", "b"], {"+": ["c"]}), ["a", "b", "c"],
+	_gives(h, Merge.merge(["a", "b"], {"+": ["c"]}), ["a", "b", "c"],
 		"{\"+\": [...]} puts its items after the inherited ones")
-	_gives(h, Content.merge(null, {"+": ["c"]}), ["c"], "with nothing inherited, it is the list given")
-	_gives(h, Content.merge(["a", "b"], ["c"]), ["a", "b", "c"], "a plain list joins the inherited one too")
-	_gives(h, Content.merge([2.0, 5.0], {"*": ["+1"]}), [3.0, 5.0],
+	_gives(h, Merge.merge(null, {"+": ["c"]}), ["c"], "with nothing inherited, it is the list given")
+	_gives(h, Merge.merge(["a", "b"], ["c"]), ["a", "b", "c"], "a plain list joins the inherited one too")
+	_gives(h, Merge.merge([2.0, 5.0], {"*": ["+1"]}), [3.0, 5.0],
 		"{\"*\": [...]} merges place by place, and keeps the places it does not give")
-	_gives(h, Content.merge([{ "hp": 10.0, "name": "scrap" }], {"*": [{ "hp": "+5" }]}),
+	_gives(h, Merge.merge([{ "hp": 10.0, "name": "scrap" }], {"*": [{ "hp": "+5" }]}),
 		[{ "hp": 15.0, "name": "scrap" }], "a place that holds a dictionary merges key by key")
-	_gives(h, Content.merge(["x"], {"*": ["a", "b"]}), ["a", "b"],
+	_gives(h, Merge.merge(["x"], {"*": ["a", "b"]}), ["a", "b"],
 		"and a place past the inherited list is the value given")
-	_gives(h, Content.merge(["a", "b"], {"/": ["a"]}), {"/": ["a"]},
+	_gives(h, Merge.merge(["a", "b"], {"/": ["a"]}), {"/": ["a"]},
 		"\"/\" handles no list, so {\"/\": [...]} is a dictionary like any other")
 	var inherited: Dictionary = { "a": { "b": 1.0, "c": 2.0 } }
-	_gives(h, Content.merge(inherited, { "a": { "b": "+1" } }), { "a": { "b": 2.0, "c": 2.0 } },
+	_gives(h, Merge.merge(inherited, { "a": { "b": "+1" } }), { "a": { "b": 2.0, "c": 2.0 } },
 		"a dictionary over a dictionary merges key by key, deep")
 	_gives(h, inherited, { "a": { "b": 1.0, "c": 2.0 } }, "and the inherited data stays as it was")
 
@@ -117,11 +117,11 @@ func test_a_list_joins_or_merges_place_by_place(h: TestHelper) -> void:
 # too: a heir or a mod's patch takes one part out and leaves the others, where
 # before J204 it took the whole list away.
 func test_a_list_loses_the_items_a_minus_names(h: TestHelper) -> void:
-	_gives(h, Content.merge(["a", "b", "a", "c"], {"-": ["a"]}), ["b", "c"],
+	_gives(h, Merge.merge(["a", "b", "a", "c"], {"-": ["a"]}), ["b", "c"],
 		"{\"-\": [...]} takes out each item it names, every time it comes")
-	_gives(h, Content.merge(["a", "b"], {"-": ["z"]}), ["a", "b"], "an item the list does not have changes nothing")
-	_gives(h, Content.merge(null, {"-": ["a"]}), [], "with nothing inherited, the list is empty")
-	_gives(h, Content.merge({ "has": ["shelter", "founder"], "cost": 3.0 }, { "has": {"-": ["shelter"]} }),
+	_gives(h, Merge.merge(["a", "b"], {"-": ["z"]}), ["a", "b"], "an item the list does not have changes nothing")
+	_gives(h, Merge.merge(null, {"-": ["a"]}), [], "with nothing inherited, the list is empty")
+	_gives(h, Merge.merge({ "has": ["shelter", "founder"], "cost": 3.0 }, { "has": {"-": ["shelter"]} }),
 		{ "has": ["founder"], "cost": 3.0 }, "in a Thing's data, one Thing it has goes and the rest stays")
 
 # The operations are the scripts of the folder Drive reads at boot, each a
@@ -140,52 +140,52 @@ func test_the_operators_are_the_scripts_of_their_folder(h: TestHelper) -> void:
 			continue
 		var symbol: String = (op as ThingOperator).symbol()
 		found.append(symbol)
-		var registered: ThingOperator = Content.operator(symbol)
+		var registered: ThingOperator = Merge.operator(symbol)
 		h.assert_true(registered != null and registered.get_script() == script,
 			"%s is the operation of \"%s\" in the merge" % [file, symbol])
 	found.sort()
-	var held: Array[String] = Content.symbols()
+	var held: Array[String] = Merge.symbols()
 	held.sort()
 	_gives(h, found, ["*", "+", "-", "/"] as Array[String], "the folder holds the four")
 	_gives(h, held, found, "and the merge holds the operations of the folder, no other")
 	var taken: Array[ThingOperator] = []
 	for symbol: String in found:
-		taken.append(Content.operator(symbol))
-		Content.unregister_operator(symbol)
-	_gives(h, Content.merge(2.0, "+1"), "+1", "without them, the merge knows no operation of its own")
+		taken.append(Merge.operator(symbol))
+		Merge.unregister(symbol)
+	_gives(h, Merge.merge(2.0, "+1"), "+1", "without them, the merge knows no operation of its own")
 	for back: ThingOperator in taken:
-		Content.register_operator(back)
-	_gives(h, Content.merge(2.0, "+1"), 3.0, "and with them back, \"+1\" adds again")
+		Merge.register(back)
+	_gives(h, Merge.merge(2.0, "+1"), 3.0, "and with them back, \"+1\" adds again")
 
 # A new operation is a ThingOperator of its own, registered by its symbol:
 # the merge takes it with no change. A text takes the longest symbol it opens
 # with, so "+>5" is "at least 5", and "+5" still adds.
 func test_a_new_operator_enters_without_touching_the_merge(h: TestHelper) -> void:
-	_gives(h, Content.merge(3.0, "+>5"), 3.0, "before it enters, \"+>5\" is a \"+\" with no number, and 3 stays")
-	Content.register_operator(AtLeast.new())
-	_gives(h, Content.merge(3.0, "+>5"), 5.0, "at least 5, over 3, is 5")
-	_gives(h, Content.merge(7.0, "+>5"), 7.0, "and over 7 stays 7")
-	_gives(h, Content.merge({ "armor": 3.0 }, { "armor": "+>5" }), { "armor": 5.0 }, "inside a Thing's data too")
-	_gives(h, Content.merge(3.0, "+5"), 8.0, "and \"+\" still adds")
-	Content.unregister_operator("+>")
-	h.assert_true(Content.operator("+>") == null, "and it leaves as it came")
-	_gives(h, Content.merge(3.0, "+>5"), 3.0, "with the merge as it was")
+	_gives(h, Merge.merge(3.0, "+>5"), 3.0, "before it enters, \"+>5\" is a \"+\" with no number, and 3 stays")
+	Merge.register(AtLeast.new())
+	_gives(h, Merge.merge(3.0, "+>5"), 5.0, "at least 5, over 3, is 5")
+	_gives(h, Merge.merge(7.0, "+>5"), 7.0, "and over 7 stays 7")
+	_gives(h, Merge.merge({ "armor": 3.0 }, { "armor": "+>5" }), { "armor": 5.0 }, "inside a Thing's data too")
+	_gives(h, Merge.merge(3.0, "+5"), 8.0, "and \"+\" still adds")
+	Merge.unregister("+>")
+	h.assert_true(Merge.operator("+>") == null, "and it leaves as it came")
+	_gives(h, Merge.merge(3.0, "+>5"), 3.0, "with the merge as it was")
 
 # A new type of value enters from outside, as a line in the table of an
 # operation: taught, "+" moves a place on the map, and still adds numbers.
 func test_a_new_type_enters_without_touching_the_operator(h: TestHelper) -> void:
-	var add: ThingOperator = Content.operator("+")
+	var add: ThingOperator = Merge.operator("+")
 	h.assert_true(add != null, "the merge has a \"+\"")
 	if add == null:
 		return
 	var place: Vector2i = Vector2i(1, 2)
-	_gives(h, Content.merge(place, "+3,4"), "3,4", "before, \"+\" does not know a place, and the operand stands in")
+	_gives(h, Merge.merge(place, "+3,4"), "3,4", "before, \"+\" does not know a place, and the operand stands in")
 	add.on(TYPE_VECTOR2I, _shift)
-	_gives(h, Content.merge(place, "+3,4"), Vector2i(4, 6), "taught, \"+\" moves a place")
-	_gives(h, Content.merge({ "at": place }, { "at": "+3,4" }), { "at": Vector2i(4, 6) }, "inside a Thing's data too")
-	_gives(h, Content.merge(2.0, "+1"), 3.0, "and it still adds numbers")
+	_gives(h, Merge.merge(place, "+3,4"), Vector2i(4, 6), "taught, \"+\" moves a place")
+	_gives(h, Merge.merge({ "at": place }, { "at": "+3,4" }), { "at": Vector2i(4, 6) }, "inside a Thing's data too")
+	_gives(h, Merge.merge(2.0, "+1"), 3.0, "and it still adds numbers")
 	add.off(TYPE_VECTOR2I)
-	_gives(h, Content.merge(place, "+3,4"), "3,4", "and the type leaves as it came")
+	_gives(h, Merge.merge(place, "+3,4"), "3,4", "and the type leaves as it came")
 
 # The operation always combines (D49, tcs:R10, "o operador sempre indica combinar, entao *0.4 *0.3 pra mim deveria
 # dar 0.12. a interrupção é o valor sem o operador"): "*0.4" then "*0.3" is "*0.12", waiting for a number; 0.4, then
@@ -210,20 +210,20 @@ func test_an_operation_combines_until_a_value_with_none_stops_it(h: TestHelper) 
 func test_what_waits_is_a_sum_and_a_product_apart(h: TestHelper) -> void:
 	_gives(h, _chain(["+2", "*3"]), "+2*3", "\"+2\" then \"*3\" waits as a sum and a product")
 	_gives(h, _chain(["*3", "+2"]), "+2*3", "and so does \"*3\" then \"+2\"")
-	_gives(h, Content.merge(1.0, _chain(["+2", "*3"])), 9.0, "over 1 they give (1 + 2) × 3, 9")
-	_gives(h, Content.merge(1.0, _chain(["*3", "+2"])), 9.0, "in either order")
-	_gives(h, Content.pending(_chain(["+2", "*3", "+1", "*0.5"])), PackedFloat64Array([3.0, 1.5]),
+	_gives(h, Merge.merge(1.0, _chain(["+2", "*3"])), 9.0, "over 1 they give (1 + 2) × 3, 9")
+	_gives(h, Merge.merge(1.0, _chain(["*3", "+2"])), 9.0, "in either order")
+	_gives(h, Merge.pending(_chain(["+2", "*3", "+1", "*0.5"])), PackedFloat64Array([3.0, 1.5]),
 		"\"+2\", \"*3\", \"+1\", \"*0.5\" wait as the sum 3 and the product 1.5")
-	_gives(h, Content.pending(_chain(["-1", "/4"])), PackedFloat64Array([-1.0, 0.25]),
+	_gives(h, Merge.pending(_chain(["-1", "/4"])), PackedFloat64Array([-1.0, 0.25]),
 		"\"-1\" goes in the sum, \"/4\" in the product")
-	_gives(h, Content.pending("*.3"), PackedFloat64Array([0.0, 0.3]), "\".3\" is a number, 0.3")
-	_gives(h, Content.pending("/0"), PackedFloat64Array([0.0, 1.0]), "and \"/0\" leaves the product as it was")
+	_gives(h, Merge.pending("*.3"), PackedFloat64Array([0.0, 0.3]), "\".3\" is a number, 0.3")
+	_gives(h, Merge.pending("/0"), PackedFloat64Array([0.0, 1.0]), "and \"/0\" leaves the product as it was")
 	_gives(h, _chain(["+2", "-2"]), "+0", "a sum that comes back to 0 still waits")
-	_gives(h, Content.pending_text(-1.5, 2.0), "-1.5*2", "a sum below 0 is written with its \"-\"")
-	_gives(h, Content.pending(Content.pending_text(0.1 + 0.2, 1.0 / 3.0)),
+	_gives(h, Merge.pending_text(-1.5, 2.0), "-1.5*2", "a sum below 0 is written with its \"-\"")
+	_gives(h, Merge.pending(Merge.pending_text(0.1 + 0.2, 1.0 / 3.0)),
 		PackedFloat64Array([0.1 + 0.2, 1.0 / 3.0]), "and what is written reads back the same")
-	_gives(h, Content.merge(2.0, "/3"), 2.0 / 3.0, "one operation over a number works as its operator does")
-	_gives(h, Content.pending(5.0), PackedFloat64Array(), "a number does not wait")
+	_gives(h, Merge.merge(2.0, "/3"), 2.0 / 3.0, "one operation over a number works as its operator does")
+	_gives(h, Merge.pending(5.0), PackedFloat64Array(), "a number does not wait")
 
 # "se eu quero zerar e iniciar um novo multiplicativo, eh =*.3": the escape drops what came from above, and what it
 # leaves, "*.3", waits again, so the operations below it combine with it.
@@ -235,9 +235,9 @@ func test_the_escape_drops_what_came_from_above_and_starts_again(h: TestHelper) 
 # An operation whose operand is no number waits as written over nothing: a text of the content such as "+1 soldado"
 # keeps its "+", where the merge read it as "1 soldado" before D49. Over a value it works as before.
 func test_an_operation_on_no_number_over_nothing_stays_the_text(h: TestHelper) -> void:
-	_gives(h, Content.merge(null, "+1 soldado"), "+1 soldado", "\"+1 soldado\" over nothing is the text as written")
-	_gives(h, Content.pending("+1 soldado"), PackedFloat64Array(), "and it waits for no number")
-	_gives(h, Content.merge("x", "+1 soldado"), "x1 soldado", "over a text, \"+\" still appends")
+	_gives(h, Merge.merge(null, "+1 soldado"), "+1 soldado", "\"+1 soldado\" over nothing is the text as written")
+	_gives(h, Merge.pending("+1 soldado"), PackedFloat64Array(), "and it waits for no number")
+	_gives(h, Merge.merge("x", "+1 soldado"), "x1 soldado", "over a text, \"+\" still appends")
 	_register([{ "id": "Thing.cartaz", "texto": "ok" }, { "id": "Thing.cartaz.recruta", "um": "+1 soldado" }])
 	_gives(h, (God.things.create("recruta") as Thing).data["um"], "+1 soldado",
 		"a heir's field its parent lacks keeps the text as written")
@@ -303,7 +303,7 @@ func test_a_plain_field_that_ends_waiting_warns(h: TestHelper) -> void:
 func _chain(values: Array) -> Variant:
 	var out: Variant = null
 	for value: Variant in values:
-		out = Content.merge(out, value)
+		out = Merge.merge(out, value)
 	return out
 
 # A number close enough to the one expected, for a product of floats.

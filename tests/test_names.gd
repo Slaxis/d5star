@@ -100,7 +100,7 @@ func test_the_things_of_a_mod_do_not_make_the_base_ambiguous(h: TestHelper) -> v
 	_mod("kit.json", KIT + [{ "id": "Thing.prato.bola", "peso": 5 }])
 	var loaded: bool = _boot(h)
 	h.assert_true(loaded and God.boot_errors().is_empty(), "the rally boots with a second bola in the mod: %s" % [God.boot_errors()])
-	h.assert_eq(Content.resolve("bola", "Thing.raquete"), "Thing.bola",
+	h.assert_eq(Drive.names().resolve("bola", "Thing.raquete"), "Thing.bola",
 		"from a Thing of the game, bola is the game's ball: the mod sits a module above")
 	var made: Thing = God.things.create("bola")
 	h.assert_eq(made.__qualname__ if made != null else "", "Thing.prato.bola", "from no Thing, the scope starts at the active layer, the mod's")

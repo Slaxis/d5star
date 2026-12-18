@@ -482,7 +482,7 @@ mesmo host: os `mods` de um pai e de um filho mudam o host como duas Tags. Um
 valor sem operador interrompe (0.4, `"*0.2"`, 0.5 dá 0.5), e `"=*.3"` descarta o
 de cima e começa outro que espera. Um operador cujo operando não é número,
 `"+1 soldado"`, sobre nada fica o texto como está, e sobre um valor age como
-antes. `Content.pending(valor)` lê o que espera, `[soma, produto]`.
+antes. `Merge.pending(valor)` lê o que espera, `[soma, produto]`.
 
 **O `Field`** (D12a; era `Species` até o D64: "o nome universal pra esse pattern é field";  "Specie é o nosso Variant, é um campo que iterage com
 outras instancias da 'especie' dele [...] e pode escrever comportamentos
@@ -545,13 +545,18 @@ e põem a deles por cima:
   primeira vez que se envia uma marca que a definição não declara, ou de outra
   espécie, o `Event.make` avisa, uma vez por evento e marca a cada módulo. Um
   evento que não declara nada não é conferido.
-- A mescla, que era do `ThingVariant`, é o formato do conteúdo (D14d): o
-  `Content`, embaixo de tudo, com o `Drive`, porque o `DefManager` lê as
-  camadas das coisas com ela antes de existir qualquer coisa. `Content.merge(base,
-  extra)`; as operações se registram com `Content.register_operator`, e os
-  scripts delas moram em `resources/content/operators/`. O id em cadeia é dele
-  também, `Content.name_of(id)` e `Content.parent_of(id)`, que `Thing.name_of`
-  repete. A combinação nativa de um `Field` é essa mescla.
+- O formato do conteúdo (D14d) são três classes da camada da linguagem, embaixo
+  das coisas, porque o `DefManager` lê as camadas das coisas com elas antes de
+  existir qualquer coisa, e cada uma faz um trabalho (D65, SPEC 26):
+  - o `Id` lê o id em cadeia e não guarda nada: `Id.name_of(id)` e
+    `Id.parent_of(id)`, que `Thing.name_of` repete, e `Id.is_absolute(ref)`;
+  - o `Merge` é a mescla, que era do `ThingVariant`: `Merge.merge(base, extra)`;
+    as operações se registram com `Merge.register`, e os scripts delas moram em
+    `resources/content/operators/`. A combinação nativa de um `Field` é essa
+    mescla;
+  - o `Names` é o índice dos nomes e o escopo, um objeto: cada `DefManager` tem
+    o seu, o `Drive.names()` dá o do jogo (até o D67), e um teste com o seu
+    próprio `DefManager` não toca o do jogo.
 
 **Dentro, por id (J204).** Uma coisa põe dentro dela cada coisa uma vez, pelo
 nome: um herdeiro ou um patch que a nomeia de novo não põe outra, e `birth` e
@@ -1066,33 +1071,34 @@ compilação, o estresse morria com um objeto já liberado.
 ## ⚠️ Nomes reservados
 
 GDScript **não tem namespace**. Todo `class_name` da lib ocupa o registro
-global do projeto inteiro. Um jogo que declarar qualquer um destes 91 nomes
+global do projeto inteiro. Um jogo que declarar qualquer um destes 93 nomes
 colide com a engine:
 
 ```
 AddOperator             AncestorValidator       AreaThing2D             Asset
 AssetManager            Box                     Channel                 CharacterThing2D
-Chroma                  ClassRefValidator       Codex                   Content
-D5                      D5Hub                   D5Manager               Def
-DefManager              Dialog                  DialogValidator         Dice
-Directories             DirectoriesParser       DivideOperator          DrawValidator
-Drawing                 Driver                  EarsValidator           Effect
-EffectValidator         Event                   Flow                    Game
-HasValidator            HookValidator           JsonLoader              Kept
-KindDef                 Lang                    LightThing2D            Loader
-Match                   Mechanic                MediaHub                Menu
-ModuleInfo              ModuleManager           MultiplyOperator        NamesValidator
+Chroma                  ClassRefValidator       Codex                   D5
+D5Hub                   D5Manager               Def                     DefManager
+Dialog                  DialogValidator         Dice                    Directories
+DirectoriesParser       DivideOperator          Drawing                 DrawValidator
+Driver                  EarsValidator           Effect                  EffectValidator
+Event                   Field                   FieldValidator          Flow
+Game                    HasValidator            HookValidator           Id
+JsonLoader              Kept                    KindDef                 Lang
+LightThing2D            Loader                  Match                   Mechanic
+MediaHub                Menu                    Merge                   ModuleInfo
+ModuleManager           MultiplyOperator        Names                   NamesValidator
 Overlay                 Palette                 Parser                  ParserManager
 PathManager             Record                  Refs                    RefsValidator
 ResourceManager         RigidThing2D            RuleHub                 RulesParser
 SaveHub                 SceneFlow               SceneLoader             ScriptBindingValidator
 ScriptLoader            SeedRng                 ShaderLoader            SoundLoader
-Field                 FieldValidator        SpriteThing2D           StarThing
-StarValidator           StaticThing2D           SubtractOperator        Tag
-TextureLoader           Thing                   Thing2D                 ThingAssembler
-ThingCatalog            ThingHub                ThingOperator           Type
-Transition              TransitionValidator     Universe                Validator
-View                    ViewHost                World
+SpriteThing2D           StarThing               StarValidator           StaticThing2D
+SubtractOperator        Tag                     TextureLoader           Thing
+Thing2D                 ThingAssembler          ThingCatalog            ThingHub
+ThingOperator           Transition              TransitionValidator     Type
+Universe                Validator               View                    ViewHost
+World
 ```
 
 Os nomes `__x__` de uma coisa (`__name__`, `__qualname__`, `__base__`,
@@ -1174,7 +1180,7 @@ python tools/host.py --run res://addons/d5star/tests/bench.tscn       # o tempo 
   - a Thing acha a linhagem no catálogo que o `God` lhe entrega no boot, `Thing.catalog` (D14a);
   - o texto na língua de agora é do `Lang`, embaixo, e o `I18n` escolhe, avisa e guarda a língua (D14b);
   - os validadores são do `God`, e `God.boot_errors()` diz o que para o boot (D14c);
-  - o id em cadeia e a mescla com os operadores são o formato do conteúdo, o `Content`, do `Drive` (D14d);
+  - o id em cadeia, a mescla com os operadores e o índice dos nomes são o formato do conteúdo, `Id`, `Merge` e `Names`, embaixo das coisas (D14d, D65);
   - **só o `Drive` toca o disco** (D14e): os saves do `God` leem e escrevem os arquivos do jogador por
     `Drive.read_json`, `write_json`, `has_file` e `remove_file`, e um `FileAccess`, `DirAccess`,
     `ResourceLoader` ou `load(` fora do `Drive` e de `resources/` é vermelho. A parte do `The` num save é o
