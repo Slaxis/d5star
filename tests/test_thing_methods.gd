@@ -59,7 +59,7 @@ func test_has_with_a_name_gives_only_what_is_that(h: TestHelper) -> void:
 	var ball: Thing = God.things.create("bola") as Thing
 	racket.add(ball)
 	h.assert_eq(_ids(racket.has_(&"bola")), ["bola"], "by its own name")
-	h.assert_eq(_ids(racket.has_(&"mechanic")), ["maquina"], "by a name up its chain: the player is a mechanic")
+	h.assert_eq(_ids(racket.has_(&"Mechanic")), ["maquina"], "by a name up its chain: the player is a mechanic")
 	h.assert_eq(_ids(racket.has_(&"rapida")), ["bola"], "by a Tag it carries: the ball is rapida")
 	h.assert_eq(_ids(racket.has_(&"raquete")), [], "and nothing it has is a racket")
 
@@ -100,14 +100,14 @@ func test_has_answers_only_the_first_level(h: TestHelper) -> void:
 func test_is_reads_the_chain_the_tags_and_the_effects(h: TestHelper) -> void:
 	_register([{ "id": "Tag.veloz" }, { "id": "Tag.veloz.raio" }])
 	var ball: Thing = God.things.create("bola") as Thing
-	h.assert_true(ball.is_(&"bola") and ball.is_(&"thing"), "the ball is its chain")
+	h.assert_true(ball.is_(&"bola") and ball.is_(&"Thing"), "the ball is its chain")
 	h.assert_true(ball.is_(&"rapida") and ball.is_("Tag.rapida"), "and the Tag of its is, by name or by whole id")
-	h.assert_true(not ball.is_(&"tag") and not ball.is_(&"raquete"), "but no Tag, and no racket")
+	h.assert_true(not ball.is_(&"Tag") and not ball.is_(&"raquete"), "but no Tag, and no racket")
 	ball.add(God.things.create("raio") as Thing)
 	h.assert_true(ball.is_(&"raio") and ball.is_(&"veloz"), "a Tag it carries counts with the names it inherits")
 	var rush: Effect = God.things.create("embalo") as Effect
 	ball.add(rush)
-	h.assert_true(ball.is_(&"embalo") and not ball.is_(&"effect"), "an Effect on it counts too, and it is no Effect")
+	h.assert_true(ball.is_(&"embalo") and not ball.is_(&"Effect"), "an Effect on it counts too, and it is no Effect")
 	ball.remove(rush)
 	h.assert_true(not ball.is_(&"embalo"), "and once off, it no longer does")
 	_forget()
@@ -150,11 +150,11 @@ func test_every_copy_of_a_group_tag_is_the_group(h: TestHelper) -> void:
 		copies.append(copy)
 	h.assert_true(ball.is_(&"casa_7") and racket.is_(&"casa_7"), "each member is casa_7")
 	h.assert_true(not other.is_(&"casa_7"), "a Thing with no copy is not")
-	h.assert_true(ball.is_(&"parentela") and not ball.is_(&"tag"), "the Tag's chain still holds, short of the native")
+	h.assert_true(ball.is_(&"parentela") and not ball.is_(&"Tag"), "the Tag's chain still holds, short of the native")
 	h.assert_true(copies[0].is_(&"casa_7") and copies[0].group() == &"casa_7", "and the copy itself is its group")
 	h.assert_true(not copies[0].join_group(&"casa_8") and copies[0].group() == &"casa_7",
 		"a Tag joins one group while it lives")
-	h.assert_true(copies[0].join_group(&"Casa_7"), "and joining the same again changes nothing")
+	h.assert_true(copies[0].join_group(&"casa_7"), "and joining the same again changes nothing")
 	var next_door: Tag = God.things.create("parentela") as Tag
 	next_door.join_group(&"casa_8")
 	other.add(next_door)
@@ -222,7 +222,7 @@ func test_a_tag_that_does_not_reach_is_refused(h: TestHelper) -> void:
 	h.assert_true(ball.add(God.things.create("embalo") as Thing) and ball.is_(&"embalo"), "the ball, rapida, takes it")
 	var validator := HasValidator.new()
 	h.assert_eq(validator.stops_of({ "id": "Thing.lenta", "is": ["lisa"] }, {}, God.things), [
-		"Thing 'thing.lenta': 'lisa', in its is, does not reach it: it reaches only rapida",
+		"Thing 'Thing.lenta': 'lisa', in its is, does not reach it: it reaches only rapida",
 	] as Array[String], "a Thing whose is writes a Tag that does not reach it stops the boot")
 	h.assert_eq(validator.stops_of({ "id": "Thing.ligeira", "is": ["Tag.rapida", "lisa"] }, {}, God.things),
 		[] as Array[String], "and one that is rapida before it does not")
@@ -381,12 +381,12 @@ func test_a_tag_in_has_stops_the_boot(h: TestHelper) -> void:
 	var validator := HasValidator.new()
 	var by_name: Dictionary = Validator.things_by_name(Drive.list_all_content())
 	h.assert_eq(validator.stops_of({ "id": "Thing.caixa", "has": ["bola", "Tag.rapida", "Effect.embalo"] }, by_name, God.things), [
-		"Thing 'thing.caixa': 'tag.rapida', in its has, is a Tag: write it in 'is'",
-		"Thing 'thing.caixa': 'effect.embalo', in its has, is a Tag: write it in 'is'",
+		"Thing 'Thing.caixa': 'Tag.rapida', in its has, is a Tag: write it in 'is'",
+		"Thing 'Thing.caixa': 'Effect.embalo', in its has, is a Tag: write it in 'is'",
 	] as Array[String], "the tag and the effect in has are said, the ball is not")
 	h.assert_eq(validator.stops_of({ "id": "Thing.caixa", "is": ["Mechanic.voo", "Tag.nada"] }, by_name, God.things), [
-		"Thing 'thing.caixa': 'mechanic.voo', in its is, is no Tag: write it in 'has'",
-		"Thing 'thing.caixa': 'tag.nada', in its is, is no Thing",
+		"Thing 'Thing.caixa': 'Mechanic.voo', in its is, is no Tag: write it in 'has'",
+		"Thing 'Thing.caixa': 'Tag.nada', in its is, is no Thing",
 	] as Array[String], "a mechanic in is, and a name that is no Thing, are said")
 	h.assert_eq(validator.stops(God.things), [] as Array[String], "the rally stops nothing")
 
@@ -395,11 +395,11 @@ func test_a_tag_in_has_stops_the_boot(h: TestHelper) -> void:
 func test_what_only_an_effect_writes_stops_the_boot_elsewhere(h: TestHelper) -> void:
 	var validator := HasValidator.new()
 	h.assert_eq(validator.stops_of({ "id": "Tag.rapida", "turns": 2, "around": true }, {}, God.things), [
-		"Thing 'tag.rapida': a Tag writes 'turns', which only an Effect has, a Tag with time (D31)",
-		"Thing 'tag.rapida': a Tag writes 'around', which only an Effect has, a Tag with time (D31)",
+		"Thing 'Tag.rapida': a Tag writes 'turns', which only an Effect has, a Tag with time (D31)",
+		"Thing 'Tag.rapida': a Tag writes 'around', which only an Effect has, a Tag with time (D31)",
 	] as Array[String], "a Tag with time is said")
 	h.assert_eq(validator.stops_of({ "id": "Effect.embalo", "lends": ["Mechanic.voo"] }, {}, God.things), [
-		"Thing 'effect.embalo': an Effect writes 'lends': what it brings is its 'has' (D31): write 'has'",
+		"Thing 'Effect.embalo': an Effect writes 'lends': what it brings is its 'has' (D31): write 'has'",
 	] as Array[String], "an Effect that lends is told to write has")
 
 # `is_a` is gone, with no alias: `is_` asks.

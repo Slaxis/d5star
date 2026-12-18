@@ -94,7 +94,7 @@ func test_a_manager_takes_the_new_module_on_its_own(h: TestHelper) -> void:
 	for manager: D5Manager in [defs, paths]:
 		modules.module_changed.connect(manager.on_module_changed)
 	h.assert_true(modules.activate("mod"), "the mod activates")
-	var ks: KindDef = defs.get_def("k") as KindDef
+	var ks: KindDef = defs.get_def("K") as KindDef
 	h.assert_eq(ks.ids() if ks != null else [] as Array[String], ["a", "b"] as Array[String],
 		"the DefManager took the Things of the base and of the mod")
 	h.assert_eq(paths.content_roots(), [ROOT + "/native/mod/content", ROOT + "/native/base/content"] as Array[String],
@@ -242,7 +242,7 @@ func test_a_game_requires_a_library_module_and_takes_its_content(h: TestHelper) 
 	h.assert_eq(roots, ["res://addons/d5star/tests/game/modules/rally/content", "res://addons/placar/module/content",
 		"res://addons/d5star/module/content"] as Array[String],
 		"the rally's content first, then the library's it requires, then the D5Star's own (D13a)")
-	h.assert_true(not God.things.data("mechanic.placar").is_empty(), "the library's mechanic is a Thing of the game")
+	h.assert_true(not God.things.data("Mechanic.placar").is_empty(), "the library's mechanic is a Thing of the game")
 
 # The D5Star brings a module of its own, `d5star`, with the common Things (D13a): every module loads it without
 # naming it, below everything it asks for, so what a game writes overrides it.

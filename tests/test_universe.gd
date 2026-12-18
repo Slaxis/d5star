@@ -46,7 +46,7 @@ func test_a_universe_with_no_turns_hosts_and_draws_by_seed(h: TestHelper) -> voi
 	h.assert_true(ball.top() == one, "and it is the root of the ball's tree")
 	_heard.clear()
 	Channel.of(one.proper_name).subscribe(&"chegada", _hear)
-	ball.send("event.chegada", { "lado": "esquerda" })
+	ball.send("Event.chegada", { "lado": "esquerda" })
 	h.assert_eq(_heard, ["chegada"] as Array[String], "what a Thing in it sends, its channel tells")
 	Channel.of(one.proper_name).unsubscribe(&"chegada", _hear)
 	var other: Universe = _bare()
@@ -71,8 +71,8 @@ func test_a_match_is_a_universe_with_phases(h: TestHelper) -> void:
 func test_the_die_and_the_match_are_things_of_the_library_s_module(h: TestHelper) -> void:
 	h.assert_true(not Drive.is_native("dice") and not Drive.is_native("match") and not Drive.is_native("table"),
 		"neither is a native, and the table is gone")
-	h.assert_eq(God.things.lineage("quadra"), [&"quadra", &"match", &"universe"] as Array[StringName], "the court is a match, a universe")
-	h.assert_eq(God.things.lineage("thing.dice.rally"), [&"rally", &"dice", &"thing"] as Array[StringName], "the rally's die is a die, a thing")
+	h.assert_eq(God.things.lineage("quadra"), [&"quadra", &"match", &"Universe"] as Array[StringName], "the court is a match, a universe")
+	h.assert_eq(God.things.lineage("Thing.dice.rally"), [&"rally", &"dice", &"Thing"] as Array[StringName], "the rally's die is a die, a thing")
 	h.assert_eq(Drive.script_by_id("match").resource_path, "res://addons/d5star/module/content/things/match/match.gd",
 		"the match's script is the module's")
 	h.assert_true(God.things.create("dice") is Dice, "and a die made from the module is a Dice")
@@ -219,7 +219,7 @@ func test_the_module_names_its_universe_and_the_game_starts_it(h: TestHelper) ->
 # A universe the module names that is no universe, or no Thing at all, stops the boot with the reason.
 func test_a_universe_that_is_none_stops_the_boot(h: TestHelper) -> void:
 	h.assert_eq(Game.universe_error(""), "", "a game that names no universe boots with none")
-	h.assert_eq(Game.universe_error("bola"), "The universe 'bola' is no heir of 'universe': its chain ends in 'thing'.",
+	h.assert_eq(Game.universe_error("bola"), "The universe 'bola' is no heir of 'Universe': its chain ends in 'Thing'.",
 		"a Thing that is no universe stops the boot")
 	h.assert_eq(Game.universe_error("nenhum"), "The universe 'nenhum' is no Thing of the module.",
 		"and so does a name no Thing has")

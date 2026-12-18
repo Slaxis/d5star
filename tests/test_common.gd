@@ -35,7 +35,7 @@ func test_a_stat_is_an_int_from_zero(h: TestHelper) -> void:
 	var racket: Thing = God.things.create("esquerda") as Thing
 	h.assert_eq(racket.field_of("skill").__name__, "stat", "the racket's skill is a stat")
 	h.assert_eq(typeof(racket.attr("skill")), TYPE_INT, "and reads an int")
-	h.assert_eq(God.things.lineage("rapidez"), [&"rapidez", &"stat", &"field"] as Array[StringName], "the rapidez is a stat")
+	h.assert_eq(God.things.lineage("rapidez"), [&"rapidez", &"stat", &"Field"] as Array[StringName], "the rapidez is a stat")
 	h.assert_eq(Field.find("rapidez").settle(-1.0), 0, "so it reads no less than 0, as a stat")
 
 # What a box reads has its `now` between its `min` and its `max`; with no `min`, 0, and with no `max`, no top.
@@ -84,7 +84,7 @@ func test_a_heir_grows_a_box_with_a_map(h: TestHelper) -> void:
 # same the placar counts.
 func test_a_game_uses_stat_and_box_writing_none(h: TestHelper) -> void:
 	h.assert_true(Drive.script_by_id("box").resource_path.begins_with("res://addons/d5star/module/"), "the box is the module's")
-	h.assert_true(God.things.data("field.stat").get("type") == "int", "and so is the stat")
+	h.assert_true(God.things.data("Field.stat").get("type") == "int", "and so is the stat")
 	var game: RefCounted = (load(PARTIDA) as Script).new()
 	game.start(1)
 	game.play(600)
@@ -114,9 +114,9 @@ func test_a_box_with_a_refill_comes_back_to_its_max_step_by_step(h: TestHelper) 
 	var richer: Dictionary = Field.merge_fields({ "fields": { "herd": "box" }, "herd": { "now": 3, "max": 3, "refill": 1 } },
 		{ "herd": { "refill": "+1" } })
 	h.assert_eq(richer["herd"]["refill"], 2.0, "a heir's map raises the refill, key by key")
-	h.assert_eq(FieldValidator.new().issues_of("thing.manada", { "fields": { "herd": "box" },
+	h.assert_eq(FieldValidator.new().issues_of("Thing.manada", { "fields": { "herd": "box" },
 		"herd": { "now": 3, "max": 3, "refill": "muito" } }, God.things),
-		["Thing 'thing.manada': the field 'herd' is {\"max\":3,\"now\":3,\"refill\":\"muito\"}, which is no box"] as Array[String],
+		["Thing 'Thing.manada': the field 'herd' is {\"max\":3,\"now\":3,\"refill\":\"muito\"}, which is no box"] as Array[String],
 		"and the boot says a refill that is no number, which would never fill it")
 
 # On a match, each box on it fills by its `refill` at the end of each turn, a Thing put deep inside it too; a Thing

@@ -90,9 +90,9 @@ func test_a_thing_reads_the_catalog_god_hands_it(h: TestHelper) -> void:
 	var kept: ThingCatalog = Thing.catalog
 	Thing.catalog = own
 	var idol: Thing = own.create("idol") as Thing
-	h.assert_eq(idol._names_up(), [&"idol", &"relic", &"thing"] as Array[StringName],
+	h.assert_eq(idol._names_up(), [&"idol", &"relic", &"Thing"] as Array[StringName],
 		"the idol's chain is the one of the catalog it was handed, up to the native")
-	h.assert_true(idol.is_("relic") and not God.things.lineage("idol").has(&"thing"), "God's catalog knows no idol")
+	h.assert_true(idol.is_("relic") and not God.things.lineage("idol").has(&"Thing"), "God's catalog knows no idol")
 	Thing.catalog = kept
 
 # A validator reads God's ThingHub, so it is of God's layer, and God runs them (D14c): the nine of the library, from
@@ -132,9 +132,9 @@ func test_the_format_of_the_content_is_read_below_the_things(h: TestHelper) -> v
 	var symbols: Array[String] = Content.symbols()
 	symbols.sort()
 	h.assert_eq(symbols, ["*", "+", "-", "/"] as Array[String], "Drive registers the four operations of the library")
-	h.assert_eq([Content.name_of("thing.raquete.esquerda"), Content.parent_of("thing.raquete.esquerda")],
+	h.assert_eq([Content.name_of("Thing.raquete.esquerda"), Content.parent_of("Thing.raquete.esquerda")],
 		["esquerda", "raquete"], "the name of an id is its last link, and its parent the one before")
-	h.assert_eq(Thing.name_of("Thing.Raquete.Esquerda"), "esquerda", "a Thing reads its id as the Drive reads the files")
+	h.assert_eq(Thing.name_of("Thing.raquete.esquerda"), "esquerda", "a Thing reads its id as the Drive reads the files")
 	h.assert_eq([Content.merge(2.0, "+1"), Field.find("int").combine(2.0, "+1")], [3.0, 3.0],
 		"\"+1\" over 2 is 3, in the merge of the content and in a Field' native combination")
 

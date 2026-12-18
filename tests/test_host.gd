@@ -82,7 +82,7 @@ func test_an_effect_around_a_host_reaches_what_is_inside_at_any_depth(h: TestHel
 
 func test_an_effect_is_no_effect_on_itself(h: TestHelper) -> void:
 	var ball: Thing = God.things.create("bola") as Thing
-	var rush: Effect = God.things.create("effect.impulso.embalo") as Effect
+	var rush: Effect = God.things.create("Effect.impulso.embalo") as Effect
 	ball.add(rush)
 	h.assert_true(rush.effect() == null, "a Tag does not climb to its host: the rush is no effect on itself")
 	h.assert_true(ball.effect() != null, "while the ball feels it")
@@ -152,7 +152,7 @@ func test_a_tag_goes_in_the_is_and_is_asks_for_it(h: TestHelper) -> void:
 	h.assert_true(tag != null and tag.__name__ == "rapida", "the ball's JSON puts the tag rapida in its is")
 	h.assert_true(not ball.has_().has(tag), "it is not among what the ball has")
 	h.assert_true(ball.is_(&"rapida") and not racket.is_(&"rapida"), "the ball is rapida, the racket is not")
-	h.assert_true(ball.is_(&"bola") and ball.is_(&"thing") and racket.is_(&"raquete"), "and each is its chain too")
+	h.assert_true(ball.is_(&"bola") and ball.is_(&"Thing") and racket.is_(&"raquete"), "and each is its chain too")
 	ball.remove(tag)
 	h.assert_true(not ball.is_(&"rapida") and tag.host == null, "taken off, the ball is no longer rapida")
 	racket.add(tag)
@@ -175,10 +175,10 @@ func test_a_mechanic_finds_its_new_table_once_its_thing_moves(h: TestHelper) -> 
 # The lineage an instance keeps is the one of the id it has now (D16).
 func test_the_kept_lineage_follows_a_new_id(h: TestHelper) -> void:
 	var e: Event = Event.new()
-	e.__qualname__ = "event.saque"
-	h.assert_true(e.is_("event.saque"), "an event is what its id says")
+	e.__qualname__ = "Event.saque"
+	h.assert_true(e.is_("Event.saque"), "an event is what its id says")
 	e.__qualname__ = "ponto"
-	h.assert_true(e.is_("event.ponto") and not e.is_("event.saque"), "and, given a new id, what the new one says")
+	h.assert_true(e.is_("Event.ponto") and not e.is_("Event.saque"), "and, given a new id, what the new one says")
 
 # What makes no sense inside a Thing, a heir of `event` or of `universe`, a Match too (D11a), is a warning at the
 # boot (D17). The box is
@@ -187,11 +187,11 @@ func test_an_event_or_a_table_inside_a_thing_is_a_warning(h: TestHelper) -> void
 	var validator := HasValidator.new()
 	h.assert_eq(validator.validate(God.things), [] as Array[String], "the rally puts nothing odd inside")
 	var by_name: Dictionary = Validator.things_by_name(Drive.list_all_content())
-	var box: Dictionary = { "id": "Thing.caixa", "has": ["bola", "event.ponto", "quadra", "universe", "thing.dice.rally"] }
+	var box: Dictionary = { "id": "Thing.caixa", "has": ["bola", "Event.ponto", "quadra", "Universe", "Thing.dice.rally"] }
 	h.assert_eq(validator.issues_of(box, by_name, God.things), [
-		"Thing 'thing.caixa': 'event.ponto', in its has, is a heir of 'event': an event happens and is gone",
-		"Thing 'thing.caixa': 'quadra', in its has, is a heir of 'universe': a universe holds a game and sits inside nothing",
-		"Thing 'thing.caixa': 'universe', in its has, is a heir of 'universe': a universe holds a game and sits inside nothing",
+		"Thing 'Thing.caixa': 'Event.ponto', in its has, is a heir of 'Event': an event happens and is gone",
+		"Thing 'Thing.caixa': 'quadra', in its has, is a heir of 'Universe': a universe holds a game and sits inside nothing",
+		"Thing 'Thing.caixa': 'Universe', in its has, is a heir of 'Universe': a universe holds a game and sits inside nothing",
 	] as Array[String], "an event, a match and a universe inside the box are said; the ball and the dice are not")
 
 func _write(path: String, text: String) -> void:

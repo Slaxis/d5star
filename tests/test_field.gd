@@ -94,20 +94,20 @@ func test_a_field_of_no_field_or_of_another_type_is_a_warning(h: TestHelper) -> 
 	var validator := FieldValidator.new()
 	h.assert_eq(validator.validate(God.things), [] as Array[String], "the rally declares every field right")
 	var box: Dictionary = { "fields": { "peso": "int", "cor": "nenhuma", "lado": "text" }, "peso": "dez", "lado": "esquerda" }
-	h.assert_eq(validator.issues_of("thing.caixa", box, God.things), [
-		"Thing 'thing.caixa': the field 'peso' is \"dez\", which is no int",
-		"Thing 'thing.caixa': the field 'cor' is of 'nenhuma', which is no Field",
+	h.assert_eq(validator.issues_of("Thing.caixa", box, God.things), [
+		"Thing 'Thing.caixa': the field 'peso' is \"dez\", which is no int",
+		"Thing 'Thing.caixa': the field 'cor' is of 'nenhuma', which is no Field",
 	] as Array[String], "a text for an int, and a Field no Thing is, are said; the side is right")
 	God.things.register_type({ "id": "Field.enorme", "type": "huge" })
-	h.assert_eq(validator.issues_of("field.enorme", { "type": "huge" }, God.things), [
-		"Field 'field.enorme': its type 'huge' is none of any, int, float, text, bool, list, map, thing, ref",
+	h.assert_eq(validator.issues_of("Field.enorme", { "type": "huge" }, God.things), [
+		"Field 'Field.enorme': its type 'huge' is none of any, int, float, text, bool, list, map, thing, ref",
 	] as Array[String], "a Field of a type no word names is said")
 
 # A mark sent that the event does not declare, or of another Field, is said; once for each mark of each event.
 # The event is made by hand: `Event.make` would warn, and a warning makes the run red.
 func test_a_mark_the_event_does_not_declare_warns_once(h: TestHelper) -> void:
 	var arrived := Event.new()
-	arrived.__qualname__ = "event.chegada"
+	arrived.__qualname__ = "Event.chegada"
 	arrived.data = { "ldo": "esquerda", "y": "dez", "bola": God.things.create("bola") }
 	h.assert_eq(Event.marks_wrong(arrived, arrived.data), [
 		"Event 'chegada': the mark 'ldo' is not declared in its fields",
@@ -124,12 +124,12 @@ func test_a_text_that_fills_an_undeclared_mark_warns_at_boot(h: TestHelper) -> v
 	var validator := FieldValidator.new()
 	var goal: Dictionary = { "fields": { "lado": "text" }, "effect": { "on": "alvo", "turns": 1 },
 		"text": { "pt": "{quem} marcou pela {lado}.", "en": "{quem} scored for {lado}." } }
-	h.assert_eq(validator.issues_of("event.gol", goal, God.things), [
-		"Event 'event.gol': its text fills '{quem}', a mark it does not declare",
-		"Event 'event.gol': its effect lands on 'alvo', a mark it does not declare",
+	h.assert_eq(validator.issues_of("Event.gol", goal, God.things), [
+		"Event 'Event.gol': its text fills '{quem}', a mark it does not declare",
+		"Event 'Event.gol': its effect lands on 'alvo', a mark it does not declare",
 	] as Array[String], "a mark the text fills and the effect's mark, undeclared, are said once each")
 	goal["fields"] = { "lado": "text", "quem": "thing", "alvo": "thing" }
-	h.assert_eq(validator.issues_of("event.gol", goal, God.things), [] as Array[String], "declared, nothing is said")
+	h.assert_eq(validator.issues_of("Event.gol", goal, God.things), [] as Array[String], "declared, nothing is said")
 
 # The court's die is a `dado`, a ref of dice: a name no Thing has stops the boot.
 func test_a_ref_to_no_thing_stops_the_boot(h: TestHelper) -> void:
@@ -138,18 +138,18 @@ func test_a_ref_to_no_thing_stops_the_boot(h: TestHelper) -> void:
 	h.assert_eq(God.boot_errors(), [] as Array[String], "and the rally boots")
 	var court: Dictionary = God.things.type_of("quadra").data.duplicate(true)
 	court["dice"] = "dice.rali"
-	h.assert_eq(validator.broken_of("universe.match.quadra", court, God.things), [
-		"Thing 'universe.match.quadra': the field 'dice' names 'dice.rali', which is no Thing",
+	h.assert_eq(validator.broken_of("Universe.match.quadra", court, God.things), [
+		"Thing 'Universe.match.quadra': the field 'dice' names 'dice.rali', which is no Thing",
 	] as Array[String], "a die typed wrong stops the boot")
 	court["dice"] = ""
-	h.assert_eq(validator.broken_of("universe.match.quadra", court, God.things), [] as Array[String], "an empty field names nothing")
+	h.assert_eq(validator.broken_of("Universe.match.quadra", court, God.things), [] as Array[String], "an empty field names nothing")
 
 # A ref names a Thing whose chain reaches its `of`: a ball is no die.
 func test_a_ref_to_a_thing_of_another_kind_stops_the_boot(h: TestHelper) -> void:
 	var court: Dictionary = God.things.type_of("quadra").data.duplicate(true)
 	court["dice"] = "bola"
-	h.assert_eq(FieldValidator.new().broken_of("universe.match.quadra", court, God.things), [
-		"Thing 'universe.match.quadra': the field 'dice' names 'bola', which is no dice",
+	h.assert_eq(FieldValidator.new().broken_of("Universe.match.quadra", court, God.things), [
+		"Thing 'Universe.match.quadra': the field 'dice' names 'bola', which is no dice",
 	] as Array[String], "a Thing of another kind stops the boot too")
 
 # The ids of the fields a module declares in the Things of the def `ref` stop the boot as well: the line a KindDef
@@ -162,7 +162,7 @@ func test_an_id_of_a_declared_ref_field_that_points_to_nothing_stops_the_boot(h:
 	mutants.add_thing({ "id": "glassy", "element": "" })
 	var fields: Dictionary = { "element": "mechanic", "habitat[]": "mechanic" }
 	h.assert_eq(mutants.issues(fields), [
-		"Thing 'metallic' (mutant): element 'scrapp' is no mechanic",
+		"Thing 'metallic' (mutant): element 'scrapp' is no Mechanic",
 	] as Array[String], "an id that points to nothing is a line that stops the boot")
 	h.assert_eq(mutants.unfilled(fields), [
 		"ref 'mutant': no mutant has habitat[]",
@@ -174,11 +174,11 @@ func test_an_id_of_a_declared_ref_field_that_points_to_nothing_stops_the_boot(h:
 func test_a_field_that_is_no_text_stops_the_boot_and_crashes_nothing(h: TestHelper) -> void:
 	var validator := FieldValidator.new()
 	var elves: Dictionary = { "fields": { "elf": 6, "reindeer": 4, "peso": "int" }, "peso": 2 }
-	h.assert_eq(validator.broken_of("thing.trenó", elves, God.things), [
-		"Thing 'thing.trenó': 'fields' declares the Field of each field, and 'elf' is 6, no Field: the key is reserved (0.18), rename the field",
-		"Thing 'thing.trenó': 'fields' declares the Field of each field, and 'reindeer' is 4, no Field: the key is reserved (0.18), rename the field",
+	h.assert_eq(validator.broken_of("Thing.trenó", elves, God.things), [
+		"Thing 'Thing.trenó': 'fields' declares the Field of each field, and 'elf' is 6, no Field: the key is reserved (0.18), rename the field",
+		"Thing 'Thing.trenó': 'fields' declares the Field of each field, and 'reindeer' is 4, no Field: the key is reserved (0.18), rename the field",
 	] as Array[String], "each number stops the boot, by its field")
-	h.assert_eq(validator.issues_of("thing.trenó", elves, God.things), [] as Array[String],
+	h.assert_eq(validator.issues_of("Thing.trenó", elves, God.things), [] as Array[String],
 		"the warnings say nothing of it again, and the field of a Field still reads right")
 	var heir: Dictionary = Field.merge_fields(elves, { "elf": 7, "peso": 3 })
 	h.assert_eq([heir["elf"], heir["peso"]], [7, 3], "a heir merges over it as over any field")
@@ -188,8 +188,8 @@ func test_a_field_that_is_no_text_stops_the_boot_and_crashes_nothing(h: TestHelp
 	h.assert_eq([sled.field_of("elf"), sled.field_of("peso") != null, sled.attribute("peso")], [null, true, 2],
 		"a Thing reads its fields: a number declares no Field")
 	God.things.register_type({ "id": "Field.doze", "type": 12 })
-	h.assert_eq(validator.issues_of("field.doze", { "type": 12 }, God.things), [
-		"Field 'field.doze': its type '12' is none of any, int, float, text, bool, list, map, thing, ref",
+	h.assert_eq(validator.issues_of("Field.doze", { "type": 12 }, God.things), [
+		"Field 'Field.doze': its type '12' is none of any, int, float, text, bool, list, map, thing, ref",
 	] as Array[String], "a Field whose type is a number is said, no crash either")
 
 # A rapidez that keeps what it had: an effect changes nothing.

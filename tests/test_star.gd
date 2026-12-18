@@ -194,7 +194,7 @@ func test_the_validator_says_what_each_star_thing_finds_wrong(h: TestHelper) -> 
 	var crate: Thing = _make("caixote")
 	crate.add(_make("static_body"))
 	crate.add(_make("rectangle_shape"))
-	var said: Array[String] = check.issues_of("thing.caixote", crate)
+	var said: Array[String] = check.issues_of("Thing.caixote", crate)
 	h.assert_eq(said.size(), 2, "two lines: %s" % [said])
 	h.assert_true(said.any(func(l: String) -> bool: return l.contains("rectangle_shape has no width, height")), "the shape with no size")
 	h.assert_true(said.any(func(l: String) -> bool: return l.contains("2 bodies, rigid_body, static_body")), "and the two bodies")
@@ -311,7 +311,7 @@ func test_the_validator_says_a_legend_that_does_not_fit_its_glyph(h: TestHelper)
 	skin.data["glyph"] = ["ab", "c"]
 	skin.data["legend"] = ["xy", "zz"]
 	skin.data["colors"] = { "x": "#ffffff" }
-	var said: Array[String] = StarValidator.new().issues_of("thing.letreiro", sign)
+	var said: Array[String] = StarValidator.new().issues_of("Thing.letreiro", sign)
 	h.assert_eq(said.size(), 2, "two lines: %s" % [said])
 	h.assert_true(said.any(func(l: String) -> bool: return l.contains("legend of another shape")), "the shape")
 	h.assert_true(said.any(func(l: String) -> bool: return l.contains("keys y, z")), "and the keys with no colour")
@@ -429,10 +429,10 @@ func test_a_star_thing_of_a_module_draws_its_own_way(h: TestHelper) -> void:
 func test_the_validator_says_a_skin_that_hides_no_thing_and_a_layer_of_nothing(h: TestHelper) -> void:
 	var cape: Thing = _make("capa")
 	var skin: StarThing = cape.has_("skin")[0] as StarThing
-	h.assert_eq(StarValidator.new().issues_of("thing.capa", cape), [], "the cape as written has nothing wrong")
+	h.assert_eq(StarValidator.new().issues_of("Thing.capa", cape), [], "the cape as written has nothing wrong")
 	skin.data["hides"] = ["cabeleira"]
 	skin.data["layers"] = [{ "layer": 2 }]
-	var said: Array[String] = StarValidator.new().issues_of("thing.capa", cape)
+	var said: Array[String] = StarValidator.new().issues_of("Thing.capa", cape)
 	h.assert_eq(said.size(), 2, "two problems: %s" % [said])
 	h.assert_true(said[0].contains("hides 'cabeleira'"), "the name no module has")
 	h.assert_true(said[1].contains("no asset and no glyph"), "the layer of nothing")

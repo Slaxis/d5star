@@ -23,7 +23,7 @@ func test_each_module_of_the_demo_boots_as_a_game_boots_it(h: TestHelper) -> voi
 		h.assert_eq(Drive.def_errors(), [] as Array[String], "%s: every Thing has a Def" % module)
 		var rules: Codex = God.rules.current()
 		h.assert_true(rules.is_valid(), "%s: its rules are valid" % module)
-		var flows: KindDef = Drive.def("flow") as KindDef
+		var flows: KindDef = Drive.def("Flow") as KindDef
 		h.assert_true(flows != null and not flows.get_thing(rules.get_flow()).is_empty(), "%s: its flow is there" % module)
 		h.assert_true(God.media.scene("quadra") != null, "%s: the court's scene is there" % module)
 

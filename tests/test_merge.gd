@@ -287,12 +287,12 @@ func test_a_plain_field_that_ends_waiting_warns(h: TestHelper) -> void:
 	var validator := FieldValidator.new()
 	var data: Dictionary = { "velocidade": "*0.5", "nome": "+1 soldado", "pulo": 5.0, "mods": { "pulo": "*2" },
 		"vida": "+1", "fields": { "vida": "box" } }
-	h.assert_eq(validator.pending_of("thing.mico", data), [
-		"Thing 'thing.mico': the field 'velocidade' ends its chain in \"*0.5\", an operation with no number below it (D49), which reads as a text",
+	h.assert_eq(validator.pending_of("Thing.mico", data), [
+		"Thing 'Thing.mico': the field 'velocidade' ends its chain in \"*0.5\", an operation with no number below it (D49), which reads as a text",
 	] as Array[String], "the speed waits for a number, and is said; a text, the mods and a box are not")
 	_register([{ "id": "Thing.pacato", "calma": 0.4 }, { "id": "Thing.pacato.manso", "calma": "*0.2", "ritmo": "*2" }])
-	h.assert_eq(validator.pending_of("thing.pacato.manso", God.things.type_of("manso").data), [
-		"Thing 'thing.pacato.manso': the field 'ritmo' ends its chain in \"*2\", an operation with no number below it (D49), which reads as a text",
+	h.assert_eq(validator.pending_of("Thing.pacato.manso", God.things.type_of("manso").data), [
+		"Thing 'Thing.pacato.manso': the field 'ritmo' ends its chain in \"*2\", an operation with no number below it (D49), which reads as a text",
 	] as Array[String], "down a chain, the field with a number under it is not said, the one with none is")
 	_forget()
 	h.assert_eq(validator.validate(God.things), [] as Array[String], "and the rally ends no field waiting")

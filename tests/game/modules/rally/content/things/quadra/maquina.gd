@@ -13,17 +13,17 @@ var _ball_y: int = -1
 
 func _on_received(e: Event) -> void:
 	var racket: Thing = host
-	if e.is_("event.posicao"):
+	if e.is_("Event.posicao"):
 		var left: bool = String(racket.attr("side")) == "esquerda"
 		var half: int = int(universe().attr("width")) / 2
 		var mine: bool = int(e.data["x"]) < half if left else int(e.data["x"]) >= half
 		var coming: bool = (int(e.data["vx"]) < 0) == left
 		_ball_y = int(e.data["y"]) if coming and mine else -1
-	elif e.is_("event.tick"):
+	elif e.is_("Event.tick"):
 		_follow(racket)
-	elif e.is_("event.chegada") and String(e.data.get("lado", "")) == String(racket.attr("side")):
+	elif e.is_("Event.chegada") and String(e.data.get("lado", "")) == String(racket.attr("side")):
 		_meet(racket, e.data["bola"] as Thing, int(e.data["y"]))
-	elif e.is_("event.ponto") and String(e.data.get("lado", "")) != String(racket.attr("side")):
+	elif e.is_("Event.ponto") and String(e.data.get("lado", "")) != String(racket.attr("side")):
 		Box.fill(racket, "pontos", 1)
 
 func _follow(racket: Thing) -> void:
@@ -46,18 +46,18 @@ func _meet(racket: Thing, ball: Thing, ball_y: int) -> void:
 		return
 	var stretch: float = float(attribute("stretch", 0))
 	if Box.empty(racket, "stamina", stretch) < stretch:
-		send("event.ponto", { "lado": String(racket.attr("side")) }, ball)
+		send("Event.ponto", { "lado": String(racket.attr("side")) }, ball)
 		return
 	var stroke: D5.Attempt = court.attempt(int(racket.attr("skill")), 5 + past * 2, int(racket.attr("power")), 0,
 		int(attribute("step", 0)))
 	if stroke == null:
 		return
 	if not stroke.won():
-		send("event.ponto", { "lado": String(racket.attr("side")) }, ball)
+		send("Event.ponto", { "lado": String(racket.attr("side")) }, ball)
 		return
 	_strike(ball, offset, signi(offset) * stroke.amount + stroke.first.stars - stroke.first.zeros)
 
 # Returns the ball: where it hit the racket bends its flight, and `bend` more, up or down.
 func _strike(ball: Thing, offset: int, bend: int) -> void:
 	var spin: int = offset / int(attribute("spread", 2)) + bend
-	send("event.rebatida", { "vy": clampi(spin, -2, 2) }, ball)
+	send("Event.rebatida", { "vy": clampi(spin, -2, 2) }, ball)

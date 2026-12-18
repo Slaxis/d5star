@@ -195,14 +195,14 @@ func test_an_image_transition_takes_the_grey_of_its_own_image(h: TestHelper) -> 
 func test_a_wrong_transition_and_a_name_that_is_none_are_warned(h: TestHelper) -> void:
 	var validator := TransitionValidator.new()
 	h.assert_eq(validator.validate(God.things), [] as Array[String], "the transitions and flows of the lib and the rally are right")
-	var wrong: Array[String] = Transition.problems("transition.torta", { "mask": "estrela", "curve": "mola", "close": "já" })
+	var wrong: Array[String] = Transition.problems("Transition.torta", { "mask": "estrela", "curve": "mola", "close": "já" })
 	h.assert_eq(wrong.size(), 3, "a mask, a curve and seconds that are none: %s" % [wrong])
 	h.assert_true(validator._is_transition(God.things, "curtain"), "the curtain is a transition")
 	h.assert_true(not validator._is_transition(God.things, "cortina"), "a typo is none")
 	h.assert_eq(validator._named({ "transition": "eye", "steps": [{ "transitions": { "x": { "to": "y", "with": "iris" }, "z": "w" } }] }), ["eye", "iris"] as Array[String], "the flow's own and each exit's")
 
 func test_the_rally_enters_the_court_behind_the_curtain(h: TestHelper) -> void:
-	var flow: Dictionary = (Drive.def("flow") as KindDef).get_thing("rally_flow")
+	var flow: Dictionary = (Drive.def("Flow") as KindDef).get_thing("rally_flow")
 	var exits: Dictionary = (flow["steps"] as Array)[0]["transitions"]
 	h.assert_eq(flow["entry"], "abertura", "the rally opens on its name")
 	h.assert_eq(exits["play"], { "to": "quadra", "with": "curtain" }, "and goes to the court behind the curtain")

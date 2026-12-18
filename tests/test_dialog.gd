@@ -146,6 +146,6 @@ func test_two_dialogs_of_the_same_thing_do_not_share_their_state(h: TestHelper) 
 
 func test_a_goto_to_no_page_and_a_choice_with_nothing_are_warned(h: TestHelper) -> void:
 	h.assert_eq(DialogValidator.new().validate(God.things), [] as Array[String], "the umpire and the ball kid are right")
-	var wrong: Array[String] = DialogValidator.problems("dialog.torto", { "first": [{ "page": "fim", "when": "x" }], "pages": {
+	var wrong: Array[String] = DialogValidator.problems("Dialog.torto", { "first": [{ "page": "fim", "when": "x" }], "pages": {
 		"start": { "says": [], "choices": [{ "text": {}, "goto": "nada" }, { "text": {} }] }, "vazia": {} } })
 	h.assert_eq(wrong.size(), 5, "no page fim, a when that is no list, goto nada, a choice with nothing, an empty page: %s" % [wrong])

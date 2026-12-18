@@ -8,4 +8,4 @@ func _on_received(_e: Event) -> void:
 	court.put(ball)
 	for racket: String in ["esquerda", "direita"]:
 		court.put(God.things.create(racket))
-	send("event.inicio", { "lado": "direita" }, ball)
+	send("Event.inicio", { "lado": "direita" }, ball)
