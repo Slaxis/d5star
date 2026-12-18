@@ -19,7 +19,8 @@ const DRIVE: Array[String] = ["globals/drive/", "resources/"]
 # What opens, lists, loads or writes a file.
 const DISK: Array[String] = ["FileAccess", "DirAccess", "ResourceLoader", "ResourceSaver"]
 
-var _name: RegEx = RegEx.create_from_string("\\b[A-Z][A-Za-z0-9_]*\\b")
+# A name after a dot is a member, `Variant.Type`, never a class of the library (D64).
+var _name: RegEx = RegEx.create_from_string("(?<!\\.)\\b[A-Z][A-Za-z0-9_]*\\b")
 var _class: RegEx = RegEx.create_from_string("(?m)^class_name\\s+(\\w+)")
 var _autoload: RegEx = RegEx.create_from_string("\\[\\s*\"(\\w+)\"\\s*,\\s*\"([^\"]+\\.gd)\"\\s*\\]")
 var _double: RegEx = RegEx.create_from_string("\"[^\"]*\"")
@@ -101,8 +102,8 @@ func test_god_runs_the_validators_and_says_what_stops_the_boot(h: TestHelper) ->
 	var names: Array[String] = []
 	for v: Validator in running:
 		names.append((v.get_script() as Script).get_global_name())
-	h.assert_eq(names, ["AncestorValidator", "ClassRefValidator", "DialogValidator", "DrawValidator", "EarsValidator", "EffectValidator",
-		"HasValidator", "HookValidator", "NamesValidator", "RefsValidator", "ScriptBindingValidator", "SpeciesValidator", "StarValidator", "TransitionValidator"] as Array[String],
+	h.assert_eq(names, ["AncestorValidator", "ClassRefValidator", "DialogValidator", "DrawValidator", "EarsValidator", "EffectValidator", "FieldValidator",
+		"HasValidator", "HookValidator", "NamesValidator", "RefsValidator", "ScriptBindingValidator", "StarValidator", "TransitionValidator"] as Array[String],
 		"the fourteen validators of the library, by the path of their script")
 	h.assert_eq([God.things.validate(), God.boot_errors()], [[], []], "the rally says nothing, and boots")
 	var script := GDScript.new()
@@ -125,7 +126,7 @@ func validate(_hub: ThingHub) -> Array[String]:
 	h.assert_eq(God.boot_errors(), [] as Array[String], "and without it the rally boots again")
 
 # The format of the content is the Drive's (D14d): the id that writes the chain and the merge of the layers, with the
-# operations Drive registers at boot, are Content's, below the Things; a Thing reads its id with it, and a species
+# operations Drive registers at boot, are Content's, below the Things; a Thing reads its id with it, and a Field
 # combines over its merge.
 func test_the_format_of_the_content_is_read_below_the_things(h: TestHelper) -> void:
 	var symbols: Array[String] = Content.symbols()
@@ -134,8 +135,8 @@ func test_the_format_of_the_content_is_read_below_the_things(h: TestHelper) -> v
 	h.assert_eq([Content.name_of("thing.raquete.esquerda"), Content.parent_of("thing.raquete.esquerda")],
 		["esquerda", "raquete"], "the name of an id is its last link, and its parent the one before")
 	h.assert_eq(Thing.name_of("Thing.Raquete.Esquerda"), "esquerda", "a Thing reads its id as the Drive reads the files")
-	h.assert_eq([Content.merge(2.0, "+1"), Species.find("int").combine(2.0, "+1")], [3.0, 3.0],
-		"\"+1\" over 2 is 3, in the merge of the content and in a species' native combination")
+	h.assert_eq([Content.merge(2.0, "+1"), Field.find("int").combine(2.0, "+1")], [3.0, 3.0],
+		"\"+1\" over 2 is 3, in the merge of the content and in a Field' native combination")
 
 # The disk is the Drive's (D14e, "o disco passa só pelo Drive"): no file of the library opens, lists, loads or writes a
 # file but the Drive and its services, at 0.0; God's saves read and write the player's files through it.

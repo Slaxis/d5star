@@ -85,7 +85,7 @@ func painted(asset_id: String, colors: Variant = {}) -> Image:
 # The chroma a sprite is painted with: the one its Thing names in `chroma`, its
 # own or its ancestor's, or else the game's; null when it has none.
 func chroma_of(asset_id: String) -> Chroma:
-	var type: ThingType = God.things.resolve_type(asset_id) if asset_id != "" else null
+	var type: Type = God.things.resolve_type(asset_id) if asset_id != "" else null
 	if type != null and type.data.has("chroma"):
 		var id: String = String(type.data["chroma"])
 		return chroma(id) if id != "" else null
@@ -103,7 +103,7 @@ func game_chroma() -> Chroma:
 func chroma(chroma_id: String) -> Chroma:
 	if not _chromas.has(chroma_id):
 		var made: Chroma = null
-		var type: ThingType = _type(chroma_id, "chroma")
+		var type: Type = _type(chroma_id, "chroma")
 		if type != null:
 			var own: Script = _script_of(type, Chroma)
 			made = own.new() if own != null else Chroma.new()
@@ -116,7 +116,7 @@ func chroma(chroma_id: String) -> Chroma:
 func palette(palette_id: String) -> Palette:
 	if not _palettes.has(palette_id):
 		var made: Palette = null
-		var type: ThingType = _type(palette_id, "palette")
+		var type: Type = _type(palette_id, "palette")
 		if type != null:
 			var own: Script = _script_of(type, Palette)
 			made = own.new() if own != null else Palette.new()
@@ -126,15 +126,15 @@ func palette(palette_id: String) -> Palette:
 
 # The Thing of a chroma or a palette, with the data of its ancestors; null, with
 # an error, when no module has it.
-func _type(id: String, what: String) -> ThingType:
-	var type: ThingType = God.things.resolve_type(id)
+func _type(id: String, what: String) -> Type:
+	var type: Type = God.things.resolve_type(id)
 	if type == null:
 		Log.log(self, "error", "MediaHub: no %s '%s' in the active modules" % [what, id])
 	return type
 
 # The script a Thing has of its own, the one the catalog would build it from,
 # when it extends the library's class; null when it has none.
-func _script_of(type: ThingType, base: Script) -> Script:
+func _script_of(type: Type, base: Script) -> Script:
 	if Drive.is_native(type.script_id):
 		return null
 	var own: Script = God.things.script(type.script_id)

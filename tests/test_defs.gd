@@ -278,7 +278,7 @@ func test_a_type_and_a_thing_never_share_a_name(h: TestHelper) -> void:
 		"the name finds the Thing, and the catalog never reads a declaration")
 	_wipe(ROOT)
 	h.assert_eq(God.boot_errors(), [] as Array[String], "the rally boots with Ref.lado beside Lado.lado")
-	var middle: ThingType = God.things.type_of("lado")
+	var middle: Type = God.things.type_of("lado")
 	h.assert_eq(middle.data.get("oposto") if middle != null else null, "lado", "and the name lado finds the Thing")
 	h.assert_true((Drive.def("ref") as KindDef).ids().has("lado") and (Drive.def("lado") as KindDef).ids().has("lado"),
 		"both placed, each in its def")

@@ -2,7 +2,7 @@
 # its Things in (D14d): the id that writes the whole chain, and the merge of the
 # layers of a Thing, with its operations. It sits at the bottom of the library,
 # beside Drive and Log: the DefManager reads the Things of the modules with it
-# before any Thing exists, and a Thing, a Species, an effect read with it too.
+# before any Thing exists, and a Thing, a Field, an effect read with it too.
 #
 # The id writes the whole chain (D9b, sw1:R4): its def, the Things it inherits
 # from, and its name, `Thing.raquete.esquerda` is the Thing `esquerda`, a heir
@@ -40,7 +40,7 @@
 # what came from above and starts another that waits. `pending` reads what
 # waits; any other operation works on a value as its operator says.
 #
-# A Species combines two values of a field its own way (`combine`), and the
+# A Field combines two values of a field its own way (`combine`), and the
 # native combination is this merge.
 #
 # The names in the tree (D60, SPEC 25): a Thing is its whole chain, its

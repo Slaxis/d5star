@@ -1,6 +1,6 @@
-# ThingType — the static type/template for a Thing or a Mechanic.
+# Type — the static type/template for a Thing or a Mechanic.
 # Resolved from JSON by the ThingCatalog, with the chain's inheritance
-# applied via Species.merge_fields before storage. What it is born from is
+# applied via Field.merge_fields before storage. What it is born from is
 # its script, its own or one up its chain, a native at the root.
 #
 # What it has goes by id (D9c, J204, D30): `"has": [...]` names each
@@ -13,7 +13,7 @@
 # catalog makes and puts on an instance, and an heir inherits it, changes it
 # and takes one out as it does its `has`.
 extends Resource
-class_name ThingType
+class_name Type
 
 ## Its whole chain as content writes it, `Groove.polka.light` (D60): who it is.
 var __qualname__: String = ""
@@ -71,7 +71,7 @@ func _plug(written: Variant) -> void:
 
 ## Starts from what is inside `other`, and the fields it gives them: where an
 ## heir stands before it plugs its own writings.
-func plug_from(other: ThingType) -> void:
+func plug_from(other: Type) -> void:
 	has = other.has.duplicate()
 	parameters = other.parameters.duplicate(true)
 	tags = other.tags.duplicate()

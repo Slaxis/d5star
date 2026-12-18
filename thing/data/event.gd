@@ -38,13 +38,13 @@
 #   }
 #
 # Its marks are declared as the fields of any Thing are (D12b, "evento é
-# basicamente uma thing de campos"), in `species`:
+# basicamente uma thing de campos"), in `fields`:
 #
-#   { "id": "Event.chegada", "species": { "lado": "text", "y": "int", "bola": "thing" } }
+#   { "id": "Event.chegada", "fields": { "lado": "text", "y": "int", "bola": "thing" } }
 #
 # The boot warns of a `{mark}` of its text or an `effect.on` it does not declare
-# (SpeciesValidator); and the first time a mark is sent that its definition does
-# not declare, or that is not of its species, it warns, once.
+# (FieldValidator); and the first time a mark is sent that its definition does
+# not declare, or that is not of its Field, it warns, once.
 #
 # `told()` is its text with the marks filled. When the walk reaches its
 # definition, its effect lands, an Effect written inline or the id of one, on
@@ -65,7 +65,7 @@ const NATIVE := "event"
 const ROUTE := "route"
 
 # The marks already looked at, by the id as it was sent, then by the mark: each
-# is warned of once, for the species known (D12b).
+# is warned of once, for the Fields known (D12b).
 static var _looked: Dictionary = {}
 static var _looked_epoch: int = -1
 # One thread at a time reads and writes them (D28): a mark is warned of once,
@@ -113,14 +113,14 @@ static func make(id: String, marks: Dictionary = {}, from: Thing = null, about: 
 	return made
 
 ## What is wrong with the marks of `e`, sent as `id`, that was not said before:
-## a mark its definition does not declare, or one of another species, each
-## once. Its definition declares no species: nothing.
+## a mark its definition does not declare, or one of another Field, each
+## once. Its definition declares no Field: nothing.
 static func warn_marks(id: String, e: Event) -> Array[String]:
 	var fresh: Dictionary = {}
 	_looked_lock.lock()
-	if _looked_epoch != Species.epoch:
+	if _looked_epoch != Field.epoch:
 		_looked.clear()
-		_looked_epoch = Species.epoch
+		_looked_epoch = Field.epoch
 	var seen: Variant = _looked.get(id)
 	if seen == null:
 		seen = {}
@@ -134,17 +134,17 @@ static func warn_marks(id: String, e: Event) -> Array[String]:
 		return [] as Array[String]
 	return marks_wrong(e, fresh)
 
-## What is wrong with `marks` of `e` by the species its definition declares,
+## What is wrong with `marks` of `e` by the Field its definition declares,
 ## one line each; nothing when it declares none.
 static func marks_wrong(e: Event, marks: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	var defined: Thing = e.definition()
-	if defined == null or not defined.data.get(Species.KEY) is Dictionary:
+	if defined == null or not defined.data.get(Field.KEY) is Dictionary:
 		return out
 	for mark: Variant in marks:
-		var kind: Species = defined.species_of(String(mark))
+		var kind: Field = defined.field_of(String(mark))
 		if kind == null:
-			out.append("Event '%s': the mark '%s' is not declared in its species" % [defined.__name__, mark])
+			out.append("Event '%s': the mark '%s' is not declared in its fields" % [defined.__name__, mark])
 		elif marks[mark] != null and not kind.fits(marks[mark]):
 			out.append("Event '%s': the mark '%s' is %s, which is no %s" % [defined.__name__, mark, _shown(marks[mark]), kind.__name__])
 	return out

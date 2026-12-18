@@ -102,9 +102,9 @@ class Change extends RefCounted:
 		out.steps.sort_custom(func(a: Array, b: Array) -> bool: return Tag._sooner(a[0], b[0]))
 		return out
 
-	# The raw value with the change over it. A species whose script combines on
+	# The raw value with the change over it. A Field whose script combines on
 	# its own takes each operation in order through `combine` (D12a).
-	func over(raw: Variant, kind: Species = null) -> Variant:
+	func over(raw: Variant, kind: Field = null) -> Variant:
 		if sets:
 			return value
 		var out: Variant = raw
@@ -123,8 +123,8 @@ class Change extends RefCounted:
 # --- Tools ---
 
 ## What the field `key` of its host reads, `raw`, with this Tag over it,
-## through the species of the field, `kind`, when it has one (D12a).
-func over(key: String, raw: Variant, kind: Species = null) -> Variant:
+## through the Field of the field, `kind`, when it has one (D12a).
+func over(key: String, raw: Variant, kind: Field = null) -> Variant:
 	_work()
 	var change: Change = _fields.get(key)
 	return raw if change == null else change.over(raw, kind)
@@ -222,7 +222,7 @@ func _attached() -> void:
 		var thing: Thing = made as Thing
 		for fields: Variant in _given.get(Thing.name_of(id), []):
 			if fields is Dictionary:
-				thing.data = Species.merge_fields(thing.data, fields as Dictionary)
+				thing.data = Field.merge_fields(thing.data, fields as Dictionary)
 		if t.add(thing):
 			_brought.append(thing)
 
@@ -234,10 +234,10 @@ func _detaching() -> void:
 			t.remove(thing)
 	_brought.clear()
 
-# What it brings, from one writing of `has` (`ThingType.plug`), when no type
+# What it brings, from one writing of `has` (`Type.plug`), when no type
 # handed it: a Tag written inline, as an event's effect.
 func _bring(written: Variant) -> void:
-	var type := ThingType.new()
+	var type := Type.new()
 	type.plug(written)
 	_brings = type.has
 	_given = type.parameters

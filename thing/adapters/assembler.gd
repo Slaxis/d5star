@@ -1,4 +1,4 @@
-# ThingAssembler — given an instance and its resolved ThingType, makes
+# ThingAssembler — given an instance and its resolved Type, makes
 # each Thing the type says it has (D9c, D30) and puts it in, `owner.add`: a
 # mechanic among them plugs in. No scene
 # tree involvement.
@@ -16,7 +16,7 @@
 extends RefCounted
 class_name ThingAssembler
 
-func _put_inside(owner: Thing, type: ThingType, catalog: ThingCatalog) -> void:
+func _put_inside(owner: Thing, type: Type, catalog: ThingCatalog) -> void:
 	if owner == null:
 		return
 	_put(owner, type, type.has, type.parameters, catalog, "has")
@@ -24,7 +24,7 @@ func _put_inside(owner: Thing, type: ThingType, catalog: ThingCatalog) -> void:
 
 # Makes each Thing of `ids`, gives it its fields, and puts it in `owner`: in its
 # `has`, or, a Tag, in its `is` (D31). One that does not go in is said.
-func _put(owner: Thing, type: ThingType, ids: Array[String], given: Dictionary, catalog: ThingCatalog, key: String) -> void:
+func _put(owner: Thing, type: Type, ids: Array[String], given: Dictionary, catalog: ThingCatalog, key: String) -> void:
 	var type_id: String = type.__qualname__
 	for id: String in ids:
 		# By the scope of its host (D60), found when the type was resolved.
@@ -34,11 +34,11 @@ func _put(owner: Thing, type: ThingType, ids: Array[String], given: Dictionary, 
 			continue
 		var thing: Thing = made as Thing
 		for fields: Variant in given.get(Thing.name_of(id), []):
-			thing.data = Species.merge_fields(thing.data, fields as Dictionary) if fields is Dictionary else thing.data
+			thing.data = Field.merge_fields(thing.data, fields as Dictionary) if fields is Dictionary else thing.data
 		if not owner.add(thing):
 			Log.log(self, "warning", "ThingAssembler: '%s', in the %s of '%s', does not go in." % [id, key, type_id])
 
-func assemble(instance: RefCounted, type: ThingType, catalog: ThingCatalog) -> RefCounted:
+func assemble(instance: RefCounted, type: Type, catalog: ThingCatalog) -> RefCounted:
 	if instance == null or type == null:
 		return instance
 	if instance is Tag:

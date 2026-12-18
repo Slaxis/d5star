@@ -16,7 +16,7 @@ func validate(hub: ThingHub) -> Array[String]:
 		if name == "" or done.has(name) or not raw.has(HasValidator.KEY):
 			continue
 		done[name] = true
-		var type: ThingType = hub.resolve_type(name)
+		var type: Type = hub.resolve_type(name)
 		if type == null or type.is_abstract or not _has_a_part(hub, type):
 			continue
 		var made: Object = hub.create(name)
@@ -41,7 +41,7 @@ func issues_of(id: String, thing: Thing) -> Array[String]:
 	return issues
 
 # Whether the Thing of `type` has a StarThing, by the chain of each Thing it has: only those are made.
-func _has_a_part(hub: ThingHub, type: ThingType) -> bool:
+func _has_a_part(hub: ThingHub, type: Type) -> bool:
 	for named: String in type.has:
 		var chain: Array[StringName] = hub.lineage(named)
 		if not chain.is_empty() and chain.back() == &"star_thing":

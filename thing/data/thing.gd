@@ -172,7 +172,7 @@ var _below_placed: bool = false
 # an event goes down to, as a channel kept its ears.
 var _kids: Dictionary = {}
 var _kids_all: Array[Thing] = []
-# The species of its fields, read once from `species` (D12a): field -> Species.
+# The Field of its fields, read once from `fields` (D12a): field -> Field.
 var _declared: Dictionary = {}
 var _declared_epoch: int = -1
 # Its lineage, worked out once for the qualname it has (D16, D60): an
@@ -211,7 +211,7 @@ static func parent_of(id: String) -> String:
 	return Content.parent_of(id)
 
 ## Normalises leaf values so consumers don't have to handle case / whitespace
-## differences on every read. Static, so ThingType and others can call it
+## differences on every read. Static, so Type and others can call it
 ## without owning a Thing. An id with its type (D21, sw1:R10), a word with a
 ## dot and no space whose first letter is a capital, `Event.phase.act`, keeps
 ## its type as content writes it, and only the rest goes to lower case:
@@ -226,15 +226,15 @@ static func format_attr(value: Variant) -> Variant:
 
 ## What a field reads (J189): its value in `data`, the raw one, with the
 ## effects that reach the Thing over it, its own and those of the Things above
-## it, combined and settled by the species of the field (D12a). Normalised
+## it, combined and settled by the Field of the field (D12a). Normalised
 ## through `format_attr`, so callers can assume canonical form for strings.
 func attribute(key: String, default_value: Variant = null) -> Variant:
 	if key == "":
 		return default_value
 	var value: Variant = data.get(key, default_value)
-	if _declared_epoch != Species.epoch:
+	if _declared_epoch != Field.epoch:
 		_read_declared()
-	var kind: Species = _declared.get(key)
+	var kind: Field = _declared.get(key)
 	var union: Tag = effect()
 	if union != null:
 		value = union.over(key, value, kind)
@@ -242,10 +242,10 @@ func attribute(key: String, default_value: Variant = null) -> Variant:
 		value = kind.settle(value)
 	return format_attr(value)
 
-## The species of a field, as the Thing declares it in `species` (D12a); null
-## for a field it does not declare, which is of the native species.
-func species_of(key: String) -> Species:
-	if _declared_epoch != Species.epoch:
+## The Field of a field, as the Thing declares it in `fields` (D12a); null
+## for a field it does not declare, which is of the native Field.
+func field_of(key: String) -> Field:
+	if _declared_epoch != Field.epoch:
 		_read_declared()
 	return _declared.get(key)
 
@@ -551,18 +551,18 @@ func _apply_data(new_qualname: String, new_data: Dictionary) -> void:
 	_ears_read = false
 	_below_changed()
 
-# Reads the species of its fields from `species`, once for the species known. A
-# value that is no text names no species (D20): the boot says it, and the field
-# is of the native species.
+# Reads the Field of its fields from `fields`, once for the Fields known. A
+# value that is no text names no Field (D20): the boot says it, and the field
+# is of the native Field.
 func _read_declared() -> void:
 	_declared = {}
-	var written: Variant = data.get(Species.KEY)
+	var written: Variant = data.get(Field.KEY)
 	if written is Dictionary:
 		for field: Variant in (written as Dictionary):
 			var named: Variant = (written as Dictionary)[field]
 			if named is String or named is StringName:
-				_declared[str(field)] = Species.find(String(named))
-	_declared_epoch = Species.epoch
+				_declared[str(field)] = Field.find(String(named))
+	_declared_epoch = Field.epoch
 
 # Reads what it listens to from `listens` (D10b): a name catches its heirs,
 # `attack` hears `attack.melee`; `*` hears every event. A map gives each name
@@ -635,7 +635,7 @@ func _read_below() -> void:
 	_below_ok = true
 
 # Freezes it (D28): it and every Thing in it read now all they read of
-# themselves once, what they listen to, the species of their fields, their
+# themselves once, what they listen to, the Field of their fields, their
 # lineage, the union of their Tags, so that no thread writes them after; and
 # from here on `add` and `remove` refuse. The catalog freezes the definition
 # of an event, and the mechanics of its `route`.

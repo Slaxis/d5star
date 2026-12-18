@@ -17,7 +17,7 @@ func validate(hub: ThingHub) -> Array[String]:
 		if id == "" or done.has(id) or not hub.lineage(id).has(StringName(DEF)):
 			continue
 		done[id] = true
-		var type: ThingType = hub.resolve_type(id)
+		var type: Type = hub.resolve_type(id)
 		if type != null and not type.is_abstract:
 			issues.append_array(problems(written, type.data))
 	return issues

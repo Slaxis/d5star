@@ -107,7 +107,7 @@ func _fields(hub: ThingHub, id: String, named: String, written: Variant) -> Arra
 	if not given is Dictionary:
 		out.append("Thing '%s': '%s', in its has, takes a map of its fields" % [id, named])
 		return out
-	var type: ThingType = hub.resolve_type(named) if hub != null else null
+	var type: Type = hub.resolve_type(named) if hub != null else null
 	if type == null:
 		return out
 	for field: Variant in (given as Dictionary):
@@ -167,12 +167,12 @@ func stops_of(raw: Dictionary, by_name: Dictionary, hub: ThingHub) -> Array[Stri
 # not reach it: over its chain and the Tags before it.
 func _reach(hub: ThingHub, id: String) -> Array[String]:
 	var out: Array[String] = []
-	var type: ThingType = hub.resolve_type(Thing.name_of(id))
+	var type: Type = hub.resolve_type(Thing.name_of(id))
 	if type == null or type.tags.is_empty():
 		return out
 	var names: Array[StringName] = hub.lineage(id).duplicate()
 	for tag_id: String in type.tags:
-		var tag: ThingType = hub.resolve_type(Thing.name_of(tag_id))
+		var tag: Type = hub.resolve_type(Thing.name_of(tag_id))
 		var reaches: Array[StringName] = Thing._names(tag.data.get(Tag.REACHES, [])) if tag != null else [] as Array[StringName]
 		if not reaches.is_empty() and not reaches.any(func(one: StringName) -> bool: return names.has(one)):
 			var said: Array[String] = []

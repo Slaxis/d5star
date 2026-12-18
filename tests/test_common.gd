@@ -1,5 +1,5 @@
 # Tests for the common Things of the library's own module (D13b, "Ex Stat (um Variable) Box (Um variable com min,
-# max, atual e função pra encher e esvaziar)"): two species a game names without writing either. A `stat` is a
+# max, atual e função pra encher e esvaziar)"): two Field a game names without writing either. A `stat` is a
 # number of a Thing, an int from 0 up, as an AGI of 10; a `box` is how much there is now, `now`, between its `min`, 0
 # when it says none, and its `max`: a number written over a box goes to its `now`, a map merges, and a Thing fills or
 # empties a box of its own with `Box.fill` and `Box.empty`, never past its bounds.
@@ -30,17 +30,17 @@ func tests() -> Array:
 
 # A stat reads an int, never below 0; the rapidez is a stat with a top of its own.
 func test_a_stat_is_an_int_from_zero(h: TestHelper) -> void:
-	var stat: Species = Species.find("stat")
+	var stat: Field = Field.find("stat")
 	h.assert_eq([stat.settle(4.0), stat.settle(-3)], [4, 0], "4.0 reads 4, and -3 reads 0")
 	var racket: Thing = God.things.create("esquerda") as Thing
-	h.assert_eq(racket.species_of("skill").__name__, "stat", "the racket's skill is a stat")
+	h.assert_eq(racket.field_of("skill").__name__, "stat", "the racket's skill is a stat")
 	h.assert_eq(typeof(racket.attr("skill")), TYPE_INT, "and reads an int")
-	h.assert_eq(God.things.lineage("rapidez"), [&"rapidez", &"stat", &"species"] as Array[StringName], "the rapidez is a stat")
-	h.assert_eq(Species.find("rapidez").settle(-1.0), 0, "so it reads no less than 0, as a stat")
+	h.assert_eq(God.things.lineage("rapidez"), [&"rapidez", &"stat", &"field"] as Array[StringName], "the rapidez is a stat")
+	h.assert_eq(Field.find("rapidez").settle(-1.0), 0, "so it reads no less than 0, as a stat")
 
 # What a box reads has its `now` between its `min` and its `max`; with no `min`, 0, and with no `max`, no top.
 func test_a_box_settles_now_between_min_and_max(h: TestHelper) -> void:
-	var box: Species = Species.find("box")
+	var box: Field = Field.find("box")
 	h.assert_true(box is Box, "the box of the module is a Box")
 	h.assert_eq(box.settle({ "now": 7.0, "max": 5.0 })["now"], 5.0, "7 in a box of 5 reads 5")
 	h.assert_eq(box.settle({ "now": -2.0, "max": 5.0 })["now"], 0.0, "below 0 reads 0")
@@ -74,17 +74,17 @@ func test_an_effect_over_a_box_fills_it_or_empties_it(h: TestHelper) -> void:
 
 # A heir writes a map over its ancestor's box, and it merges: its `max` grows and its `now` stays.
 func test_a_heir_grows_a_box_with_a_map(h: TestHelper) -> void:
-	var grown: Dictionary = Species.merge_fields({ "species": { "vida": "box" }, "vida": { "now": 3.0, "max": 5.0 } },
+	var grown: Dictionary = Field.merge_fields({ "fields": { "vida": "box" }, "vida": { "now": 3.0, "max": 5.0 } },
 		{ "vida": { "max": "+2" } })
 	h.assert_eq(grown["vida"], { "now": 3.0, "max": 7.0 }, "a heir's { max: +2 } grows a box of 5 to 7")
-	h.assert_eq(Species.merge_fields({ "species": { "vida": "box" }, "vida": { "now": 3.0, "max": 5.0 } },
+	h.assert_eq(Field.merge_fields({ "fields": { "vida": "box" }, "vida": { "now": 3.0, "max": 5.0 } },
 		{ "vida": "+1" })["vida"], { "now": 4.0, "max": 5.0 }, "and a heir's +1 fills it")
 
-# The rally writes neither species: they come from the D5Star's module. Its points are in the rackets' boxes, the
+# The rally writes neither Field: they come from the D5Star's module. Its points are in the rackets' boxes, the
 # same the placar counts.
 func test_a_game_uses_stat_and_box_writing_none(h: TestHelper) -> void:
 	h.assert_true(Drive.script_by_id("box").resource_path.begins_with("res://addons/d5star/module/"), "the box is the module's")
-	h.assert_true(God.things.data("species.stat").get("type") == "int", "and so is the stat")
+	h.assert_true(God.things.data("field.stat").get("type") == "int", "and so is the stat")
 	var game: RefCounted = (load(PARTIDA) as Script).new()
 	game.start(1)
 	game.play(600)
@@ -111,10 +111,10 @@ func test_a_box_with_a_refill_comes_back_to_its_max_step_by_step(h: TestHelper) 
 	h.assert_eq([Box.refill(herd, "ore"), herd.attr("ore")["now"]], [0.0, 1.0], "the ore, with no refill, never comes back")
 	var racket: Thing = God.things.create("esquerda") as Thing
 	h.assert_eq(Box.refill(racket, "pontos"), 0.0, "nor do the points of a racket")
-	var richer: Dictionary = Species.merge_fields({ "species": { "herd": "box" }, "herd": { "now": 3, "max": 3, "refill": 1 } },
+	var richer: Dictionary = Field.merge_fields({ "fields": { "herd": "box" }, "herd": { "now": 3, "max": 3, "refill": 1 } },
 		{ "herd": { "refill": "+1" } })
 	h.assert_eq(richer["herd"]["refill"], 2.0, "a heir's map raises the refill, key by key")
-	h.assert_eq(SpeciesValidator.new().issues_of("thing.manada", { "species": { "herd": "box" },
+	h.assert_eq(FieldValidator.new().issues_of("thing.manada", { "fields": { "herd": "box" },
 		"herd": { "now": 3, "max": 3, "refill": "muito" } }, God.things),
 		["Thing 'thing.manada': the field 'herd' is {\"max\":3,\"now\":3,\"refill\":\"muito\"}, which is no box"] as Array[String],
 		"and the boot says a refill that is no number, which would never fill it")
@@ -149,6 +149,6 @@ func test_a_match_fills_its_boxes_again_at_the_end_of_each_turn(h: TestHelper) -
 
 # A Thing with a herd that grows back by 1 a step, up to 3, and an ore that never does: as a module would write it.
 func _herd() -> Thing:
-	God.things.register_type({ "id": "Thing.manada", "species": { "herd": "box", "ore": "box" },
+	God.things.register_type({ "id": "Thing.manada", "fields": { "herd": "box", "ore": "box" },
 		"herd": { "now": 3, "max": 3, "refill": 1 }, "ore": { "now": 3, "max": 3 } })
 	return God.things.create("manada") as Thing

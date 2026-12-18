@@ -204,7 +204,7 @@ func library_folder(key: String) -> String:
 func validators_root() -> String:
 	return engine_root + "/" + validators_subpath
 
-# The operations of the merge, one script each: Species's "+" and others.
+# The operations of the merge, one script each: Field's "+" and others.
 func operators_root() -> String:
 	return engine_root + "/" + operators_subpath
 

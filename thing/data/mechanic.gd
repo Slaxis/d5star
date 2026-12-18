@@ -1,6 +1,6 @@
 # Mechanic — a Thing that plugs into another Thing and gives it a behavior
 # (J188: "Mechanic -> Thing pq a Mechanic pode ter estado"). It is inherited
-# like any Thing: same catalog, same ancestor chain, same Species merge.
+# like any Thing: same catalog, same ancestor chain, same Field merge.
 #
 # Writing a mechanic (J189) is writing its JSON and, when it does something,
 # its `<id>.gd`, a script that extends Mechanic and overrides the hooks below,
@@ -86,7 +86,7 @@ func attribute(key: String, default_value: Variant = null) -> Variant:
 	var union: Tag = t.effect()
 	if union == null:
 		return value
-	var kind: Species = species_of(key)
+	var kind: Field = field_of(key)
 	var over: Variant = union.over_mechanic(_names_up(), key, value)
 	return format_attr(over if kind == null else kind.settle(over))
 

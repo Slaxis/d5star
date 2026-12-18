@@ -27,10 +27,10 @@ func _ready() -> void:
 	rules = RuleHub.new()
 	media = MediaHub.new()
 	saves = SaveHub.new()
-	# A species is a Thing of the content: God's hub makes it when a declaration
+	# A Field is a Thing of the content: God's hub makes it when a declaration
 	# names it, so the Thing never calls up for it (D12a); a module change
 	# forgets the ones made, the hub's (`ThingHub.on_module_changed`).
-	Species.maker = things.create
+	Field.maker = things.create
 	# The catalog, the same way: a Thing finds what it inherits, and makes what it
 	# lends, without calling God (D14a).
 	Thing.catalog = things.catalog()

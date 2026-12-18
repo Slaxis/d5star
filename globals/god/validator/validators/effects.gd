@@ -42,7 +42,7 @@ func _check(written: String, mods: Dictionary, fields: Dictionary, hub: ThingHub
 			if not fields.has(name):
 				issues.append("Thing '%s': mods %s, a field no Thing has" % [written, name])
 			continue
-		var mechanic: ThingType = hub.resolve_type(Thing.name_of(name))
+		var mechanic: Type = hub.resolve_type(Thing.name_of(name))
 		if mechanic == null:
 			issues.append("Thing '%s': mods %s, which is no Thing" % [written, name])
 			continue

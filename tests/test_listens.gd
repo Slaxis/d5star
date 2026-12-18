@@ -334,7 +334,7 @@ func test_a_mechanic_that_listens_without_the_hook_is_a_warning(h: TestHelper) -
 # (D23, sw1:R12). The rally's `Mechanic.jogador` is one, with no script of its own, and the machine is its heir.
 func test_a_template_that_listens_without_the_hook_is_no_warning(h: TestHelper) -> void:
 	var hooks := HookValidator.new()
-	var template: ThingType = God.things.resolve_type("jogador")
+	var template: Type = God.things.resolve_type("jogador")
 	h.assert_true(template != null and template.is_abstract, "the rally has a template of mechanics, the player")
 	h.assert_true(not (template.data.get("listens", []) as Array).is_empty(), "which writes what its heirs listen to")
 	h.assert_eq(hooks.deaf_type("Mechanic.jogador", template), "", "so the boot says nothing of it")
@@ -344,12 +344,12 @@ func test_a_template_that_listens_without_the_hook_is_no_warning(h: TestHelper) 
 # is as deaf as any mechanic of only JSON.
 func test_an_heir_of_a_template_without_the_hook_is_still_a_warning(h: TestHelper) -> void:
 	var hooks := HookValidator.new()
-	var heir: ThingType = God.things.resolve_type("maquina")
+	var heir: Type = God.things.resolve_type("maquina")
 	h.assert_true(heir != null and not heir.is_abstract, "the machine is an heir of the template, and is made")
 	h.assert_eq(heir.data.get("listens"), ["Event.tick", "Event.posicao", "Event.chegada", "Event.ponto"] as Array,
 		"it writes no `listens`: it inherits the template's")
 	h.assert_eq(hooks.deaf_type("Mechanic.jogador.maquina", heir), "", "its script writes the hook: nothing to say")
-	var deaf := ThingType.new()
+	var deaf := Type.new()
 	deaf.__qualname__ = heir.__qualname__
 	deaf.script_id = "mechanic"
 	deaf.data = heir.data

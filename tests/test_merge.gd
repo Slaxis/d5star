@@ -1,8 +1,8 @@
 # Tests for the merge of inherited data: a Thing's data over its ancestor's,
-# as Species merges it. "+1" over an inherited 2 is 3; a text, a yes or
+# as Field merges it. "+1" over an inherited 2 is 3; a text, a yes or
 # no and a list each take the operation their own way; "=" escapes a text.
 #
-# The operations are not Species's (J133): each is a ThingOperator, a
+# The operations are not Field's (J133): each is a ThingOperator, a
 # script of the folder Drive reads at boot, so a new operation enters as a
 # script of its own, and a new type of value as a line from outside,
 # `Content.operator("+").on(TYPE_X, fn)`. The tests that add one take it
@@ -282,11 +282,11 @@ func test_a_parent_and_a_child_in_mods_change_the_host_as_two_tags(h: TestHelper
 	_forget()
 
 # A field that is no `mods` and ends its chain waiting for a number reads as a text, and the boot says so, with the
-# Thing and the field; not a field in `mods`, nor one of a species that works the operation itself, as a `box`.
+# Thing and the field; not a field in `mods`, nor one of a Field that works the operation itself, as a `box`.
 func test_a_plain_field_that_ends_waiting_warns(h: TestHelper) -> void:
-	var validator := SpeciesValidator.new()
+	var validator := FieldValidator.new()
 	var data: Dictionary = { "velocidade": "*0.5", "nome": "+1 soldado", "pulo": 5.0, "mods": { "pulo": "*2" },
-		"vida": "+1", "species": { "vida": "box" } }
+		"vida": "+1", "fields": { "vida": "box" } }
 	h.assert_eq(validator.pending_of("thing.mico", data), [
 		"Thing 'thing.mico': the field 'velocidade' ends its chain in \"*0.5\", an operation with no number below it (D49), which reads as a text",
 	] as Array[String], "the speed waits for a number, and is said; a text, the mods and a box are not")

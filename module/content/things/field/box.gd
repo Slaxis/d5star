@@ -1,8 +1,8 @@
-# Box — a store of something, a common species of the library's own module
+# Box — a store of something, a common Field of the library's own module
 # (D13b, "Box (Um variable com min, max, atual e função pra encher e
 # esvaziar)"): a field of it holds how much there is now and its bounds,
 #
-#   "species": { "vida": "box" },  "vida": { "now": 3, "max": 5 }
+#   "fields": { "vida": "box" },  "vida": { "now": 3, "max": 5 }
 #
 # `min` is 0 when it says none, and a box with no `max` has no top. What a box
 # reads always has its `now` between its `min` and its `max` (`settle`).
@@ -22,7 +22,7 @@
 # A step is a turn of a match, at its end, for each Thing on it (`Match`); a
 # game with no turns steps a Thing's boxes on its own tick, `Box.refill_all`. A
 # box never fills past its `max`, and one with no `refill` never fills again.
-extends Species
+extends Field
 class_name Box
 
 ## The key of how much there is now.
@@ -87,18 +87,18 @@ static func refill(thing: Thing, field: String) -> float:
 	var back: Variant = (read as Dictionary).get(REFILL) if read is Dictionary else null
 	return _put(kept as Dictionary, read, float(back)) if back is int or back is float else 0.0
 
-## One step of every box of `thing`, in the order its `species` declares them:
+## One step of every box of `thing`, in the order its `Field` declares them:
 ## each fills by its `refill`. How much went in, all of them together. What a
 ## match calls on each Thing on it at the end of each turn: a Thing with no box
 ## that fills again costs it a look at its declarations.
 static func refill_all(thing: Thing) -> float:
-	var declared: Variant = thing.data.get(Species.KEY)
+	var declared: Variant = thing.data.get(Field.KEY)
 	if not declared is Dictionary:
 		return 0.0
 	var put: float = 0.0
 	for field: Variant in (declared as Dictionary):
 		var kept: Variant = thing.data.get(field)
-		if kept is Dictionary and (kept as Dictionary).has(REFILL) and thing.species_of(str(field)) is Box:
+		if kept is Dictionary and (kept as Dictionary).has(REFILL) and thing.field_of(str(field)) is Box:
 			put += refill(thing, str(field))
 	return put
 

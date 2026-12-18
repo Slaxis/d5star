@@ -38,9 +38,9 @@ func _init() -> void:
 func on_module_changed(_module_id: String) -> void:
 	if _catalog != null:
 		_catalog.reset()
-	# A species is a Thing of the content: the ones of the module before go
+	# A Field is a Thing of the content: the ones of the module before go
 	# with its catalog.
-	Species.forget()
+	Field.forget()
 	_forget_families()
 	_run_validation()
 	# A content that stops the boot is not compiled: the game does not open, and
@@ -122,7 +122,7 @@ func build_instance(thing_id: String, script_id: String, payload: Dictionary, ha
 
 ## Registers a type at runtime. The catalog compiles again (D28): the main
 ## thread's, with no other thread among the Things.
-func register_type(spec: Dictionary, replace: bool = true) -> ThingType:
+func register_type(spec: Dictionary, replace: bool = true) -> Type:
 	_forget_families()
 	return _catalog.register_runtime_type(spec, replace)
 
@@ -130,7 +130,7 @@ func load_types(specs: Array) -> void:
 	_forget_families()
 	_catalog.load_runtime_types(specs)
 
-func resolve_type(type_id: String, near: String = "") -> ThingType:
+func resolve_type(type_id: String, near: String = "") -> Type:
 	return _catalog.resolve_type(type_id, near)
 
 # The catalog of the module: God hands it to the Things at boot (`Thing.catalog`),
@@ -187,7 +187,7 @@ func family(id: String) -> Array[StringName]:
 		for candidate: String in _names():
 			if not _catalog.mro(candidate).has(q):
 				continue
-			var type: ThingType = _catalog.resolve_type(candidate)
+			var type: Type = _catalog.resolve_type(candidate)
 			if type != null and not type.is_abstract:
 				out.append(StringName(type.__qualname__))
 	_families_lock.lock()
@@ -240,7 +240,7 @@ func _drawn_from(draw: Variant) -> Array[StringName]:
 	for one: Variant in (draw as Array if draw is Array else [draw]):
 		if not (one is String or one is StringName):
 			continue
-		var type: ThingType = _catalog.resolve_type(String(one))
+		var type: Type = _catalog.resolve_type(String(one))
 		var name: StringName = StringName(type.__qualname__) if type != null else &""
 		if type != null and not type.is_abstract and not out.has(name):
 			out.append(name)
@@ -249,7 +249,7 @@ func _drawn_from(draw: Variant) -> Array[StringName]:
 # What a Thing weighs in a draw: its `weight`, as written over its ancestors',
 # never less than 0; 1 when it writes none, or writes no number.
 func _weight(name: StringName) -> float:
-	var type: ThingType = _catalog.resolve_type(String(name))
+	var type: Type = _catalog.resolve_type(String(name))
 	if type == null:
 		return 0.0
 	var weight: Variant = type.data.get(WEIGHT, 1.0)
@@ -308,7 +308,7 @@ func layers(thing_id: String) -> Array[Dictionary]:
 # injected at runtime by a generator rather than shipped as a file.
 ## The type of a Thing of the content, its data merged over its ancestors'
 ## (D12a); null when no Thing has that name.
-func type_of(thing_id: String) -> ThingType:
+func type_of(thing_id: String) -> Type:
 	return _catalog.resolve_type(thing_id)
 
 func data(thing_id: String) -> Dictionary:

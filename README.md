@@ -233,7 +233,7 @@ método numa classe do Python, então `Groove.polka.light` e `Groove.baiao.light
 são duas coisas. Um id sem ponto é um nome, e numa camada de mod muda só o que
 escreve (o boot recusa o nome que duas coisas terminam). As nativas
 da lib são nove, em `"natives"` no `engine.json`: `thing`, `mechanic`,
-`event`, `effect`, `universe`, `tag`, `species`, `view` e `star_thing`; um jogo acrescenta as suas
+`event`, `effect`, `universe`, `tag`, `field`, `view` e `star_thing`; um jogo acrescenta as suas
 no `res://d5star.json`. O dado e a partida são coisas do módulo da lib
 (D13a), e a cadeia passa por elas: `Thing.dice.rally`, `Universe.match.quadra`.
 
@@ -298,7 +298,7 @@ dentro do `send`.
   O módulo da lib traz `Mechanic.route` (isso), `Mechanic.route.other` (o
   alvo e o que está dentro dele, o envio direto de antes) e
   `Mechanic.route.source` (quem enviou, um pensamento). Um herdeiro escreve o
-  `route` inteiro, sem juntar com o do pai (`Species.swap`):
+  `route` inteiro, sem juntar com o do pai (`Field.swap`):
   `{ "id": "Event.golpe", "route": ["Mechanic.route.other", "Mechanic.route"] }`
   chega primeiro ao alvo, que pode mudar ou segurar, e depois desce da raiz.
   Um jeito novo de começar é uma herdeira de `Mechanic.route` com o script
@@ -473,38 +473,38 @@ de cima e começa outro que espera. Um operador cujo operando não é número,
 `"+1 soldado"`, sobre nada fica o texto como está, e sobre um valor age como
 antes. `Content.pending(valor)` lê o que espera, `[soma, produto]`.
 
-**A espécie** (D12a, "Specie é o nosso Variant, é um campo que iterage com
+**O `Field`** (D12a; era `Species` até o D64: "o nome universal pra esse pattern é field";  "Specie é o nosso Variant, é um campo que iterage com
 outras instancias da 'especie' dele [...] e pode escrever comportamentos
-especiais na combinação"). Todo campo de uma coisa é de uma `Species`. A coisa
-declara as dos seus campos em `"species"`, e os herdeiros herdam a declaração
+especiais na combinação"). Todo campo de uma coisa é de um `Field`. A coisa
+declara o de cada campo em `"fields"`, e os herdeiros herdam a declaração
 e põem a deles por cima:
 
 ```json
-{ "id": "Thing.bola", "speed": 2, "species": { "speed": "rapidez", "x": "int" } }
-{ "id": "Species.rapidez", "type": "int", "min": 0, "max": 12 }
+{ "id": "Thing.bola", "speed": 2, "fields": { "speed": "rapidez", "x": "int" } }
+{ "id": "Field.rapidez", "type": "int", "min": 0, "max": 12 }
 ```
 
-- Uma espécie é uma coisa do conteúdo, herdeira da nativa `species`: um
-  arquivo de JSON é uma espécie nova. A declaração também pode nomear uma
-  palavra, uma espécie só com o tipo: `any`, `int`, `float`, `text`, `bool`,
-  `list`, `map`, `thing` ou `ref`. O campo que ninguém declara é da espécie nativa,
+- Um `Field` é uma coisa do conteúdo, herdeira da nativa `Field`: um
+  arquivo de JSON é um `Field` novo. A declaração também pode nomear uma
+  palavra, um `Field` só com o tipo: `any`, `int`, `float`, `text`, `bool`,
+  `list`, `map`, `thing` ou `ref`. O campo que ninguém declara é do `Field` nativo,
   que mescla como sempre.
-- A espécie combina dois valores dela, `combine(base, escrito)`: o do herdeiro
+- O `Field` combina dois valores dele, `combine(base, escrito)`: o do herdeiro
   sobre o do ancestral (e os campos que uma coisa dá a outra no `has`), e o
   de um efeito sobre o cru. E assenta o que o campo lê, `settle(valor)`: o
   número do JSON vira `int` num `int`, e fica entre `min` e `max`. Um script
-  ao lado do JSON reescreve os dois, os ganchos da espécie. Com um `combine`
+  ao lado do JSON reescreve os dois, os ganchos do `Field`. Com um `combine`
   próprio, um efeito passa por ele, uma operação depois da outra, no lugar da
   soma e do produto. As camadas de um mod (Mesclar) usam a mescla nativa.
-- Existe um objeto por espécie, guardado até a troca de módulo; os valores
+- Existe um objeto por `Field`, guardado até a troca de módulo; os valores
   continuam em `data`, e `attr()` devolve o valor já assentado.
-  `coisa.species_of("speed")` diz a espécie de um campo; `Species.keep(nome,
-  espécie)` entrega uma espécie de um mod ou de um teste.
-- **As espécies comuns** (D13b, "Stat (um Variable) Box (Um variable com
+  `coisa.field_of("speed")` diz o `Field` de um campo; `Field.keep(nome,
+  field)` entrega um `Field` de um mod ou de um teste.
+- **Os `Field` comuns** (D13b, "Stat (um Variable) Box (Um variable com
   min, max, atual e função pra encher e esvaziar)") vêm do módulo da lib, e um
   jogo as nomeia sem escrever nenhuma. O `stat` é um número de uma coisa, um
-  `int` de 0 para cima (a AGI de 10), e uma espécie do jogo herda dele:
-  `{ "id": "Species.stat.rapidez", "max": 12 }`. O `box` é uma reserva,
+  `int` de 0 para cima (a AGI de 10), e um `Field` do jogo herda dele:
+  `{ "id": "Field.stat.rapidez", "max": 12 }`. O `box` é uma reserva,
   `{ "now": 3, "max": 5 }`: o `now` fica sempre entre o `min` (0 quando não
   diz) e o `max` (sem `max`, sem teto). Um número ou uma operação escrita sobre
   um box vai para o `now`, então um efeito de `"mods": { "vida": "+2" }` o
@@ -517,19 +517,19 @@ e põem a deles por cima:
   cada coisa dela; um jogo sem turno dá o passo no tique dele, com
   `Box.refill_all(coisa)` (ou `Box.refill(coisa, campo)`, um só). Nunca passa do
   `max`, e um box sem `refill` não volta; um `refill` que não é número, o boot diz.
-- O `SpeciesValidator` avisa no boot de um campo declarado de uma espécie
+- O `FieldValidator` avisa no boot de um campo declarado de um `Field`
   que não existe, de um valor de outro tipo (`"peso": "dez"` num `int`), de
-  uma espécie de um tipo que não é nenhuma das palavras, e de um campo que
+  um `Field` de um tipo que não é nenhuma das palavras, e de um campo que
   termina a cadeia num operador de número sem número embaixo (D49), que se lê
-  como texto: fora dos `mods`, e de espécie que não combina do seu jeito, como
+  como texto: fora dos `mods`, e de `Field` que não combina do seu jeito, como
   o `box`.
-- Um campo de uma espécie `ref` guarda o id de uma coisa cuja cadeia chega
-  ao `of` dela (D12c, sw1:R1): `{ "id": "Species.dado", "type": "ref",
+- Um campo de um `Field` `ref` guarda o id de uma coisa cuja cadeia chega
+  ao `of` dela (D12c, sw1:R1): `{ "id": "Field.dado", "type": "ref",
   "of": "dice" }`, e a quadra declara `"dice": "dado"`. Um id que não é coisa
   nenhuma, ou que é coisa de outro tipo, **para o boot**, com a coisa e o campo.
 - As marcas de um evento (D12b, "evento é basicamente uma thing de campos")
   se declaram do mesmo jeito, na definição dele: `{ "id": "Event.chegada",
-  "species": { "lado": "text", "y": "int", "bola": "thing" } }`. O boot avisa
+  "fields": { "lado": "text", "y": "int", "bola": "thing" } }`. O boot avisa
   de um `{marca}` do `text` ou de um `Effect.on` que ela não declara; e a
   primeira vez que se envia uma marca que a definição não declara, ou de outra
   espécie, o `Event.make` avisa, uma vez por evento e marca a cada módulo. Um
@@ -540,7 +540,7 @@ e põem a deles por cima:
   extra)`; as operações se registram com `Content.register_operator`, e os
   scripts delas moram em `resources/content/operators/`. O id em cadeia é dele
   também, `Content.name_of(id)` e `Content.parent_of(id)`, que `Thing.name_of`
-  repete. A combinação nativa de uma espécie é essa mescla.
+  repete. A combinação nativa de um `Field` é essa mescla.
 
 **Dentro, por id (J204).** Uma coisa põe dentro dela cada coisa uma vez, pelo
 nome: um herdeiro ou um patch que a nomeia de novo não põe outra, e `birth` e
@@ -992,7 +992,7 @@ Caves of Qud conversa entre a thread do jogo e a da tela por uma fila.
 **1. O conteúdo é compilado no boot e depois só se lê (D28).** Quando o módulo
 ativa, depois da validação, o catálogo compila tudo o que sai do conteúdo
 (`ThingCatalog.compile`): cada tipo resolvido, o molde de cada coisa, as
-linhagens, a definição de cada evento, as espécies e os nomes. Cada tabela é
+linhagens, a definição de cada evento, os `Field` e os nomes. Cada tabela é
 uma `Kept`: fechada depois do boot, ninguém a escreve de novo, então montar uma
 coisa (`God.things.create`), perguntar o que ela é (`is_`), ler um campo
 (`attr`) e mandar um evento (`send`) funcionam em qualquer thread, sem tranca.
@@ -1005,7 +1005,7 @@ perguntado ao `is_` que não existe) é calculado uma vez e vai para uma tabela
   `remove` nela são recusados e dizem por quê ("is the definition of an
   event"). As mecânicas dela não guardam estado de um evento.
 - **Mudar o que é conhecido é da thread principal**, sem outra thread entre as
-  coisas: `God.things.register_type`, `load_types` e `Species.keep` compilam
+  coisas: `God.things.register_type`, `load_types` e `Field.keep` compilam
   de novo, e trocar de módulo também.
 - O boot paga a conta: o molde de cada coisa nasce ali, e não na primeira vez
   em que alguém a monta. Um script de coisa cujo `_init` faz algo além de
@@ -1076,10 +1076,10 @@ PathManager             Record                  Refs                    RefsVali
 ResourceManager         RigidThing2D            RuleHub                 RulesParser
 SaveHub                 SceneFlow               SceneLoader             ScriptBindingValidator
 ScriptLoader            SeedRng                 ShaderLoader            SoundLoader
-Species                 SpeciesValidator        SpriteThing2D           StarThing
+Field                 FieldValidator        SpriteThing2D           StarThing
 StarValidator           StaticThing2D           SubtractOperator        Tag
 TextureLoader           Thing                   Thing2D                 ThingAssembler
-ThingCatalog            ThingHub                ThingOperator           ThingType
+ThingCatalog            ThingHub                ThingOperator           Type
 Transition              TransitionValidator     Universe                Validator
 View                    ViewHost                World
 ```

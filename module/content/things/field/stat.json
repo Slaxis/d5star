@@ -1,0 +1,5 @@
+[
+  { "id": "Field.stat", "type": "int", "min": 0 },
+  { "id": "Field.box", "type": "map" },
+  { "id": "Field.swap", "type": "list" }
+]

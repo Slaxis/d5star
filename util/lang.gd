@@ -4,7 +4,7 @@
 # fallbacks, then `default`, then any.
 #
 # It sits at the bottom of the library, beside Drive and Log, so that a Thing, a
-# ThingType, a Record or a module reads its texts without calling I18n, a layer
+# Type, a Record or a module reads its texts without calling I18n, a layer
 # above them (0.3). It keeps the language; I18n is who chooses it, announces the
 # change, and keeps it in the settings and in a save.
 class_name Lang

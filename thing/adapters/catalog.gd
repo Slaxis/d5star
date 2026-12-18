@@ -1,5 +1,5 @@
 # ThingCatalog — loads ThingTypes from JSON, resolves the
-# `ancestor` chain via the Species merge, caches prototypes, and
+# `ancestor` chain via the Field merge, caches prototypes, and
 # clones fresh instances on demand.
 #
 # A Thing comes from the DefManager by its qualname (D60), `groove.polka.light`,
@@ -11,7 +11,7 @@
 # and each merges over the one before, over what the Thing inherits
 # (Mesclar, J188). What is inside merges by id (J204): each goes in once, a
 # writing changes the fields the Thing gives one, and `{"-": [...]}` takes
-# one out (`ThingType.plug`).
+# one out (`Type.plug`).
 #
 # Instances are pure RefCounted Things, a Mechanic among them, never Nodes —
 # materialising in the scene tree is an upstream concern.
@@ -19,7 +19,7 @@
 # The content is compiled, then only read (D28, pf:R22). At the boot, after the
 # validation, `compile` works out all that comes from the content: each type
 # resolved, the prototype of each Thing, the lineages, the definitions of the
-# events, the species and the names. Each table is a Kept: closed after the
+# events, the Field and the names. Each table is a Kept: closed after the
 # boot, nobody writes it again, so a Thing is made and an event is sent on any
 # thread with no lock; an id no module wrote goes in a table apart, under one.
 # The definition of an event is shared by every time it happens, so it is
@@ -101,7 +101,7 @@ func _forget_chains() -> void:
 ## and `written`, the id of each as its module writes it, `Mechanic.voo`, which
 ## is how a `has` asks for it. Each type is resolved and its prototype made, a
 ## template's never; each lineage is worked out, by its name and by its whole
-## id; each species is read; each event of the content gets its definition,
+## id; each Field is read; each event of the content gets its definition,
 ## frozen; and the names are learned. Then every table closes: from here on
 ## they are only read. The hub calls it at the boot, after the validation, on
 ## the main thread.
@@ -117,7 +117,7 @@ func _compile() -> void:
 		table.open()
 	_forget_chains()
 	Thing._names_open()
-	Species._open()
+	Field._open()
 	var all: Array[String] = []
 	for name: String in _names:
 		all.append(Content.key(name))
@@ -125,10 +125,10 @@ func _compile() -> void:
 		if not all.has(String(key)):
 			all.append(String(key))
 	var events: Array[String] = []
-	var species: Array[String] = Species.TYPES.duplicate()
+	var kinds: Array[String] = Field.TYPES.duplicate()
 	var learned: Array[String] = []
 	for name: String in all:
-		var type: ThingType = _resolve_type(name)
+		var type: Type = _resolve_type(name)
 		if type == null or Content.key(type.__qualname__) != name:
 			continue
 		learned.append(name)
@@ -149,8 +149,8 @@ func _compile() -> void:
 				_prototypes.keep(name, prototype)
 		if chain.size() > 1 and chain.back() == StringName(Event.NATIVE):
 			events.append(name)
-		elif chain.has(StringName(Species.NATIVE)):
-			species.append(name)
+		elif chain.has(StringName(Field.NATIVE)):
+			kinds.append(name)
 	for id: String in _written:
 		if resolve_type(id) != null:
 			learned.append(id)
@@ -161,15 +161,15 @@ func _compile() -> void:
 		qualname_of(id)
 		mro(id)
 	Thing._learn(learned)
-	Species._learn(species)
+	Field._learn(kinds)
 	for name: String in events:
 		definition(name)
 	for table: Kept in _tables():
 		table.close()
 	Thing._names_close()
-	Species._close()
+	Field._close()
 
-# What a change of what is known asks (a type registered, a species handed):
+# What a change of what is known asks (a type registered, a Field handed):
 # compile again, when the content was compiled; nothing before the boot.
 func recompile() -> void:
 	if _compiled and not _holding:
@@ -199,7 +199,7 @@ func _is_thing_payload(raw: Dictionary) -> bool:
 	return raw.size() > 1
 
 func _merge_data(base: Dictionary, extra: Dictionary) -> Dictionary:
-	return Species.merge_fields(base, extra)
+	return Field.merge_fields(base, extra)
 
 # The script a Thing is born from: the `<id>.gd` of the content of the active
 # modules, a mod's before the game's.
@@ -236,7 +236,7 @@ func _has_script(script_id: String) -> bool:
 # `"id": "lamp"` is born from the `lamp.gd` its module brings, a script
 # that extends Thing, and a mod's `lamp.gd` takes the place of the game's.
 # A heir with no script of its own is born from its ancestor's.
-func _resolve_script_id(base: ThingType, parent: ThingType) -> String:
+func _resolve_script_id(base: Type, parent: Type) -> String:
 	if base == null:
 		return ""
 	var own: String = _script_for(base.__qualname__)
@@ -253,8 +253,8 @@ func _resolve_script_id(base: ThingType, parent: ThingType) -> String:
 	Log.log(self, "error", "ThingCatalog: base script '%s' not found." % base_name)
 	return ""
 
-func _parse_type(raw: Dictionary) -> ThingType:
-	var type: ThingType = ThingType.new()
+func _parse_type(raw: Dictionary) -> Type:
+	var type: Type = Type.new()
 	type.__qualname__ = Content.written(String(raw.get(KEY_ID, "")))
 	type.__base__ = Content.written(String(raw.get(KEY_ANCESTOR, "")))
 	type.is_abstract = bool(raw.get(KEY_ABSTRACT, false))
@@ -290,7 +290,7 @@ func _q(ref: String, near: String = "") -> String:
 	return found if found != "" else k
 
 # The type of a qualname, as its layers write it: never of another reference.
-func _get_type(key: String) -> ThingType:
+func _get_type(key: String) -> Type:
 	if key == "":
 		return null
 	var known: Variant = _types.find(key)
@@ -301,7 +301,7 @@ func _get_type(key: String) -> ThingType:
 	var written: Array[Dictionary] = Drive.layers(key)
 	if written.is_empty() or (written.size() == 1 and not _is_thing_payload(written[0])):
 		return null
-	var parsed: ThingType = _parse_type(written[0])
+	var parsed: Type = _parse_type(written[0])
 	if parsed.__qualname__ == "":
 		return null
 	for i: int in range(1, written.size()):
@@ -312,7 +312,7 @@ func _get_type(key: String) -> ThingType:
 # What one layer writes in `has` and in `is` (D31), plugged over what it has
 # and is before it and kept, for the catalog to plug again over what the Thing
 # inherits (J204).
-func _plug(type: ThingType, raw: Dictionary) -> void:
+func _plug(type: Type, raw: Dictionary) -> void:
 	for key: String in [KEY_HAS, KEY_IS]:
 		if raw.has(key):
 			type.plugs.append([raw[key], key == KEY_IS])
@@ -322,8 +322,8 @@ func _plug(type: ThingType, raw: Dictionary) -> void:
 # over the data before it when the type is resolved, what it puts inside plugs
 # over what was before by id (J204), and an ancestor or a flag of template it
 # writes takes the place of the one before.
-func _layer(type: ThingType, raw: Dictionary) -> void:
-	var layer: ThingType = _parse_type(raw)
+func _layer(type: Type, raw: Dictionary) -> void:
+	var layer: Type = _parse_type(raw)
 	if layer.__base__ != "":
 		type.__base__ = layer.__base__
 	if raw.has(KEY_ABSTRACT):
@@ -332,16 +332,16 @@ func _layer(type: ThingType, raw: Dictionary) -> void:
 	type.layers.append(layer.data)
 
 # The type of a qualname, resolved; null when no module wrote it.
-func _resolve_type(key: String) -> ThingType:
+func _resolve_type(key: String) -> Type:
 	if key == "":
 		return null
 	var known: Variant = _resolved.find(key)
 	if known != null:
 		return known
-	var base: ThingType = _get_type(key)
+	var base: Type = _get_type(key)
 	if base == null:
 		return null
-	var resolved: ThingType = _resolve(base)
+	var resolved: Type = _resolve(base)
 	if resolved != null:
 		var found: Dictionary = {}
 		for id: String in resolved.has + resolved.tags:
@@ -358,8 +358,8 @@ func _resolve_type(key: String) -> ThingType:
 # a script, a native among them (J188). Its own writings of `has` plug over
 # the ancestor's, so it changes a field of one it inherits, or takes one out
 # (J204). Null, after saying so, when it is neither.
-func _resolve(base: ThingType) -> ThingType:
-	var parent: ThingType = null
+func _resolve(base: Type) -> Type:
+	var parent: Type = null
 	if base.__base__ != "":
 		parent = _resolve_type(Content.key(base.__base__))
 		if parent == null and _script_for(base.__base__) == "":
@@ -371,7 +371,7 @@ func _resolve(base: ThingType) -> ThingType:
 	if parent == null and base.layers.is_empty():
 		base.script_id = script_id
 		return base
-	var merged: ThingType = ThingType.new()
+	var merged: Type = Type.new()
 	merged.__qualname__ = base.__qualname__
 	merged.__base__ = base.__base__
 	# `abstract` is per-Thing — RimWorld semantics: a concrete child
@@ -391,14 +391,14 @@ func _resolve(base: ThingType) -> ThingType:
 	return merged
 
 # Instantiates a Thing (or a Mechanic) via `script.new()`, the script
-# the resolved ThingType names.
+# the resolved Type names.
 func _instantiate(script_id: String) -> RefCounted:
 	var script: Script = _script(script_id)
 	if script == null:
 		return null
 	return script.new()
 
-func _build_prototype(type: ThingType) -> RefCounted:
+func _build_prototype(type: Type) -> RefCounted:
 	var instance: RefCounted = _instantiate(type.script_id)
 	if instance == null:
 		return null
@@ -406,7 +406,7 @@ func _build_prototype(type: ThingType) -> RefCounted:
 		instance.call("_apply_data", type.__qualname__, type.data)
 	return instance
 
-func register_runtime_type(spec: Dictionary, replace: bool = true) -> ThingType:
+func register_runtime_type(spec: Dictionary, replace: bool = true) -> Type:
 	if spec.is_empty():
 		return null
 	var raw: Dictionary = spec.duplicate(true)
@@ -432,7 +432,7 @@ func register_runtime_type(spec: Dictionary, replace: bool = true) -> ThingType:
 	Content.learn(type_id)
 	if _runtime_specs.has(type_id):
 		if not replace:
-			var kept: ThingType = _resolved.find(type_id) as ThingType
+			var kept: Type = _resolved.find(type_id) as Type
 			recompile()
 			return kept
 		_runtime_specs.erase(type_id)
@@ -440,8 +440,8 @@ func register_runtime_type(spec: Dictionary, replace: bool = true) -> ThingType:
 		_types.forget(type_id)
 		_prototypes.forget(type_id)
 	_runtime_specs[type_id] = raw
-	var base: ThingType = _parse_type(raw)
-	var resolved: ThingType = _resolve(base) if base.__qualname__ != "" else null
+	var base: Type = _parse_type(raw)
+	var resolved: Type = _resolve(base) if base.__qualname__ != "" else null
 	if resolved != null:
 		_resolved.keep(type_id, resolved)
 	recompile()
@@ -543,7 +543,7 @@ func mro(id: String, near: String = "") -> Array[String]:
 		out.append(q)
 		if Drive.is_native(q):
 			break
-		var type: ThingType = _resolve_type(q)
+		var type: Type = _resolve_type(q)
 		var up: String = Content.key(type.__base__) if type != null else ""
 		if up == "" and first and q.contains(Thing.ID_DOT):
 			up = q.substr(0, q.rfind(Thing.ID_DOT))    # the parent its id says, a Def of the game
@@ -576,11 +576,11 @@ func definition(id: String) -> Thing:
 		_definitions.keep(q, known)
 	return known as Thing if known is Thing else null
 
-func get_type(type_id: String) -> ThingType:
+func get_type(type_id: String) -> Type:
 	return _get_type(_q(type_id))
 
 ## The type a reference names (D60), from `near` when two Things end with it.
-func resolve_type(type_id: String, near: String = "") -> ThingType:
+func resolve_type(type_id: String, near: String = "") -> Type:
 	return _resolve_type(_q(type_id, near))
 
 # Public factory. Returns a Thing, a Mechanic when its script is one,
@@ -591,7 +591,7 @@ func resolve_type(type_id: String, near: String = "") -> ThingType:
 # two Things end with finds the one of its scope (D60); one it cannot tell apart
 # makes nothing, and says both.
 func create(type_id: String, near: String = "") -> RefCounted:
-	var type: ThingType = resolve_type(type_id, near)
+	var type: Type = resolve_type(type_id, near)
 	if type == null:
 		var found: Array[String] = Content.candidates(type_id)
 		if found.size() > 1 and not Content.knows(type_id):
@@ -631,7 +631,7 @@ func build_instance(thing_id: String, script_id: String, data: Dictionary, has: 
 		return null
 	if instance.has_method("_apply_data"):
 		instance.call("_apply_data", thing_id, data)
-	var type: ThingType = ThingType.new()
+	var type: Type = Type.new()
 	type.__qualname__ = thing_id
 	type.data = data
 	type.has = has

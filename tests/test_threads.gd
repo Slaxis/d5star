@@ -2,7 +2,7 @@
 # and an event is sent on any thread, and a match played on a thread apart is the match played on the main one.
 #
 # The catalog compiles when the module activates, after the validation: each type, each prototype, each lineage, the
-# definition of each event, the species and the names. Its tables close, and nobody writes them again; an id the
+# definition of each event, the Field and the names. Its tables close, and nobody writes them again; an id the
 # content does not write is kept in a table apart, under a lock. The definition of an event is shared by every time
 # the event happens, on any thread, so it is frozen: it takes no Thing and loses none.
 #
@@ -43,7 +43,7 @@ func test_after_the_boot_a_match_writes_no_table_of_the_content(h: TestHelper) -
 		if catalog.resolve_type(String(key)) != null:
 			of_content.append(key)
 	h.assert_eq(of_content, [], "the match asked nothing of the content that the boot did not compile")
-	h.assert_eq(Species.late_species(), [], "nor a species")
+	h.assert_eq(Field.late_fields(), [], "nor a Field")
 
 # The same seed, on a thread apart, plays the same match: the one of the main thread, and the one kept.
 func test_a_match_in_a_thread_is_the_match_on_the_main_thread(h: TestHelper) -> void:
@@ -146,7 +146,7 @@ func test_a_new_mark_is_warned_once_across_threads(h: TestHelper) -> void:
 	var lines: Array = []
 	for said: Array in box:
 		lines.append_array(said)
-	h.assert_eq(lines, ["Event 'posicao': the mark '%s' is not declared in its species" % mark], "six threads send it at once, one line is said")
+	h.assert_eq(lines, ["Event 'posicao': the mark '%s' is not declared in its fields" % mark], "six threads send it at once, one line is said")
 
 func _play(game: Script, match_seed: int) -> Dictionary:
 	var played: RefCounted = game.new()

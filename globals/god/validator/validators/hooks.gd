@@ -72,7 +72,7 @@ func validate(hub: ThingHub) -> Array[String]:
 ## by the `listens` the type holds, its own or inherited. "" for a template
 ## (`abstract`): it is never made, so it hears nothing and needs no hook, and
 ## each of its heirs is asked for itself (D23).
-func deaf_type(written: String, type: ThingType) -> String:
+func deaf_type(written: String, type: Type) -> String:
 	if type == null or type.is_abstract or not type.data.has("listens"):
 		return ""
 	return deaf(written, Drive.script_by_id(type.script_id), type.data["listens"])
