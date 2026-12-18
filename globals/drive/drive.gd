@@ -1,5 +1,6 @@
-# Service locator for parsers, loaders, assets, path resolution,
-# module management, defs. Routes every typed resource lookup
+# Service locator for parsers, loaders, assets, path resolution and
+# module management: the disk and the modules, and nothing of how the
+# content is written (D67). Routes every typed resource lookup
 # through the appropriate D5Manager — game/engine code never touches
 # `load()`, `ResourceLoader`, `FileAccess`, or `ProjectSettings`
 # directly. The only escape is `_bootstrap_json` below, used to
@@ -43,6 +44,22 @@ func _register(mgr: D5Manager) -> void:
 
 func _m(id: String) -> D5Manager:
 	return _managers.get(id, null)
+
+## A service of a layer above joins the Drive's (D67): the definitions, which the language layer starts. It hears
+## the module after the managers before it and before the Drive hears them all (`_heard`), and takes the place of
+## one of its id. The Drive never knows what it is.
+func add_manager(mgr: D5Manager) -> void:
+	var mm: ModuleManager = _m(ModuleManager.ID) as ModuleManager
+	var before: D5Manager = _m(mgr.manager_id())
+	if mm != null and before != null and mm.module_changed.is_connected(before.on_module_changed):
+		mm.module_changed.disconnect(before.on_module_changed)
+	_register(mgr)
+	if mm == null or mgr == mm:
+		return
+	if mm.module_changed.is_connected(_last):
+		mm.module_changed.disconnect(_last)
+	mm.module_changed.connect(mgr.on_module_changed)
+	mm.module_changed.connect(_last)
 
 # --- Boot ---
 
@@ -97,17 +114,12 @@ func _set_managers() -> void:
 	var mm := ModuleManager.new()
 	mm.configure(config)
 	_register(mm)
-	var dm := DefManager.new()
-	dm.configure(config)
-	_register(dm)
 	# A mod of the player that broke is left out of every reader of the content (D29).
 	pm.left_out = mm.is_left_out
 	# Every folder of the module is walked by the PathManager (D43): the others
 	# take its walk as they take the ModuleManager's left_out, and know no manager.
 	var am_wired: AssetManager = _m(AssetManager.ID) as AssetManager
 	am_wired.files = pm.files
-	dm.files = pm.files
-	dm.entries = pm.entries
 	mm.entries = pm.entries
 	_hear_the_module(mm)
 	var am: AssetManager = _m(AssetManager.ID) as AssetManager
@@ -117,53 +129,43 @@ func _set_managers() -> void:
 		return
 	pr.register_from_assets(am.list(pm.parsers_root()))
 	rm.register_from_assets(am.list(pm.loaders_root()))
-	_register_operators()
-	dm.scan()
-
-# The operations of the merge, "+" and the others, are the scripts of their
-# folder (`operators` in engine.json): each a ThingOperator, registered by its
-# symbol in the merge of the content (Merge, D14d, D65) before the Defs read
-# their Things, which merge with them. Drive reads the folder itself
-# (`scripts_of`): a list through the AssetManager would replace the table that
-# `script_by_id` reads.
-func _register_operators() -> void:
-	for script: Script in scripts_of("operators"):
-		var op: Object = script.new()
-		if op is ThingOperator:
-			Merge.register(op as ThingOperator)
 
 func _ready() -> void:
 	_set_managers()
 
 # Every other manager hears the module change from the ModuleManager, in the
-# order they were registered, and then the rest of the game, through
-# `active_module_changed`. A manager that keeps something of the module
-# overrides `D5Manager.on_module_changed`; the others keep nothing.
+# order they were registered, one that joined later too (`add_manager`), and
+# then the rest of the game, through `active_module_changed`. A manager that
+# keeps something of the module overrides `D5Manager.on_module_changed`; the
+# others keep nothing.
 func _hear_the_module(mm: ModuleManager) -> void:
 	for mgr: D5Manager in _managers.values():
 		if mgr != mm:
 			mm.module_changed.connect(mgr.on_module_changed)
-	mm.module_changed.connect(func(module_id: String, _content_roots: Array[String], _module_roots: Array[String]) -> void:
-		_heard(module_id))
+	mm.module_changed.connect(_last)
 
-# The managers heard the module: a mod of the player that a Thing the DefManager
-# could not place came from is left out, and the module is activated again
-# without it, before the rest of the game hears of it (D29, pf:R25); with none,
-# the rest of the game hears. The content of the game and of the libraries is
-# no mod: what is wrong in it stays, and stops the boot.
+# The last to hear the ModuleManager, after every manager: the Drive itself.
+func _last(module_id: String, _content_roots: Array[String], _module_roots: Array[String]) -> void:
+	_heard(module_id)
+
+# The managers heard the module: a mod of the player that a manager could not
+# read, a Thing of it with no place, is left out, and the module is activated
+# again without it, before the rest of the game hears of it (D29, pf:R25); with
+# none, the rest of the game hears. Each manager says what broke by its path
+# (`broken_by_path`), so the Drive knows none of them (D67). The content of the
+# game and of the libraries is no mod: what is wrong in it stays, and stops the
+# boot.
 func _heard(module_id: String) -> void:
 	var mm: ModuleManager = _m(ModuleManager.ID) as ModuleManager
-	var dm: DefManager = _m(DefManager.ID) as DefManager
 	var broke: Dictionary = {}    # the mod -> its lines
-	var lines: Array[String] = dm.errors() if dm != null else [] as Array[String]
-	var paths: Array[String] = dm.error_paths() if dm != null else [] as Array[String]
-	for i: int in range(mini(lines.size(), paths.size())):
-		var mod: String = mm.player_mod_of(paths[i])
-		if mod == "":
-			continue
-		if not broke.has(mod):
-			broke[mod] = []
-		(broke[mod] as Array).append(lines[i])
+	for mgr: D5Manager in _managers.values():
+		for found: Array in mgr.broken_by_path():
+			var mod: String = mm.player_mod_of(String(found[0]))
+			if mod == "":
+				continue
+			if not broke.has(mod):
+				broke[mod] = []
+			(broke[mod] as Array).append(found[1])
 	if leave_out(broke):
 		return    # heard again, without them
 	active_module_changed.emit(module_id)
@@ -175,6 +177,10 @@ func _heard(module_id: String) -> void:
 # has it.
 func setting(key: String, default: Variant = null) -> Variant:
 	return _config.get(key, default)
+
+## The whole configuration, for a service that configures itself (D67).
+func settings() -> Dictionary:
+	return _config
 
 # --- Module API: the ModuleManager's, passed through ---
 
@@ -321,63 +327,6 @@ func rules() -> Codex:
 
 func directories() -> Directories:
 	return _get_resource("directories") as Directories
-
-# --- Def API ---
-
-func def(def_id: String) -> Def:
-	var dm: DefManager = _m(DefManager.ID) as DefManager
-	if dm == null:
-		return null
-	return dm.get_def(def_id)
-
-func defs() -> Array[String]:
-	var dm: DefManager = _m(DefManager.ID) as DefManager
-	if dm == null:
-		return []
-	return dm.list_ids()
-
-# The Things the active modules could not place in a Def, one line each with
-# its path. Empty when every Thing found its Def.
-func def_errors() -> Array[String]:
-	var dm: DefManager = _m(DefManager.ID) as DefManager
-	if dm == null:
-		return []
-	return dm.errors()
-
-# The files that wrote a Thing, by its name or its id, every layer: where a
-# line about it may come from (D29).
-func paths_of(thing_id: String) -> Array[String]:
-	var dm: DefManager = _m(DefManager.ID) as DefManager
-	return dm.paths_of(thing_id) if dm != null else [] as Array[String]
-
-# A Thing of the active modules as it was written, every key with it, from a
-# list or from a file of its own: the last read of its id, which is the
-# module's of highest priority. Empty when no module has it.
-func thing(thing_id: String) -> Dictionary:
-	var dm: DefManager = _m(DefManager.ID) as DefManager
-	if dm == null:
-		return {}
-	return dm.thing(thing_id)
-
-# The layers of that Thing, each as a module wrote it, the lowest priority
-# first: the Things of one id and one def, which a mod writes to change only
-# what it writes (Mesclar, J188).
-func layers(thing_id: String) -> Array[Dictionary]:
-	var dm: DefManager = _m(DefManager.ID) as DefManager
-	if dm == null:
-		return [] as Array[Dictionary]
-	return dm.layers(thing_id)
-
-# The name of each Thing the active modules write, a template too, sorted.
-func thing_names() -> Array[String]:
-	var dm: DefManager = _m(DefManager.ID) as DefManager
-	return dm.thing_names() if dm != null else [] as Array[String]
-
-## The index of the names of the active modules (D60, D65): what a reference is found in. A door of the content that
-## leaves the Drive with D67, for God.things.
-func names() -> Names:
-	var dm: DefManager = _m(DefManager.ID) as DefManager
-	return dm.names if dm != null else Names.new()
 
 # --- Path API ---
 

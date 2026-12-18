@@ -39,7 +39,7 @@ func on_module_changed(_module_id: String) -> void:
 	if _catalog != null:
 		_catalog.reset()
 		# The index of the names of the module now (D65): the validators and the compile find references in it.
-		_catalog.names = Drive.names()
+		_catalog.names = DefManager.current().names
 	# A Field is a Thing of the content: the ones of the module before go
 	# with its catalog.
 	Field.forget()
@@ -48,7 +48,7 @@ func on_module_changed(_module_id: String) -> void:
 	# A content that stops the boot is not compiled: the game does not open, and
 	# what a mod of the player broke is read again without it (D29).
 	if _catalog != null and _broken.is_empty():
-		var names: Array[String] = Drive.thing_names()
+		var names: Array[String] = DefManager.current().thing_names()
 		for name: String in _names():
 			if not names.has(name):
 				names.append(name)
@@ -259,8 +259,8 @@ func _weight(name: StringName) -> float:
 # sorted (D60).
 func _names() -> Array[String]:
 	var seen: Dictionary = {}
-	for def_id: String in Drive.defs():
-		var kind: KindDef = Drive.def(def_id) as KindDef
+	for def_id: String in defs():
+		var kind: KindDef = def(def_id) as KindDef
 		if kind != null and def_id != Refs.DEF:    # a declaration is no Thing (D22)
 			for q: String in kind.qualnames():
 				seen[q] = true
@@ -286,12 +286,41 @@ func script(script_id: String) -> Script:
 # A Thing as the active modules give it, with every key it was written with,
 # from a list or from a file of its own.
 func content(thing_id: String) -> Dictionary:
-	return Drive.thing(thing_id)
+	return DefManager.current().thing(thing_id)
 
 # The layers of a Thing, each as a module wrote it, the lowest priority
 # first, which the catalog merges over what the Thing inherits (Mesclar, J188).
 func layers(thing_id: String) -> Array[Dictionary]:
-	return Drive.layers(thing_id)
+	return DefManager.current().layers(thing_id)
+
+# --- The definitions (D67): what the Drive answered, asked here ---
+
+## The table of a root type, `God.things.def("Flow")`, a KindDef, or a Def of data the game provides, by its name;
+## null when the active modules have none.
+func def(def_id: String) -> Def:
+	return DefManager.current().get_def(def_id)
+
+## The ids of every Def of the active modules: the provided first, then the root types inferred.
+func defs() -> Array[String]:
+	return DefManager.current().list_ids()
+
+## The Things the active modules could not place in a Def, one line each with its path: they stop the boot. Empty
+## when every Thing found its place.
+func errors() -> Array[String]:
+	return DefManager.current().errors()
+
+## The files that wrote a Thing, by its name or its id, every layer: where a line about it may come from (D29).
+func paths_of(thing_id: String) -> Array[String]:
+	return DefManager.current().paths_of(thing_id)
+
+## The qualname of each Thing the active modules write, a template too, sorted.
+func names() -> Array[String]:
+	return DefManager.current().thing_names()
+
+## A layer over another, with the operators of the content, `"+1"` over 2 is 3 (Mesclar, D65): what a game merges
+## as the library merges its Things.
+func merge(base: Variant, extra: Variant) -> Variant:
+	return Merge.merge(base, extra)
 
 # Unified lookup: runtime-registered spec first, then the modules' Thing.
 # Use this when displaying arbitrary Thing data that may have been
@@ -305,4 +334,4 @@ func data(thing_id: String) -> Dictionary:
 	var runtime: Dictionary = _catalog.get_runtime_spec(thing_id)
 	if not runtime.is_empty():
 		return runtime
-	return Drive.thing(thing_id)
+	return DefManager.current().thing(thing_id)

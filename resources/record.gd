@@ -16,32 +16,18 @@
 #   • A generator accepts a typed Snapshot of its options
 #   • Save game stores typed snapshots instead of raw Dictionaries
 #
-# Subclasses declare their fields (typed vars, enums) and optionally
-# carry a `_def: Def` reference. Override `to_snapshot()` / `from_snapshot()`
-# to plug into The's snapshot/restore cycle.
+# Subclasses declare their fields (typed vars, enums). Override
+# `to_snapshot()` / `from_snapshot()` to plug into The's snapshot/restore
+# cycle. A Record names no Def (D67): nothing ever gave it one.
 #
 # See docs/D5STAR.md §3-tier data architecture for the full picture.
 extends RefCounted
 class_name Record
 
-# Optional reference to the Def that schemas this Record. Subclasses
-# may ignore it when the snapshot is standalone (no underlying Def).
-var _def: Def = null
-
-# Returns the underlying Def, or null when the Record is standalone.
-func def() -> Def:
-	return _def
-
-# i18n helper. Two modes:
-#   • Pass a key (String): looked up in the Def's data when present,
-#     then resolved through Lang with the locale-aware fallback (D14b).
-#   • Pass a {pt, en, …} Dictionary directly: resolved through Lang.
-# Returns `default_value` if nothing matches.
+# i18n helper: a key, or a {pt, en, …} Dictionary, resolved through Lang
+# with the locale-aware fallback (D14b). Returns `default_value` if nothing
+# matches.
 func text(key_or_dict: Variant, default_value: String = "") -> String:
-	if key_or_dict is String and _def != null:
-		var data: Variant = _def.get("data")
-		if data is Dictionary:
-			return Lang.text((data as Dictionary).get(key_or_dict, default_value), default_value)
 	return Lang.text(key_or_dict, default_value)
 
 # Memento serialise hook. Override in subclasses that need to survive
@@ -51,8 +37,6 @@ func to_snapshot() -> Dictionary:
 	return {}
 
 # Memento restore hook. Override to rebuild the Record's typed
-# fields from a Dictionary previously produced by to_snapshot(). The
-# Def reference is restored by the system that loads the Record
-# (typically the UI or the system that owns it).
+# fields from a Dictionary previously produced by to_snapshot().
 func from_snapshot(_state: Dictionary) -> void:
 	pass

@@ -202,7 +202,7 @@ func test_a_wrong_transition_and_a_name_that_is_none_are_warned(h: TestHelper) -
 	h.assert_eq(validator._named({ "transition": "eye", "steps": [{ "transitions": { "x": { "to": "y", "with": "iris" }, "z": "w" } }] }), ["eye", "iris"] as Array[String], "the flow's own and each exit's")
 
 func test_the_rally_enters_the_court_behind_the_curtain(h: TestHelper) -> void:
-	var flow: Dictionary = (Drive.def("Flow") as KindDef).get_thing("rally_flow")
+	var flow: Dictionary = (God.things.def("Flow") as KindDef).get_thing("rally_flow")
 	var exits: Dictionary = (flow["steps"] as Array)[0]["transitions"]
 	h.assert_eq(flow["entry"], "abertura", "the rally opens on its name")
 	h.assert_eq(exits["play"], { "to": "quadra", "with": "curtain" }, "and goes to the court behind the curtain")

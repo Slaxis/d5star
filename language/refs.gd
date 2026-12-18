@@ -48,14 +48,14 @@ static func declares(id: String) -> bool:
 ## through here: it is written as its Def is (D71).
 static func def_of(word: String) -> String:
 	var text: String = word.strip_edges()
-	if text == CLASS or Drive.defs().has(text):    # asked by the list: `def` would warn of a name in snake case
+	if text == CLASS or DefManager.current().list_ids().has(text):    # asked by the list: `def` would warn of a name in snake case
 		return text
 	return Id.type_of_file(text)
 
 # The fields the active modules declare for `def_id`, path -> target; empty
 # when they declare none.
 static func fields_of(def_id: String) -> Dictionary:
-	var refs: KindDef = Drive.def(DEF) as KindDef
+	var refs: KindDef = DefManager.current().get_def(DEF) as KindDef
 	if refs == null:
 		return {}
 	var declared: Dictionary = refs.get_thing(def_id)
@@ -79,10 +79,10 @@ static func target(declared: Variant) -> Dictionary:
 ## file names, `"biome"` -> `"Biome"`, when that is a table of Things; "" when
 ## the target is right as it is, or names no table either way.
 static func written_as(def_id: String) -> String:
-	if def_id == CLASS or Drive.defs().has(def_id):    # the list: `def` would warn of the snake case
+	if def_id == CLASS or DefManager.current().list_ids().has(def_id):    # the list: `def` would warn of the snake case
 		return ""
 	var typed: String = Id.type_of_file(def_id)
-	return typed if typed != def_id and Drive.def(typed) is KindDef else ""
+	return typed if typed != def_id and DefManager.current().get_def(typed) is KindDef else ""
 
 # Every value `path` reaches in `data`, each as [where, value]: `where` is the
 # path with the keys and the places it went through, `habitat[1]`,
@@ -156,9 +156,9 @@ static func _ids(def_id: String, known: Dictionary) -> Variant:
 			ids = {}
 			for entry: Dictionary in ProjectSettings.get_global_class_list():
 				ids[String(entry["class"])] = true
-		elif Drive.def(def_id) is KindDef:
+		elif DefManager.current().get_def(def_id) is KindDef:
 			ids = {}
-			for id: String in (Drive.def(def_id) as KindDef).ids():
+			for id: String in (DefManager.current().get_def(def_id) as KindDef).ids():
 				ids[id] = true
 		known[def_id] = ids
 	return known[def_id]

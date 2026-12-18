@@ -100,7 +100,7 @@ func test_the_things_of_a_mod_do_not_make_the_base_ambiguous(h: TestHelper) -> v
 	_mod("kit.json", KIT + [{ "id": "Thing.prato.bola", "peso": 5 }])
 	var loaded: bool = _boot(h)
 	h.assert_true(loaded and God.boot_errors().is_empty(), "the rally boots with a second bola in the mod: %s" % [God.boot_errors()])
-	h.assert_eq(Drive.names().resolve("bola", "Thing.raquete"), "Thing.bola",
+	h.assert_eq(DefManager.current().names.resolve("bola", "Thing.raquete"), "Thing.bola",
 		"from a Thing of the game, bola is the game's ball: the mod sits a module above")
 	var made: Thing = God.things.create("bola")
 	h.assert_eq(made.__qualname__ if made != null else "", "Thing.prato.bola", "from no Thing, the scope starts at the active layer, the mod's")
@@ -131,7 +131,7 @@ func test_a_dunder_written_in_content_stops_the_boot(h: TestHelper) -> void:
 func test_a_table_keeps_the_name_and_tells_apart_only_the_repeated(h: TestHelper) -> void:
 	_mod("kit.json", KIT)
 	_boot(h)
-	var things: KindDef = Drive.def("Thing") as KindDef
+	var things: KindDef = God.things.def("Thing") as KindDef
 	var keys: Array[String] = things.ids() if things != null else [] as Array[String]
 	h.assert_true(keys.has("tambor.leve") and keys.has("prato.leve") and not keys.has("leve"),
 		"the two leves are told apart by their parents: %s" % [keys])
@@ -177,9 +177,9 @@ func test_an_id_is_kept_as_content_writes_it(h: TestHelper) -> void:
 	_boot(h)
 	h.assert_eq(God.things.mro("tambor.leve"), ["Thing.tambor.leve", "Thing.tambor", "Thing"] as Array[String],
 		"the chain ends in the native, named as its class")
-	h.assert_true(Drive.thing_names().has("Thing.tambor.leve") and not Drive.thing_names().has("thing.tambor.leve"),
+	h.assert_true(God.things.names().has("Thing.tambor.leve") and not God.things.names().has("thing.tambor.leve"),
 		"the Drive keeps the qualname as written")
-	var things: KindDef = Drive.def("Thing") as KindDef
+	var things: KindDef = God.things.def("Thing") as KindDef
 	h.assert_true(things != null and things.qualnames().has("Thing.prato.leve"), "and so does the table of the root type Thing")
 	h.assert_true(Drive.is_native("Thing") and not Drive.is_native("thing"), "a native is its class's name")
 	h.assert_eq(God.things.lineage("tambor.leve"), [&"leve", &"tambor", &"Thing"] as Array[StringName], "and the last word of its chain")

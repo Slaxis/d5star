@@ -446,7 +446,7 @@ func _on(h: TestHelper, extra: Array = []) -> bool:
 	modules.user_root = ROOT + "/user"
 	modules.scan_user()
 	var loaded: bool = Drive.set_module(MOD)
-	h.assert_true(loaded and Drive.def_errors().is_empty(), "the mod activates, on top of the rally")
+	h.assert_true(loaded and God.things.errors().is_empty(), "the mod activates, on top of the rally")
 	if not loaded:
 		_off(h)
 	return loaded

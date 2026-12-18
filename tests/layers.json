@@ -1,5 +1,5 @@
 {
-  "about": "T17: the layers of the author's spec (docs/SPEC.md, 2.1), 0.0 Drive and Log, 0.1 the Thing and its channel, 0.2 God, 0.3 The and I18n, and 1.0 for what sits above them all (the screens, the boot, the plugin); 1.5, the 1.inf of the spec, for the common Things of the library's own module (D13a), which may call every layer below. No file names a class or an autoload of a layer above its own. The calls of before were listed in `above` until D14 took them out (D14a to D14d): it stays empty, a new call above is red, and a call that must stay a while goes there, with a reason.",
+  "about": "T17, D67: the layers of the author's spec (docs/SPEC.md, 2.1 and 26), 0.0 the disk (Drive, Log and the services of the files), 0.1 the language (how the content is written: the id, the merge, the names, the Defs), 0.2 the object (the Thing and its channel), 0.3 God, 0.4 The and I18n, and 1.0 for what sits above them all (the screens, the boot, the plugin); 1.5, the 1.inf of the spec, for the common Things of the library's own module (D13a), which may call every layer below. No file names a class or an autoload of a layer above its own. The calls of before were listed in `above` until D14 took them out (D14a to D14d): it stays empty, a new call above is red, and a call that must stay a while goes there, with a reason.",
   "layers": [
     [
       "util/",
@@ -19,31 +19,31 @@
     ],
     [
       "language/",
-      0.0
+      0.1
     ],
     [
       "channel/",
-      0.1
+      0.2
     ],
     [
       "thing/",
-      0.1
+      0.2
     ],
     [
       "globals/god/",
-      0.2
+      0.3
     ],
     [
       "media/",
-      0.2
+      0.3
     ],
     [
       "globals/the.gd",
-      0.3
+      0.4
     ],
     [
       "globals/i18n.gd",
-      0.3
+      0.4
     ],
     [
       "scene/",

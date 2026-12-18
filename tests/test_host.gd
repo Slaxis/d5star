@@ -128,7 +128,7 @@ func test_has_puts_any_thing_in_a_thing_when_it_is_made(h: TestHelper) -> void:
 	var loaded: bool = Drive.set_module(MOD)
 	h.assert_true(loaded, "the mod activates, on top of the rally")
 	if loaded:
-		h.assert_eq(Drive.def_errors(), [] as Array[String], "its Things are placed")
+		h.assert_eq(God.things.errors(), [] as Array[String], "its Things are placed")
 		var box: Thing = God.things.create("caixa") as Thing
 		var ball: Thing = null
 		for one: Thing in box.has_():

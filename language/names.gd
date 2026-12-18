@@ -10,7 +10,7 @@
 # answer: the boot says both (`resolve`, `candidates`).
 #
 # An index is an object (D65, in the place of a global index and its flag `publishes`): each DefManager keeps its
-# own, so one a test builds never touches the game's. The Drive hands the game's (`Drive.names()`, until D67), God hands it to the
+# own, so one a test builds never touches the game's. The game's is the DefManager's of now (`DefManager.current().names`, D67), God hands it to the
 # catalog at each module change, and a type registered at runtime joins it (`learn`). After the boot it is only
 # read, on any thread: `learn` swaps its tables whole.
 class_name Names

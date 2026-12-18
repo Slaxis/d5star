@@ -283,7 +283,7 @@ func test_a_type_and_a_thing_never_share_a_name(h: TestHelper) -> void:
 	h.assert_eq(God.boot_errors(), [] as Array[String], "the rally boots with Ref.lado beside Lado.lado")
 	var middle: Type = God.things.type_of("lado")
 	h.assert_eq(middle.data.get("oposto") if middle != null else null, "lado", "and the name lado finds the Thing")
-	h.assert_true((Drive.def("Ref") as KindDef).ids().has("lado") and (Drive.def("Lado") as KindDef).ids().has("lado"),
+	h.assert_true((God.things.def("Ref") as KindDef).ids().has("lado") and (God.things.def("Lado") as KindDef).ids().has("lado"),
 		"both placed, each in its def")
 	h.assert_eq(String(Validator.things_by_name(Drive.list_all_content()).get("lado", {}).get("id", "")), "Lado.lado",
 		"and the validators, which read the content by name, find the Thing")
@@ -408,9 +408,9 @@ func test_a_test_index_never_touches_the_games(h: TestHelper) -> void:
 	var defs: DefManager = _manager("apart")
 	defs.apply_module_overrides([mod])
 	h.assert_eq(defs.names.resolve("leve"), "Thing.solo.leve", "the manager apart finds its leve")
-	h.assert_true(not Drive.names().knows("Thing.solo.leve") and Drive.names().knows("Thing.bola"),
+	h.assert_true(not DefManager.current().names.knows("Thing.solo.leve") and DefManager.current().names.knows("Thing.bola"),
 		"the game's index never knows it, and keeps the rally's ball")
-	h.assert_true(defs.names != Drive.names(), "each keeps its own")
+	h.assert_true(defs.names != DefManager.current().names, "each keeps its own")
 	_wipe(ROOT)
 
 # The DefReader says what is written (D66): each Thing it took, with its path, its rank, its module and its chain,

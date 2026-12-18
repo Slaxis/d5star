@@ -82,7 +82,7 @@ Modules: " + ", ".join(ids))
 			return
 	# The flows of screens are Things of the Def `flow`, which D5Star infers.
 	var flow_id: String = the_rules.get_flow()
-	var flows: KindDef = Drive.def("Flow") as KindDef
+	var flows: KindDef = God.things.def("Flow") as KindDef
 	var flow_data: Dictionary = flows.get_thing(flow_id) if flows != null else {}
 	if flow_data.is_empty():
 		_boot_error("Flow '" + flow_id + "' not found — no Thing of the module with \"def\": \"flow\" has that id.")

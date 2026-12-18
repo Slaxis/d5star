@@ -40,6 +40,7 @@ func tests() -> Array:
 		"test_the_three_have_one_job_each",
 		"test_a_catalog_apart_learns_its_own_names",
 		"test_each_piece_of_the_defs_has_one_job",
+		"test_the_drive_names_no_class_of_the_language",
 	]
 
 func test_a_name_in_a_comment_or_a_text_is_no_call(h: TestHelper) -> void:
@@ -160,9 +161,9 @@ func test_a_catalog_apart_learns_its_own_names(h: TestHelper) -> void:
 	var own := ThingCatalog.new()
 	own.register_runtime_type({ "id": "Thing.relic" })
 	h.assert_true(own.names.knows("Thing.relic"), "the catalog apart learns the relic")
-	h.assert_true(not Drive.names().knows("Thing.relic") and not God.things.catalog().names.knows("Thing.relic"),
+	h.assert_true(not DefManager.current().names.knows("Thing.relic") and not God.things.catalog().names.knows("Thing.relic"),
 		"and the game's index does not")
-	h.assert_true(God.things.catalog().names == Drive.names(), "God's catalog finds references in the Drive's index")
+	h.assert_true(God.things.catalog().names == DefManager.current().names, "God's catalog finds references in the index of the game's definitions")
 
 # The DefManager is three pieces and a shell (D66): the reader names nothing it would build, the layers and the
 # database touch no disk, the database names neither of the others, and the shell only hands the work out.
@@ -180,7 +181,33 @@ func test_each_piece_of_the_defs_has_one_job(h: TestHelper) -> void:
 	h.assert_eq(_disk_calls(layers) + _disk_calls(database), [] as Array[String], "the layers and the database touch no disk")
 	h.assert_true(not _names_in(database).has("DefReader") and not _names_in(database).has("DefLayers"),
 		"the database names neither of the others")
-	h.assert_true(shell.split("\n").size() < 150, "and the shell is thin: %d lines" % shell.split("\n").size())
+	# The shell is the service of the language layer too (D67): it starts itself and joins the Drive's managers.
+	h.assert_true(shell.split("\n").size() < 200, "and the shell is thin: %d lines" % shell.split("\n").size())
+
+# The Drive is the disk and the modules (D67): no file of the disk layer names a class of the language, the layer
+# above it, and the Drive answers nothing of the content. The definitions are the language's, and God starts them.
+func test_the_drive_names_no_class_of_the_language(h: TestHelper) -> void:
+	var language: Array[String] = []
+	for rel: String in _files():
+		if rel.begins_with("language/"):
+			var found: RegExMatch = _class.search(FileAccess.get_file_as_string(LIBRARY + rel))
+			if found != null:
+				language.append(found.get_string(1))
+	for name: String in ["Id", "Merge", "Names", "Def", "KindDef", "Refs", "DefManager", "DefReader", "DefLayers", "DefDatabase", "ThingOperator"]:
+		h.assert_true(language.has(name), "%s is a class of the language" % name)
+	var named: Array[String] = []
+	for rel: String in _files():
+		if rel.begins_with("globals/drive/") or rel.begins_with("resources/") or rel.begins_with("util/") or rel == "globals/log.gd":
+			for name: String in _names_in(FileAccess.get_file_as_string(LIBRARY + rel)):
+				if language.has(name):
+					named.append("%s: %s" % [rel, name])
+	h.assert_eq(named, [] as Array[String], "no file of the disk names a class of the language")
+	var doors: Array[String] = []
+	for door: String in ["def", "defs", "def_errors", "paths_of", "thing", "layers", "thing_names", "names"]:
+		if Drive.has_method(door):
+			doors.append(door)
+	h.assert_eq(doors, [] as Array[String], "and the Drive answers nothing of the content")
+	h.assert_true(Drive._m(DefManager.ID) == DefManager.current(), "the service God started is the one that hears the module")
 
 # The disk is the Drive's (D14e, "o disco passa só pelo Drive"): no file of the library opens, lists, loads or writes a
 # file but the Drive and its services, at 0.0; God's saves read and write the player's files through it.

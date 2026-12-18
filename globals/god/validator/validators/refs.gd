@@ -11,11 +11,11 @@
 extends Validator
 class_name RefsValidator
 
-func validate(_hub: ThingHub) -> Array[String]:
+func validate(hub: ThingHub) -> Array[String]:
 	var issues: Array[String] = []
-	var declared: Dictionary = _declared(issues, [] as Array[String])
-	for def_id: String in Drive.defs():
-		var def: Def = Drive.def(def_id)
+	var declared: Dictionary = _declared(hub, issues, [] as Array[String])
+	for def_id: String in hub.defs():
+		var def: Def = hub.def(def_id)
 		if def != null:
 			issues.append_array(def.unfilled(declared.get(def_id, {})))
 	return issues
@@ -23,11 +23,11 @@ func validate(_hub: ThingHub) -> Array[String]:
 # An id that points to nothing stops the boot (D12c, sw1:R1): what each Def
 # finds wrong in itself by the fields declared for it. So does a target written
 # in snake case, saying how to write it (D71).
-func stops(_hub: ThingHub) -> Array[String]:
+func stops(hub: ThingHub) -> Array[String]:
 	var found: Array[String] = []
-	var declared: Dictionary = _declared([] as Array[String], found)
-	for def_id: String in Drive.defs():
-		var def: Def = Drive.def(def_id)
+	var declared: Dictionary = _declared(hub, [] as Array[String], found)
+	for def_id: String in hub.defs():
+		var def: Def = hub.def(def_id)
 		if def != null:
 			found.append_array(def.issues(declared.get(def_id, {})))
 	return found
@@ -35,9 +35,9 @@ func stops(_hub: ThingHub) -> Array[String]:
 # The fields each def declares that name a def of Things, def id -> fields;
 # what is wrong in the declarations goes to `issues`, and a target in snake
 # case, which stops the boot, to `wrong`.
-func _declared(issues: Array[String], wrong: Array[String]) -> Dictionary:
+func _declared(hub: ThingHub, issues: Array[String], wrong: Array[String]) -> Dictionary:
 	var declared: Dictionary = {}
-	var refs: KindDef = Drive.def(Refs.DEF) as KindDef
+	var refs: KindDef = hub.def(Refs.DEF) as KindDef
 	if refs == null:
 		return declared
 	for name: String in refs.ids():
@@ -46,7 +46,7 @@ func _declared(issues: Array[String], wrong: Array[String]) -> Dictionary:
 			issues.append("ref '%s': its fields are no dictionary" % name)
 			continue
 		var def_id: String = Refs.def_of(name)
-		if Drive.def(def_id) == null:
+		if hub.def(def_id) == null:
 			issues.append("ref '%s': no def has that id" % name)
 			continue
 		var good: Dictionary = {}
@@ -57,7 +57,7 @@ func _declared(issues: Array[String], wrong: Array[String]) -> Dictionary:
 				issues.append("ref '%s': %s names no def" % [def_id, path])
 			elif typed != "":
 				wrong.append("ref '%s': %s writes '%s': write '%s' (D71)" % [def_id, path, named["def"], typed])
-			elif named["def"] != Refs.CLASS and not Drive.def(named["def"]) is KindDef:
+			elif named["def"] != Refs.CLASS and not hub.def(named["def"]) is KindDef:
 				issues.append("ref '%s': %s names the def '%s', which holds no Things" % [
 					def_id, path, named["def"]])
 			else:

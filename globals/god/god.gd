@@ -1,11 +1,16 @@
 # God — game-facing service locator. Autoload entry composed of
-# four Hubs, each a D5Hub:
+# five Hubs, each a D5Hub:
 #
 #   God.things  — ThingHub: Thing system (catalog, lifecycle, content)
 #   God.rules   — RuleHub:  active Codex resource + future rule queries
 #   God.media   — MediaHub: typed media (texture/shader/sound/scene/script/json)
 #                 and the painted sprites (paint/chroma/palette)
 #   God.saves   — SaveHub:  the player's files (saved match, hall of fame, settings)
+#   God.modules — ModuleHub: the modules, which is active and which the player has (D67)
+#
+# God starts the language as it rises (D67): the definitions of the game are
+# the language layer's (`DefManager.start()`), above the Drive, which is the
+# disk and knows nothing of them.
 #
 # Game code calls God.<hub>.<method>; God itself holds no domain
 # logic: it builds the Hubs and connects each to Drive's module
@@ -21,8 +26,12 @@ var things: ThingHub
 var rules: RuleHub
 var media: MediaHub
 var saves: SaveHub
+var modules: ModuleHub
 
 func _ready() -> void:
+	# The language first (D67): the definitions join the Drive's managers before any module is made active.
+	DefManager.start()
+	modules = ModuleHub.new()
 	things = ThingHub.new()
 	rules = RuleHub.new()
 	media = MediaHub.new()
@@ -56,7 +65,7 @@ func _exit_tree() -> void:
 # Drive's, and an id that points to nothing, which the validators of the
 # content find (D12c, sw1:R1; D14c).
 func boot_errors() -> Array[String]:
-	var all: Array[String] = Drive.def_errors()
+	var all: Array[String] = things.errors()
 	all.append_array(things.broken())
 	return all
 
@@ -72,7 +81,7 @@ func _leave_out_broken_mods(_module_id: String) -> void:
 		var thing_id: String = Validator.thing_of(line)
 		if thing_id == "":
 			continue
-		for path: String in Drive.paths_of(thing_id):
+		for path: String in things.paths_of(thing_id):
 			var mod: String = Drive.player_mod_of(path)
 			if mod == "":
 				continue
@@ -84,5 +93,5 @@ func _leave_out_broken_mods(_module_id: String) -> void:
 
 # Every Hub of God, in the order they hear the module change.
 func hubs() -> Array[D5Hub]:
-	var all: Array[D5Hub] = [things, rules, media, saves]
+	var all: Array[D5Hub] = [things, rules, media, saves, modules]
 	return all

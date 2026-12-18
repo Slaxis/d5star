@@ -20,6 +20,7 @@ func tests() -> Array:
 		"test_a_manager_takes_the_new_module_on_its_own",
 		"test_every_manager_of_the_drive_hears_the_module_change",
 		"test_every_hub_of_god_hears_the_module_change",
+		"test_god_modules_switches_the_module_as_the_drive_did",
 		"test_the_rules_are_read_again_when_the_module_changes",
 		"test_the_thing_hub_forgets_the_last_modules_types",
 		"test_the_blackboard_keeps_nothing_of_the_module",
@@ -150,8 +151,21 @@ func test_every_hub_of_god_hears_the_module_change(h: TestHelper) -> void:
 		h.assert_true(hub in listed, "God.%s is one of its hubs()" % property["name"])
 		h.assert_true(Drive.active_module_changed.is_connected(hub.on_module_changed),
 			"God.%s hears the module change" % property["name"])
-	h.assert_eq(held, ["things", "rules", "media", "saves"] as Array[String], "God holds four Hubs")
+	h.assert_eq(held, ["things", "rules", "media", "saves", "modules"] as Array[String], "God holds five Hubs, the modules' since D67")
 	h.assert_eq(listed.size(), held.size(), "and lists each once")
+
+# God.modules is the door of the modules for a game (D67): what it answers is what the Drive answers, and a module
+# made active through it is the Drive's active module, heard by every Hub.
+func test_god_modules_switches_the_module_as_the_drive_did(h: TestHelper) -> void:
+	var before: String = Drive.active_module()
+	h.assert_eq(God.modules.active(), before, "the active module is the Drive's")
+	h.assert_eq(God.modules.list().map(func(one: ModuleInfo) -> String: return one.id),
+		Drive.list_modules().map(func(one: ModuleInfo) -> String: return one.id), "and so is the list")
+	h.assert_eq(God.modules.skipped(), Drive.skipped_mods(), "and the mods left out")
+	h.assert_true(God.modules.activate("rally_turbo"), "the turbo activates through God")
+	h.assert_eq([Drive.active_module(), God.things.def("Thing") != null], ["rally_turbo", true],
+		"it is the Drive's active module, and God.things answers for its content")
+	h.assert_true(God.modules.activate(before), "and the module of before is back")
 
 # What a module's files give is read again when the module changes: the
 # ParserManager drops what it parsed from the last module, so the rules are

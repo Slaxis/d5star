@@ -174,8 +174,8 @@ func test_an_id_of_a_declared_ref_field_that_points_to_nothing_stops_the_boot(h:
 # A target is written as the Def it names is (D71): the rally's `Ref.lado` names `Lado`, and the field is checked by
 # it, so an `oposto` that is no Lado stops the boot.
 func test_a_ref_target_is_written_as_its_type_is_named(h: TestHelper) -> void:
-	h.assert_eq((Drive.def("Ref") as KindDef).get_thing("lado").get("fields"), { "oposto": "Lado" }, "the rally writes its target as the type")
-	var west: Dictionary = (Drive.def("Lado") as KindDef).get_thing("oeste")
+	h.assert_eq((God.things.def("Ref") as KindDef).get_thing("lado").get("fields"), { "oposto": "Lado" }, "the rally writes its target as the type")
+	var west: Dictionary = (God.things.def("Lado") as KindDef).get_thing("oeste")
 	west["oposto"] = "lest"
 	var found: Array[String] = RefsValidator.new().stops(God.things)
 	west["oposto"] = "leste"
@@ -185,7 +185,7 @@ func test_a_ref_target_is_written_as_its_type_is_named(h: TestHelper) -> void:
 # Nothing converts a target (D71): `"lado"` stops the boot and says to write `Lado`, where it used to name the table
 # in silence, and it never becomes the warning of a def that holds no Things, which would drop the field's check.
 func test_a_ref_target_in_snake_case_stops_the_boot_and_says_how(h: TestHelper) -> void:
-	var declared: Dictionary = (Drive.def("Ref") as KindDef).get_thing("lado")
+	var declared: Dictionary = (God.things.def("Ref") as KindDef).get_thing("lado")
 	declared["fields"] = { "oposto": "lado" }
 	var stops: Array[String] = RefsValidator.new().stops(God.things)
 	var warns: Array[String] = RefsValidator.new().validate(God.things)

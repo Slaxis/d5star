@@ -289,7 +289,7 @@ func _get_type(key: String) -> Type:
 		return known
 	if not names.knows(key):
 		return null
-	var written: Array[Dictionary] = Drive.layers(key)
+	var written: Array[Dictionary] = DefManager.current().layers(key)
 	if written.is_empty() or (written.size() == 1 and not _is_thing_payload(written[0])):
 		return null
 	var parsed: Type = _parse_type(written[0])

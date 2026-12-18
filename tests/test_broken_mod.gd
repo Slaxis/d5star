@@ -17,14 +17,15 @@ func tests() -> Array:
 		"test_a_sound_player_mod_still_loads",
 		"test_a_mod_that_breaks_without_a_left_out_one_is_left_out_too",
 		"test_a_broken_game_content_still_stops_the_boot",
+		"test_a_mod_that_breaks_is_left_out_with_the_definitions_above_the_drive",
 	]
 
 func test_a_broken_player_mod_is_left_out_and_the_game_boots(h: TestHelper) -> void:
 	_mod("quebrado/quebrado.json", STALE)
 	var loaded: bool = _boot(h)
 	h.assert_true(loaded, "the rally activates, with the broken mod in the player's layer")
-	h.assert_eq([Drive.def_errors(), God.boot_errors()], [[], []], "nothing stops the boot")
-	h.assert_true(God.things.type_of("quebrada") == null and Drive.paths_of("quebrada").is_empty(),
+	h.assert_eq([God.things.errors(), God.boot_errors()], [[], []], "nothing stops the boot")
+	h.assert_true(God.things.type_of("quebrada") == null and God.things.paths_of("quebrada").is_empty(),
 		"and nothing of the broken mod is read")
 	_back(h)
 
@@ -88,6 +89,28 @@ func test_a_broken_game_content_still_stops_the_boot(h: TestHelper) -> void:
 	modules.scan_native()
 	h.assert_true(Drive.set_module("rally"), "the rally is back")
 	_wipe(ROOT)
+
+# The Drive knows no definitions (D67): it asks every manager what broke, by its path, and the service of the
+# language answers for the Things it could not place. A manager says nothing by default.
+func test_a_mod_that_breaks_is_left_out_with_the_definitions_above_the_drive(h: TestHelper) -> void:
+	h.assert_eq(PathManager.new().broken_by_path(), [], "a manager of the disk has nothing broken to say")
+	_mod("quebrado/quebrado.json", STALE)
+	var apart := DefManager.new()
+	var paths := PathManager.new()
+	apart.files = paths.files
+	apart.entries = paths.entries
+	apart.natives = DefManager.current().natives.duplicate()
+	apart.apply_module_overrides([ROOT + "/user/rally/content"])
+	var broke: Array = apart.broken_by_path()
+	h.assert_true(broke.size() == 1 and String(broke[0][0]).ends_with("quebrado/quebrado.json")
+		and String(broke[0][1]).contains("'Toy.bola.quebrada'"),
+		"the definitions say what broke, read apart from the rally, with its path: %s" % [broke])
+	var loaded: bool = _boot(h)
+	h.assert_true(loaded and God.boot_errors().is_empty(), "the rally boots without the mod")
+	h.assert_eq(DefManager.current().broken_by_path(), [], "read again without it, nothing is broken")
+	h.assert_eq(God.modules.skipped().map(func(one: Dictionary) -> String: return String(one["path"]).get_file()), ["quebrado"],
+		"and God.modules says which mod was left out")
+	_back(h)
 
 # --- The player's layer over the rally ---
 

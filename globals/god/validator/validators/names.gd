@@ -12,11 +12,11 @@ const FIELDS: Array[String] = ["has", "is"]
 func validate(_hub: ThingHub) -> Array[String]:
 	return []
 
-func stops(_hub: ThingHub) -> Array[String]:
+func stops(hub: ThingHub) -> Array[String]:
 	var out: Array[String] = []
-	var names: Names = Drive.names()
-	for q: String in Drive.thing_names():
-		var thing: Dictionary = Drive.thing(q)
+	var names: Names = hub.catalog().names
+	for q: String in hub.names():
+		var thing: Dictionary = hub.content(q)
 		for field: String in FIELDS:
 			for ref: String in _named(thing.get(field)):
 				if Drive.is_native(ref.strip_edges()) or names.resolve(ref, q) != "":
