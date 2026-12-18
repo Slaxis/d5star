@@ -216,14 +216,20 @@ dela no nome, em qualquer pasta do seu `content/`:
 
 O id escreve a cadeia inteira, `<Tipo>.<...>.<nome>`, e é o único formato
 (D9b): `Thing.raquete.esquerda` é a coisa `esquerda`, herdeira de `raquete`,
-herdeira da nativa `thing`. A primeira palavra é o tipo, em CamelCase, e as
-outras são minúsculas (D19); a lib guarda o tipo em snake case, então
-`MapTemplate.ilha` é do Def `map_template`. Um tipo não é uma coisa: a
+herdeira da nativa `Thing`. A primeira palavra é o tipo, em CamelCase, e as
+outras são minúsculas (D19). O id tem uma forma só (D70): a lib guarda, compara e
+diz o id como o conteúdo escreve, na memória, nas tabelas, no save e nas
+mensagens, e o snake case fica só no nome dos arquivos e das pastas. A tabela de
+`MapTemplate.ilha` é `MapTemplate`, e um `KindDef` de `map_template.gd` é a
+dela, como o Python dá nome a uma classe no módulo dela. A maiúscula é sintaxe:
+só a primeira palavra tem uma, e uma maiúscula depois dela (`Groove.Polka.light`)
+para o boot, com o id a escrever. Um tipo não é uma coisa: a
 declaração `Ref.interval` fala do tipo `Interval`, e `Musician.musician` é uma
 coisa com o nome do próprio tipo. O tipo em minúsculas é erro de boot, com o id
-a escrever. O `attribute()` lê um campo que escreve um id com o tipo como ele
-está escrito, só o resto em minúsculas (D21): `"MapTemplate.Ilha"` lê
-`MapTemplate.ilha`; qualquer outro texto, em minúsculas. Ninguém escreve `def` nem `ancestor`: os dois são
+a escrever. Do código, um id em snake case (`"thing.bola"`) não acha nada, e o
+log diz como escrever. O `attribute()` lê um campo que escreve um id com o tipo
+como ele está escrito (D21): `" MapTemplate.ilha "` lê `MapTemplate.ilha`;
+qualquer outro texto, em minúsculas. Ninguém escreve `def` nem `ancestor`: os dois são
 erro, com o caminho. A cadeia tem de ser a inteira, a do pai mais o nome:
 `raquete.esquerda` é erro quando `raquete` é `Thing.raquete`, e o boot diz o
 id a escrever. O def é a raiz: uma nativa, ou um Def do jogo, que não dá dado
@@ -232,8 +238,10 @@ nenhum às coisas dele (`Flow.rally_flow`). Uma coisa é a cadeia inteira dela
 método numa classe do Python, então `Groove.polka.light` e `Groove.baiao.light`
 são duas coisas. Um id sem ponto é um nome, e numa camada de mod muda só o que
 escreve (o boot recusa o nome que duas coisas terminam). As nativas
-da lib são nove, em `"natives"` no `engine.json`: `thing`, `mechanic`,
-`event`, `effect`, `universe`, `tag`, `field`, `view` e `star_thing`; um jogo acrescenta as suas
+da lib estão em `"natives"` no `engine.json`, com o nome da classe delas: `Thing`,
+`Mechanic`, `Event`, `Effect`, `Universe`, `Tag`, `Field`, `View`, `StarThing`,
+`Driver`, `Transition` e `Dialog`. Uma coisa pode ter o nome de uma nativa: a
+maiúscula separa a coisa `mechanic` do tipo `Mechanic`. Um jogo acrescenta as suas
 no `res://d5star.json`. O dado e a partida são coisas do módulo da lib
 (D13a), e a cadeia passa por elas: `Thing.dice.rally`, `Universe.match.quadra`.
 
@@ -246,10 +254,11 @@ um `__x__` num JSON para o boot:
 | `__name__` | o nome, o último pedaço | `light` |
 | `__qualname__` | a cadeia inteira, como o conteúdo escreve: a identidade | `Groove.polka.light` |
 | `__base__` | de quem herda, a cadeia inteira | `Groove.polka` |
-| `__mro__` | a cadeia que herda, ela primeiro, até a nativa | `["Groove.polka.light", "Groove.polka", "groove"]` |
+| `__mro__` | a cadeia que herda, ela primeiro, até a nativa | `["Groove.polka.light", "Groove.polka", "Groove"]` |
 | `__module__` | o módulo que a escreveu primeiro | `w4v3s` |
 
-Uma referência é um caminho, `light` ou `polka.light`: a primeira palavra se
+Uma referência com maiúscula, `Groove.polka.light`, é absoluta: é aquela coisa,
+sem busca. Uma sem maiúscula é um caminho, `light` ou `polka.light`: a primeira palavra se
 acha pelo escopo de quem a escreveu (os filhos dela, os irmãos, subindo a
 cadeia, depois o módulo e os que ele pede), e o resto desce pelos filhos. O
 irmão ganha de uma coisa longe, e a coisa de um mod de uma do jogo base. Duas
@@ -269,8 +278,10 @@ fica ambíguo.
   `qualname_of(chave)` dá a cadeia.
 - Um script de nome repetido é `<caminho>.gd`, `prato.leve.gd`; sem ele, a
   coisa nasce do script do pai.
-- `listens` com um caminho, `["compasso.fim"]`, ouve só aquele evento; o nome,
-  `["fim"]`, ouve todos os `fim`. `is_` lê um nome ou um caminho da cadeia.
+- `listens` com um caminho, `["compasso.fim"]`, ouve os eventos cuja cadeia
+  termina nele; com maiúscula, `["Event.compasso.fim"]`, só aquele evento, e
+  `["Event.fim"]` só o `Event.fim`; o nome, `["fim"]`, ouve todos os `fim`. `is_`
+  lê um nome ou um caminho da cadeia do mesmo jeito.
 - Um save guarda o `__qualname__`, que não muda quando outro módulo acrescenta
   uma coisa de mesmo nome.
 
