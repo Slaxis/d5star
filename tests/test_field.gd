@@ -31,6 +31,9 @@ func tests() -> Array:
 		"test_a_ref_to_no_thing_stops_the_boot",
 		"test_a_ref_to_a_thing_of_another_kind_stops_the_boot",
 		"test_an_id_of_a_declared_ref_field_that_points_to_nothing_stops_the_boot",
+		"test_a_ref_target_is_written_as_its_type_is_named",
+		"test_a_ref_target_in_snake_case_stops_the_boot_and_says_how",
+		"test_a_declaration_is_named_as_the_file_of_its_type",
 		"test_a_field_that_is_no_text_stops_the_boot_and_crashes_nothing",
 	]
 
@@ -160,13 +163,47 @@ func test_an_id_of_a_declared_ref_field_that_points_to_nothing_stops_the_boot(h:
 	mutants.def_id = "mutant"
 	mutants.add_thing({ "id": "metallic", "element": "scrapp" })
 	mutants.add_thing({ "id": "glassy", "element": "" })
-	var fields: Dictionary = { "element": "mechanic", "habitat[]": "mechanic" }
+	var fields: Dictionary = { "element": "Mechanic", "habitat[]": "Mechanic" }
 	h.assert_eq(mutants.issues(fields), [
 		"Thing 'metallic' (mutant): element 'scrapp' is no Mechanic",
 	] as Array[String], "an id that points to nothing is a line that stops the boot")
 	h.assert_eq(mutants.unfilled(fields), [
 		"ref 'mutant': no mutant has habitat[]",
 	] as Array[String], "and a declared field no Thing fills only warns")
+
+# A target is written as the Def it names is (D71): the rally's `Ref.lado` names `Lado`, and the field is checked by
+# it, so an `oposto` that is no Lado stops the boot.
+func test_a_ref_target_is_written_as_its_type_is_named(h: TestHelper) -> void:
+	h.assert_eq((Drive.def("Ref") as KindDef).get_thing("lado").get("fields"), { "oposto": "Lado" }, "the rally writes its target as the type")
+	var west: Dictionary = (Drive.def("Lado") as KindDef).get_thing("oeste")
+	west["oposto"] = "lest"
+	var found: Array[String] = RefsValidator.new().stops(God.things)
+	west["oposto"] = "leste"
+	h.assert_eq(found, ["Thing 'oeste' (Lado): oposto 'lest' is no Lado"] as Array[String], "a typo in the field stops the boot")
+	h.assert_eq(RefsValidator.new().stops(God.things), [] as Array[String], "and the right id passes")
+
+# Nothing converts a target (D71): `"lado"` stops the boot and says to write `Lado`, where it used to name the table
+# in silence, and it never becomes the warning of a def that holds no Things, which would drop the field's check.
+func test_a_ref_target_in_snake_case_stops_the_boot_and_says_how(h: TestHelper) -> void:
+	var declared: Dictionary = (Drive.def("Ref") as KindDef).get_thing("lado")
+	declared["fields"] = { "oposto": "lado" }
+	var stops: Array[String] = RefsValidator.new().stops(God.things)
+	var warns: Array[String] = RefsValidator.new().validate(God.things)
+	declared["fields"] = { "oposto": "Lado" }
+	h.assert_eq(stops, ["ref 'Lado': oposto writes 'lado': write 'Lado' (D71)"] as Array[String], "it stops the boot, saying how")
+	h.assert_eq(warns.filter(func(line: String) -> bool: return line.contains("oposto")), [], "and no warning says it twice")
+	h.assert_eq([Refs.written_as("lado"), Refs.written_as("Lado"), Refs.written_as("class"), Refs.written_as("nada")],
+		["Lado", "", "", ""], "the snake case of a table is told; the right one, class and a word of no table are not")
+	h.assert_eq(RefsValidator.new().stops(God.things), [] as Array[String], "and the rally boots again")
+
+# The name of a declaration is the file of its type (D70): `Ref.map_template` speaks of `MapTemplate`, since a capital
+# past the first word stops the boot.
+func test_a_declaration_is_named_as_the_file_of_its_type(h: TestHelper) -> void:
+	h.assert_eq([Refs.def_of("map_template"), Refs.def_of("lado"), Refs.def_of("class")], ["MapTemplate", "Lado", "class"],
+		"a name in snake case is the root type of its file")
+	h.assert_true(Refs.declares("Ref.map_template") and Id.capital_inside("Ref.map_template") == "",
+		"Ref.map_template is a declaration the boot reads")
+	h.assert_true(Id.capital_inside("Ref.MapTemplate") != "", "and Ref.MapTemplate has a capital past the first word")
 
 # `Field` is reserved (D20, pf:R18): a field of the game written as in 0.17, `"fields": { "elf": 6 }`, a map of
 # weights, declares no Field. It stops the boot, saying what to do, and nothing crashes on the number: neither the

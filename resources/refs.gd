@@ -2,11 +2,17 @@
 # of the def `ref`, its id the def it speaks of, says which fields of that
 # def's Things hold ids, and of what:
 #
-#     { "id": "mutant", "def": "ref", "fields": {
-#         "element": "element",
-#         "habitat[]": "biome",
-#         "stats{}": "stat",
-#         "res": { "def": "element", "also": ["luxury"] } } }
+#     { "id": "Ref.mutant", "fields": {
+#         "element": "Element",
+#         "habitat[]": "Biome",
+#         "stats{}": "Stat",
+#         "res": { "def": "Element", "also": ["luxury"] } } }
+#
+# A target is written as the Def it names is (D71): a root type with its
+# capital, `Biome`, `MapTemplate`, a Def of data by its name, `rules`, or
+# `class`. Nothing converts it: `"biome"` stops the boot, saying to write
+# `Biome`. The name of a declaration is the type's file, `Ref.map_template`
+# for `MapTemplate` (D70), since a capital past the first word stops the boot.
 #
 # A path goes down the keys of a dictionary, `battle.hit.stat`. A step may end
 # in `[]`, each item of a list, or in `{}`, each key of a dictionary, and `*` is
@@ -36,9 +42,10 @@ const CLASS := "class"   # the target of a field that names a class_name
 static func declares(id: String) -> bool:
 	return id.strip_edges().begins_with(DEF + Id.DOT)
 
-## The id of the Def a word of a declaration names, its name or a target,
-## written as a name is (D70): the Def of data of that name, `rules`, or else the
-## table of the root type its file names, `map_template` for `MapTemplate`.
+## The id of the Def the name of a declaration speaks of, written as a name is
+## (D70): the Def of data of that name, `rules`, or else the table of the root
+## type its file names, `map_template` for `MapTemplate`. A target never goes
+## through here: it is written as its Def is (D71).
 static func def_of(word: String) -> String:
 	var text: String = word.strip_edges()
 	if text == CLASS or Drive.defs().has(text):    # asked by the list: `def` would warn of a name in snake case
@@ -57,16 +64,25 @@ static func fields_of(def_id: String) -> Dictionary:
 	var fields: Variant = declared.get("fields", {})
 	return fields if fields is Dictionary else {}
 
-# What a field names, as { "def": String, "also": Array }: a def id, or an
-# object with its `def` and the names it takes that are no Thing, `also`.
-# Empty when the declaration names nothing.
+# What a field names, as { "def": String, "also": Array }: a def id as it is
+# written (D71), or an object with its `def` and the names it takes that are no
+# Thing, `also`. Empty when the declaration names nothing.
 static func target(declared: Variant) -> Dictionary:
-	if declared is String and String(declared) != "":
-		return { "def": def_of(String(declared)), "also": [] }
-	if declared is Dictionary and declared.get("def") is String and String(declared["def"]) != "":
+	if declared is String and String(declared).strip_edges() != "":
+		return { "def": String(declared).strip_edges(), "also": [] }
+	if declared is Dictionary and declared.get("def") is String and String(declared["def"]).strip_edges() != "":
 		var also: Variant = declared.get("also", [])
-		return { "def": def_of(String(declared["def"])), "also": also if also is Array else [] }
+		return { "def": String(declared["def"]).strip_edges(), "also": also if also is Array else [] }
 	return {}
+
+## How a target written in snake case should be written (D71): the root type its
+## file names, `"biome"` -> `"Biome"`, when that is a table of Things; "" when
+## the target is right as it is, or names no table either way.
+static func written_as(def_id: String) -> String:
+	if def_id == CLASS or Drive.defs().has(def_id):    # the list: `def` would warn of the snake case
+		return ""
+	var typed: String = Id.type_of_file(def_id)
+	return typed if typed != def_id and Drive.def(typed) is KindDef else ""
 
 # Every value `path` reaches in `data`, each as [where, value]: `where` is the
 # path with the keys and the places it went through, `habitat[1]`,

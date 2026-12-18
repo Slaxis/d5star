@@ -261,9 +261,9 @@ func test_a_type_and_a_thing_never_share_a_name(h: TestHelper) -> void:
 			{ "id": "Interval.unison", "semitones": 0 },
 			{ "id": "Interval.fifth", "semitones": 7, "inversion": "fourth" },
 			{ "id": "Interval.fourth", "semitones": 5, "inversion": "fifth" },
-			{ "id": "Ref.interval", "fields": { "inversion": "interval" } },
+			{ "id": "Ref.interval", "fields": { "inversion": "Interval" } },
 			{ "id": "Interval.interval", "semitones": 12, "inversion": "interval" },
-			{ "id": "Ref.thing", "fields": { "home": "interval" } },
+			{ "id": "Ref.thing", "fields": { "home": "Interval" } },
 			{ "id": "Musician.musician", "energy": 1 },
 		],
 	})
@@ -357,11 +357,11 @@ func test_a_declared_field_reads_lists_keys_and_values(h: TestHelper) -> void:
 # names nothing. A typo says where it is and what it should have been.
 func test_a_declared_field_names_a_thing_of_its_def(h: TestHelper) -> void:
 	var fields: Dictionary = {
-		"element": "element", "habitat[]": "biome", "res": { "def": "element", "also": ["luxury"] },
-		"plays[]": "class", "exposure": "biome",
+		"element": "Element", "habitat[]": "Biome", "res": { "def": "Element", "also": ["luxury"] },
+		"plays[]": "class", "exposure": "Biome",
 	}
 	# The Things of each def, given: the rule, not a game's content. A class is one of the project's.
-	var known: Dictionary = { "Element": { "chem": true }, "Biome": { "sea": true } }    # by the root type each names (D70)
+	var known: Dictionary = { "Element": { "chem": true }, "Biome": { "sea": true } }    # as each target is written (D71)
 	var right: Dictionary = { "element": "chem", "habitat": ["sea"], "res": "luxury", "plays": ["Match"], "exposure": "" }
 	h.assert_eq(Refs.check(right, fields, known, {}), [] as Array[String],
 		"a Thing of its def, a name it takes besides, a class, and an empty field that names nothing")

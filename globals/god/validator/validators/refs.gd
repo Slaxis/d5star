@@ -13,7 +13,7 @@ class_name RefsValidator
 
 func validate(_hub: ThingHub) -> Array[String]:
 	var issues: Array[String] = []
-	var declared: Dictionary = _declared(issues)
+	var declared: Dictionary = _declared(issues, [] as Array[String])
 	for def_id: String in Drive.defs():
 		var def: Def = Drive.def(def_id)
 		if def != null:
@@ -21,10 +21,11 @@ func validate(_hub: ThingHub) -> Array[String]:
 	return issues
 
 # An id that points to nothing stops the boot (D12c, sw1:R1): what each Def
-# finds wrong in itself by the fields declared for it.
+# finds wrong in itself by the fields declared for it. So does a target written
+# in snake case, saying how to write it (D71).
 func stops(_hub: ThingHub) -> Array[String]:
 	var found: Array[String] = []
-	var declared: Dictionary = _declared([] as Array[String])
+	var declared: Dictionary = _declared([] as Array[String], found)
 	for def_id: String in Drive.defs():
 		var def: Def = Drive.def(def_id)
 		if def != null:
@@ -32,8 +33,9 @@ func stops(_hub: ThingHub) -> Array[String]:
 	return found
 
 # The fields each def declares that name a def of Things, def id -> fields;
-# what is wrong in the declarations goes to `issues`.
-func _declared(issues: Array[String]) -> Dictionary:
+# what is wrong in the declarations goes to `issues`, and a target in snake
+# case, which stops the boot, to `wrong`.
+func _declared(issues: Array[String], wrong: Array[String]) -> Dictionary:
 	var declared: Dictionary = {}
 	var refs: KindDef = Drive.def(Refs.DEF) as KindDef
 	if refs == null:
@@ -50,8 +52,11 @@ func _declared(issues: Array[String]) -> Dictionary:
 		var good: Dictionary = {}
 		for path: String in fields:
 			var named: Dictionary = Refs.target(fields[path])
+			var typed: String = "" if named.is_empty() else Refs.written_as(named["def"])
 			if named.is_empty():
 				issues.append("ref '%s': %s names no def" % [def_id, path])
+			elif typed != "":
+				wrong.append("ref '%s': %s writes '%s': write '%s' (D71)" % [def_id, path, named["def"], typed])
 			elif named["def"] != Refs.CLASS and not Drive.def(named["def"]) is KindDef:
 				issues.append("ref '%s': %s names the def '%s', which holds no Things" % [
 					def_id, path, named["def"]])
