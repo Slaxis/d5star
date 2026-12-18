@@ -89,7 +89,7 @@ func _listed(raw: Dictionary, field: String) -> Array[String]:
 # Whether a key of a map of `has` is the symbol of an operation of lists
 # over a list, `"-"` over `["work"]`, and not a Thing.
 func _operates(key: String, value: Variant) -> bool:
-	var op: ThingOperator = Content.operator(key)
+	var op: ThingOperator = Merge.operator(key)
 	return op != null and op.handles_lists() and value is Array
 
 # The fields a Thing gives one it has, in a map of `has`, each one that

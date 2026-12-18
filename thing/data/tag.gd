@@ -117,7 +117,7 @@ class Change extends RefCounted:
 			out = (float(raw) + add) * mul
 		for step: Array in steps:
 			if not (counted and bool(step[2])):
-				out = Content.merge(out, step[1])
+				out = Merge.merge(out, step[1])
 		return out
 
 # --- Tools ---
@@ -271,20 +271,20 @@ func _work() -> void:
 # value that sets the field.
 static func _change(written: Variant, at: Array) -> Change:
 	var change := Change.new()
-	if written is String and not String(written).begins_with(Content.ESCAPE):
+	if written is String and not String(written).begins_with(Merge.ESCAPE):
 		# A number operation that waits (D49), "*0.12" or "+2*3", what a
 		# parent's and a child's `mods` merge into: its sum and its product.
-		var counted: PackedFloat64Array = Content.pending(written)
+		var counted: PackedFloat64Array = Merge.pending(written)
 		if not counted.is_empty():
 			change.add = counted[0]
 			change.mul = counted[1]
 			change.steps = [[at, written, true]]
 			return change
-		if Content.operator_of(String(written)) != null:
+		if Merge.operator_of(String(written)) != null:
 			change.steps = [[at, written, false]]
 			return change
 	change.sets = true
-	change.value = Content.merge(null, written)
+	change.value = Merge.merge(null, written)
 	change.set_at = at
 	return change
 

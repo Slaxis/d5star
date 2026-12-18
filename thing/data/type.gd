@@ -63,7 +63,7 @@ func _plug(written: Variant) -> void:
 	elif written is Dictionary:
 		for key: Variant in (written as Dictionary):
 			var value: Variant = (written as Dictionary)[key]
-			var op: ThingOperator = Content.operator(String(key))
+			var op: ThingOperator = Merge.operator(String(key))
 			if op != null and op.handles_lists() and value is Array:
 				_operate(op, value as Array)
 			else:

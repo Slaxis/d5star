@@ -22,7 +22,7 @@
 # and `max`. A script beside its JSON may override both, the hooks of a
 # Field; one file of JSON is a new Field.
 #
-# The native combination is the merge of the content (`Content.merge`, D14d): a
+# The native combination is the merge of the content (`Merge.merge`, D14d): a
 # dictionary over a dictionary merges key by key, a list over a list joins it,
 # and "+1" over 2 is 3. The merge and its operations are the format the Drive
 # reads the modules in, below the Things; a Field builds on it.
@@ -62,7 +62,7 @@ static var _known: Kept = Kept.new()
 ## `written`, a heir's value or an effect's, over `base`, the inherited one or
 ## the raw one: the merge, unless the Field says otherwise.
 func combine(base: Variant, written: Variant) -> Variant:
-	return Content.merge(base, written)
+	return Merge.merge(base, written)
 
 ## What a field of this Field reads: its type, and a number between `min`
 ## and `max`. A value of another kind stays as it is.
@@ -191,7 +191,7 @@ const LIBRARY: Dictionary = { "route": "swap" }
 ## it declares combines by its Field, the heir's declarations over the
 ## ancestor's, and a field of LIBRARY by its own; every other by the merge.
 static func merge_fields(base: Dictionary, extra: Dictionary) -> Dictionary:
-	var declared: Variant = Content.merge(LIBRARY, Content.merge(base.get(KEY), extra.get(KEY)))
+	var declared: Variant = Merge.merge(LIBRARY, Merge.merge(base.get(KEY), extra.get(KEY)))
 	var out: Dictionary = base.duplicate(true)
 	for key: Variant in extra:
 		var kind: Field = null
@@ -199,7 +199,7 @@ static func merge_fields(base: Dictionary, extra: Dictionary) -> Dictionary:
 		if declared is Dictionary and (declared as Dictionary).has(key) \
 				and ((declared as Dictionary)[key] is String or (declared as Dictionary)[key] is StringName):
 			kind = find(String((declared as Dictionary)[key]))
-		out[key] = kind.combine(out.get(key), extra[key]) if kind != null else Content.merge(out.get(key), extra[key])
+		out[key] = kind.combine(out.get(key), extra[key]) if kind != null else Merge.merge(out.get(key), extra[key])
 	return out
 
 # --- Library ---

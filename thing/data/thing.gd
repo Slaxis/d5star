@@ -50,9 +50,9 @@ class_name Thing
 # unique, as a class_name is, so a Thing is found by its name or by its whole
 # id. An id with no dot is a name.
 #
-# The format is the content's (`Content`, D14d): a Thing reads its id as the
+# The format is the content's (`Id`, D14d, D65): a Thing reads its id as the
 # Drive reads the files of the modules.
-const ID_DOT := Content.ID_DOT
+const ID_DOT := Id.DOT
 ## The fields of what it hears and of its place among the Things inside its
 ## host (D27): `listens`, a list, or a map of each event to its place, and
 ## `priority`; both places from 0, the next, to ORDER_MAX, the farthest.
@@ -75,7 +75,7 @@ static var catalog: ThingCatalog = null
 var __qualname__: String = "":
 	set(value):
 		__qualname__ = value
-		_short = Content.name_of(value)
+		_short = Id.name_of(value)
 ## Its name, the last word of its qualname: `light`. Only its siblings need
 ## another one.
 var __name__: String:
@@ -102,7 +102,7 @@ var __mro__: Array[String]:
 ## The module that wrote it first (D60); "" for a Thing no module wrote.
 var __module__: String:
 	get:
-		return Content.module_of(__qualname__)
+		return catalog.names.module_of(__qualname__) if catalog != null else ""
 ## The canonical payload: the data of the JSON, merged over the ancestors'.
 var data: Dictionary = {}
 ## The mechanics among them, in the same order: read it, never change it.
@@ -195,7 +195,7 @@ static var _path_ends: Dictionary = {}
 ## The name in an id: `esquerda` in `thing.raquete.esquerda`, and the id
 ## itself when it has no dot.
 static func name_of(id: String) -> String:
-	return Content.name_of(id)
+	return Id.name_of(id)
 
 ## The name in an id as a StringName, `&"esquerda"`, kept once worked out:
 ## what `is_` and a lineage compare.
@@ -210,7 +210,7 @@ static func key_of(id: String) -> StringName:
 ## The name of the parent an id says: `raquete` in `thing.raquete.esquerda`,
 ## `card` in `card.loot`; "" when it has no dot.
 static func parent_of(id: String) -> String:
-	return Content.parent_of(id)
+	return Id.parent_of(id)
 
 ## Normalises leaf values so consumers don't have to handle case / whitespace
 ## differences on every read. Static, so Type and others can call it
@@ -220,7 +220,7 @@ static func parent_of(id: String) -> String:
 static func format_attr(value: Variant) -> Variant:
 	if value is String:
 		var text: String = String(value).strip_edges()
-		if text.contains(ID_DOT) and not text.contains(" ") and Content.is_absolute(text):
+		if text.contains(ID_DOT) and not text.contains(" ") and Id.is_absolute(text):
 			return text
 		return text.to_lower()
 	return value
@@ -347,7 +347,7 @@ func listens_to(e: Event) -> bool:
 		var whole: Array[String] = catalog.mro(e.__qualname__) if catalog != null else [] as Array[String]
 		for path: String in (heard as Array):
 			for q: String in whole:
-				if Content.matches(q, path):
+				if Id.matches(q, path):
 					return true
 	return false
 
@@ -420,7 +420,7 @@ func _is_path(path: String) -> bool:
 	if ends == null:
 		ends = false
 		for q: String in catalog.mro(__qualname__):
-			if Content.matches(q, path):
+			if Id.matches(q, path):
 				ends = true
 				break
 		(by_q as Dictionary)[__qualname__] = ends
@@ -428,7 +428,7 @@ func _is_path(path: String) -> bool:
 		return true
 	for tag: Tag in _is:
 		for q: String in catalog.mro(tag.__qualname__):
-			if Content.matches(q, path) and not Drive.is_native(q):
+			if Id.matches(q, path) and not Drive.is_native(q):
 				return true
 	return false
 

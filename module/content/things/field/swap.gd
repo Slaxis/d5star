@@ -3,4 +3,4 @@
 extends Field
 
 func combine(base: Variant, written: Variant) -> Variant:
-	return (written as Array).duplicate(true) if written is Array else Content.merge(base, written)
+	return (written as Array).duplicate(true) if written is Array else Merge.merge(base, written)

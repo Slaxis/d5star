@@ -38,6 +38,8 @@ func _init() -> void:
 func on_module_changed(_module_id: String) -> void:
 	if _catalog != null:
 		_catalog.reset()
+		# The index of the names of the module now (D65): the validators and the compile find references in it.
+		_catalog.names = Drive.names()
 	# A Field is a Thing of the content: the ones of the module before go
 	# with its catalog.
 	Field.forget()

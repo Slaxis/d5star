@@ -28,7 +28,7 @@ func _place_by_place(base: Array, items: Array) -> Array:
 	for index: int in range(maxi(base.size(), items.size())):
 		var inherited: Variant = base[index] if index < base.size() else null
 		if index < items.size():
-			merged.append(Content.merge(inherited, items[index]))
+			merged.append(Merge.merge(inherited, items[index]))
 		else:
 			merged.append(inherited)
 	return merged

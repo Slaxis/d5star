@@ -45,9 +45,9 @@ func fits(value: Variant) -> bool:
 ## A number or an operation over a box goes to its `now`; a map merges.
 func combine(base: Variant, written: Variant) -> Variant:
 	if not base is Dictionary or written is Dictionary or written == null:
-		return Content.merge(base, written)
+		return Merge.merge(base, written)
 	var out: Dictionary = (base as Dictionary).duplicate(true)
-	out[NOW] = Content.merge(out.get(NOW, 0.0), written)
+	out[NOW] = Merge.merge(out.get(NOW, 0.0), written)
 	return out
 
 ## Its `now` between its `min` and its `max`.

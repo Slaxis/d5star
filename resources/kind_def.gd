@@ -21,10 +21,10 @@ var _qualnames: Dictionary = {}  # key -> its qualname, as the library keeps it 
 # apart, `polka.light` and `baiao.light`, and keeps its place.
 func add_thing(thing: Dictionary) -> void:
 	var q: String = String(thing["id"]).strip_edges()
-	var name: String = Content.name_of(q)
+	var name: String = Id.name_of(q)
 	var group: Array[String] = [q]
 	for key: String in _qualnames:
-		if Content.name_of(_qualnames[key]) == name and _qualnames[key] != q:
+		if Id.name_of(_qualnames[key]) == name and _qualnames[key] != q:
 			group.append(_qualnames[key])
 	if group.size() == 1:
 		var alone: Dictionary = thing.duplicate()
@@ -52,13 +52,13 @@ func add_thing(thing: Dictionary) -> void:
 static func _keys_of(group: Array[String]) -> Dictionary:
 	var out: Dictionary = {}
 	for q: String in group:
-		var words: PackedStringArray = q.split(Content.ID_DOT)
+		var words: PackedStringArray = q.split(Id.DOT)
 		var key: String = q
 		for n: int in range(2, words.size() + 1):
-			var end: String = Content.ID_DOT.join(words.slice(words.size() - n))
+			var end: String = Id.DOT.join(words.slice(words.size() - n))
 			var shared: bool = false
 			for other: String in group:
-				if other != q and (other == end or other.ends_with(Content.ID_DOT + end)):
+				if other != q and (other == end or other.ends_with(Id.DOT + end)):
 					shared = true
 					break
 			if not shared:
@@ -87,7 +87,7 @@ func _key_of(ref: String) -> String:
 	var found: String = ""
 	for key: String in _qualnames:
 		var q: String = _qualnames[key]
-		if q == k or q.ends_with(Content.ID_DOT + k):
+		if q == k or q.ends_with(Id.DOT + k):
 			if found != "":
 				return ""
 			found = key

@@ -108,7 +108,7 @@ func pending_of(id: String, data: Dictionary) -> Array[String]:
 	var issues: Array[String] = []
 	var declared: Variant = data.get(Field.KEY)
 	for field: Variant in data:
-		if String(field) == Tag.MODS or Content.pending(data[field]).is_empty():
+		if String(field) == Tag.MODS or Merge.pending(data[field]).is_empty():
 			continue
 		if declared is Dictionary and ((declared as Dictionary).get(field) is String or (declared as Dictionary).get(field) is StringName):
 			var kind: Field = Field.find(String((declared as Dictionary)[field]))

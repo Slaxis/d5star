@@ -37,7 +37,7 @@
 # declarations of `Ref` are placed apart (D22, sw1:R11): their names are the
 # types they speak of, never a Thing's, so `Ref.hexel` and `Hexel.hexel` both
 # live, and the catalog never reads a declaration. The qualnames, with the
-# module that wrote each, go to `Content.use`, which finds a Thing by a path.
+# module that wrote each, go to its `names` (D65), which finds a Thing by a path.
 #
 # A provided Def that holds Things, a KindDef, is the table of a root type, and
 # takes its name from its file as Python names a class in its module (D70):
@@ -114,10 +114,9 @@ var _modules: Dictionary = {}        # qualname -> the module of that root
 ## `entries`, which the Drive hands at boot (D43): what the walk skips, a mod of
 ## the player that broke (D29), no Thing of it is read.
 var files: Callable = Callable()
-## Whether its index of the names is the one every reference is found in
-## (D60): the Drive's is; one made apart, a test's, keeps its own.
-var publishes: bool = false
-var _index: Dictionary = {}
+## The index of the names of the Things it placed (D60, D65): each DefManager keeps its own, and the Drive hands the
+## game's (`Drive.names()`).
+var names: Names = Names.new()
 var entries: Callable = Callable()
 
 func _read_json(path: String) -> Dictionary:
@@ -164,7 +163,7 @@ func _scan_defs(root: String) -> void:
 		if not instance is Def:
 			continue
 		var def: Def = instance as Def
-		var def_id: String = Content.type_of_file(file) if def is KindDef else file
+		var def_id: String = Id.type_of_file(file) if def is KindDef else file
 		def.def_id = def_id
 		_scripts[def_id] = script
 		_files[def_id] = file
@@ -265,7 +264,7 @@ func _found(ref: String) -> String:
 	var key: String = ref.strip_edges()
 	if _things.has(key):
 		return key
-	var q: String = Content.resolve(ref, "", _index)
+	var q: String = names.resolve(ref)
 	return q if q != "" else key
 
 # A Thing of the active modules as its layers write it, with the keys that
@@ -281,7 +280,7 @@ func thing(thing_id: String) -> Dictionary:
 		return {}
 	var out: Dictionary = written[0]
 	for i: int in range(1, written.size()):
-		out = Content.merge(out, written[i]) as Dictionary
+		out = Merge.merge(out, written[i]) as Dictionary
 	return out
 
 # The layers of that Thing, each as it was written, the lowest priority first
@@ -358,14 +357,14 @@ func _take(raw: Dictionary, path: String, fallback_id: String, found: Array[Dict
 		raw[KEY_ID] = fallback_id
 	var entry: Dictionary = { "thing": raw, "path": path }
 	var raw_id: String = String(raw[KEY_ID]).strip_edges()
-	if raw_id.contains(Content.ID_DOT) and not Content.is_absolute(raw_id):
+	if raw_id.contains(Id.DOT) and not Id.is_absolute(raw_id):
 		_error(path, "'%s' writes no type: the first word of an id is its type, in CamelCase: write '%s' (D19)" % [
-			raw_id, Content.with_capital(raw_id)])
+			raw_id, Id.with_capital(raw_id)])
 		return
-	var capital: String = Content.capital_inside(raw_id)
+	var capital: String = Id.capital_inside(raw_id)
 	if capital != "":
 		_error(path, "'%s' writes '%s' with a capital: only the root type has one (D70): write '%s'" % [
-			raw_id, capital, raw_id.substr(0, raw_id.find(Content.ID_DOT)) + raw_id.substr(raw_id.find(Content.ID_DOT)).to_lower()])
+			raw_id, capital, raw_id.substr(0, raw_id.find(Id.DOT)) + raw_id.substr(raw_id.find(Id.DOT)).to_lower()])
 		return
 	var written: String = raw_id
 	for key: String in GONE:
@@ -376,7 +375,7 @@ func _take(raw: Dictionary, path: String, fallback_id: String, found: Array[Dict
 		if String(key).begins_with("__") and String(key).ends_with("__"):
 			_error(path, "'%s' writes '%s': a name written __x__ is the engine's, which writes it; content never does (D60)" % [written, key])
 			return
-	if written.contains(Content.ID_DOT) and not _split_id(entry, written):
+	if written.contains(Id.DOT) and not _split_id(entry, written):
 		return
 	found.append(entry)
 
@@ -384,7 +383,7 @@ func _take(raw: Dictionary, path: String, fallback_id: String, found: Array[Dict
 # entry takes its name, its parent, the word before it, and the chain. False,
 # after saying why, when the id is not so.
 func _split_id(entry: Dictionary, written: String) -> bool:
-	var chain: PackedStringArray = written.split(Content.ID_DOT)
+	var chain: PackedStringArray = written.split(Id.DOT)
 	if chain.has(""):
 		_error(entry["path"], "'%s' is no id: an id is <Type>.<...>.<name>, with no empty word" % _label(entry))
 		return false
@@ -393,7 +392,7 @@ func _split_id(entry: Dictionary, written: String) -> bool:
 	# A name is never a native's: `mechanic` and the root type `Mechanic` live
 	# apart by their capital (D70).
 	entry["name"] = own_name
-	entry["parent"] = Content.ID_DOT.join(chain.slice(0, chain.size() - 1))    # the parent's qualname (D60)
+	entry["parent"] = Id.DOT.join(chain.slice(0, chain.size() - 1))    # the parent's qualname (D60)
 	entry["q"] = written
 	entry["chain"] = chain
 	return true
@@ -414,7 +413,7 @@ func _whole_chain(entry: Dictionary, by_id: Dictionary) -> bool:
 	if named.size() == 1 and (named[0] as Dictionary).has("chain"):
 		var expected: PackedStringArray = (named[0]["chain"] as PackedStringArray).duplicate()
 		expected.append(String(entry["name"]))
-		_error(entry["path"], "'%s' is not the whole chain: write '%s'" % [label, Content.ID_DOT.join(expected)])
+		_error(entry["path"], "'%s' is not the whole chain: write '%s'" % [label, Id.DOT.join(expected)])
 	else:
 		_error(entry["path"], "'%s' names '%s' in its chain, and no Thing is '%s'" % [label, word, parent])
 	return false
@@ -436,7 +435,7 @@ func _a_type(entry: Dictionary) -> bool:
 		var whole: PackedStringArray = (chain as PackedStringArray).duplicate()
 		whole.append(String(entry["name"]))
 		_error(entry["path"], "'%s' writes the type '%s', which is the Thing '%s': write '%s'" % [
-			_label(entry), parent, _label(other), Content.ID_DOT.join(whole)])
+			_label(entry), parent, _label(other), Id.DOT.join(whole)])
 		return false
 	return true
 
@@ -478,22 +477,22 @@ func _target_patches(read: Array[Dictionary]) -> void:
 	for entry: Dictionary in read:
 		if entry.has("q") and (entry["chain"] as PackedStringArray)[0] != Refs.DEF and not ranks.has(entry["q"]):
 			ranks[entry["q"]] = int(entry.get("rank", 0))
-	var index: Dictionary = Content.index_of(ranks)
+	var index := Names.new(ranks)
 	for entry: Dictionary in read:
 		if not _is_patch(entry):
 			continue
 		var ref: String = String(entry["thing"][KEY_ID]).strip_edges()
-		var q: String = Content.resolve(ref, "", index)
+		var q: String = index.resolve(ref)
 		if q != "":
 			entry["target"] = q
 			continue
-		var found: Array[String] = Content.candidates(ref, index)
+		var found: Array[String] = index.candidates(ref)
 		if found.size() > 1:
 			entry["ambiguous"] = true
 			_error(entry["path"], "'%s' is a patch of %s: write the whole id of the one it changes (D60)" % [
 				_label(entry), " or ".join(found.map(func(q2: String) -> String: return "'%s'" % q2))])
 
-# The index of the names, for `Content.resolve` (D60): each Thing placed, with
+# The index of the names (D60, D65): each Thing placed, with
 # the rank and the module of the content root its first layer came from.
 func _know() -> void:
 	var ranks: Dictionary = {}
@@ -501,9 +500,7 @@ func _know() -> void:
 	for q: String in _things:
 		ranks[q] = int(_ranks.get(q, 0))
 		modules[q] = String(_modules.get(q, ""))
-	_index = Content.index_of(ranks, modules)
-	if publishes:
-		Content.use(_index)
+	names = Names.new(ranks, modules)
 
 # Places the Things of one namespace, `read`, and says how many: the catalog
 # reads them when `catalogued`. Their qualnames are unique among them (D60).
@@ -740,10 +737,10 @@ func _data_of(thing_of: Dictionary, index: Dictionary, chain: Array) -> Variant:
 		else:
 			var inherited: Variant = _data_of(base, index, chain + [own_name])
 			if inherited != null:
-				data = Content.merge(inherited, _own(layers_of[0]))
+				data = Merge.merge(inherited, _own(layers_of[0]))
 	if data != null:
 		for i: int in range(1, layers_of.size()):
-			data = Content.merge(data, _own(layers_of[i]))
+			data = Merge.merge(data, _own(layers_of[i]))
 	thing_of["data"] = data
 	return data
 
@@ -756,8 +753,8 @@ func _error(path: String, message: String) -> void:
 func get_def(def_id: String) -> Def:
 	var id: String = def_id.strip_edges()
 	var def: Def = _defs.get(id, null)
-	if def == null and _defs.get(Content.type_of_file(id), null) is KindDef and id != Content.type_of_file(id):
-		push_warning("[DefManager] no Def is '%s': the table of a root type has its capital, ask for '%s' (D70)" % [id, Content.type_of_file(id)])
+	if def == null and _defs.get(Id.type_of_file(id), null) is KindDef and id != Id.type_of_file(id):
+		push_warning("[DefManager] no Def is '%s': the table of a root type has its capital, ask for '%s' (D70)" % [id, Id.type_of_file(id)])
 	return def
 
 func list_ids() -> Array[String]:

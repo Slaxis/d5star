@@ -98,7 +98,6 @@ func _set_managers() -> void:
 	mm.configure(config)
 	_register(mm)
 	var dm := DefManager.new()
-	dm.publishes = true    # its index of the names is the one in use (D60)
 	dm.configure(config)
 	_register(dm)
 	# A mod of the player that broke is left out of every reader of the content (D29).
@@ -123,7 +122,7 @@ func _set_managers() -> void:
 
 # The operations of the merge, "+" and the others, are the scripts of their
 # folder (`operators` in engine.json): each a ThingOperator, registered by its
-# symbol in the format of the content (Content, D14d) before the Defs read
+# symbol in the merge of the content (Merge, D14d, D65) before the Defs read
 # their Things, which merge with them. Drive reads the folder itself
 # (`scripts_of`): a list through the AssetManager would replace the table that
 # `script_by_id` reads.
@@ -131,7 +130,7 @@ func _register_operators() -> void:
 	for script: Script in scripts_of("operators"):
 		var op: Object = script.new()
 		if op is ThingOperator:
-			Content.register_operator(op as ThingOperator)
+			Merge.register(op as ThingOperator)
 
 func _ready() -> void:
 	_set_managers()
@@ -373,6 +372,12 @@ func layers(thing_id: String) -> Array[Dictionary]:
 func thing_names() -> Array[String]:
 	var dm: DefManager = _m(DefManager.ID) as DefManager
 	return dm.thing_names() if dm != null else [] as Array[String]
+
+## The index of the names of the active modules (D60, D65): what a reference is found in. A door of the content that
+## leaves the Drive with D67, for God.things.
+func names() -> Names:
+	var dm: DefManager = _m(DefManager.ID) as DefManager
+	return dm.names if dm != null else Names.new()
 
 # --- Path API ---
 

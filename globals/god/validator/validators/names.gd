@@ -14,13 +14,14 @@ func validate(_hub: ThingHub) -> Array[String]:
 
 func stops(_hub: ThingHub) -> Array[String]:
 	var out: Array[String] = []
+	var names: Names = Drive.names()
 	for q: String in Drive.thing_names():
 		var thing: Dictionary = Drive.thing(q)
 		for field: String in FIELDS:
 			for ref: String in _named(thing.get(field)):
-				if Drive.is_native(ref.strip_edges()) or Content.resolve(ref, q) != "":
+				if Drive.is_native(ref.strip_edges()) or names.resolve(ref, q) != "":
 					continue
-				var found: Array[String] = Content.candidates(ref)
+				var found: Array[String] = names.candidates(ref)
 				if found.size() > 1:
 					out.append("Thing '%s': '%s', in its %s, is %s: write the path that tells them apart (D60)" % [
 						q, ref, field,
@@ -38,7 +39,7 @@ static func _named(written: Variant) -> Array[String]:
 	elif written is Dictionary:
 		for key: Variant in (written as Dictionary):
 			var value: Variant = (written as Dictionary)[key]
-			if Content.operator(String(key)) != null and value is Array:
+			if Merge.operator(String(key)) != null and value is Array:
 				out.append_array(_named(value))
 			else:
 				out.append(String(key))

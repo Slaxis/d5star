@@ -4,7 +4,7 @@
 #
 # A Thing comes from the DefManager by its qualname (D60), `groove.polka.light`,
 # with its ancestor's; every table here is kept by the qualname, as the library
-# keeps it, and a reference finds it through `Content.resolve`: its qualname, a
+# keeps it, and a reference finds it through its `names` (D65): its qualname, a
 # path that only it ends with, or the one its scope finds. What it has, a
 # mechanic or any Thing, is its `has`
 # (D9c, D30). A Thing a mod changes comes in layers, the lowest priority first,
@@ -39,6 +39,9 @@ var _assembler: ThingAssembler = null
 ## Who names each Thing the catalog makes, before its mechanics plug in, so
 ## its channel opens by its proper name (D6): God's, `namer.call(thing)`.
 var namer: Callable = Callable()
+## The index of the names its references are found in (D65): God hands the game's at each module change; a
+## catalog made apart, a test's, keeps its own, and a type registered at runtime joins it.
+var names: Names = Names.new()
 var _types: Kept = Kept.new()
 var _resolved: Kept = Kept.new()
 var _prototypes: Kept = Kept.new()
@@ -128,12 +131,12 @@ func _compile() -> void:
 		if type == null or type.__qualname__ != name:
 			continue
 		learned.append(name)
-		learned.append(Content.name_of(name))
+		learned.append(Id.name_of(name))
 		var chain: Array[StringName] = lineage(name)
 		lineage(name, Event.NATIVE)
-		if Content.resolve(Content.name_of(name)) == name:
-			lineage(Content.name_of(name))
-			lineage(Content.name_of(name), Event.NATIVE)
+		if names.resolve(Id.name_of(name)) == name:
+			lineage(Id.name_of(name))
+			lineage(Id.name_of(name), Event.NATIVE)
 		if type.is_abstract:
 			continue
 		if _prototypes.find(name) == null:
@@ -202,7 +205,7 @@ func _script_for(q: String) -> String:
 	if words.is_empty() or q == "":
 		return ""
 	var name: String = words[words.size() - 1]
-	if words.size() > 2 and Content.candidates(name).size() > 1:
+	if words.size() > 2 and names.candidates(name).size() > 1:
 		for n: int in range(words.size() - 1, 1, -1):
 			var end: String = Thing.ID_DOT.join(words.slice(words.size() - n))
 			if _has_script(end):
@@ -264,7 +267,7 @@ func _parse_type(raw: Dictionary) -> Type:
 	return type
 
 # The qualname a reference names (D60), as the library keeps it: itself when it
-# is one, else the one `Content.resolve` finds from `near`; else the reference
+# is one, else the one `names.resolve` finds from `near`; else the reference
 # as it is kept, a native or an id no module wrote.
 func _q(ref: String, near: String = "") -> String:
 	if near == "":
@@ -272,9 +275,9 @@ func _q(ref: String, near: String = "") -> String:
 		if hit != null:
 			return hit
 	var k: String = ref.strip_edges()
-	if k == "" or Content.knows(k) or _runtime_specs.has(k) or Drive.is_native(k):
+	if k == "" or names.knows(k) or _runtime_specs.has(k) or Drive.is_native(k):
 		return k
-	var found: String = Content.resolve(k, near)
+	var found: String = names.resolve(k, near)
 	return found if found != "" else k
 
 # The type of a qualname, as its layers write it: never of another reference.
@@ -284,7 +287,7 @@ func _get_type(key: String) -> Type:
 	var known: Variant = _types.find(key)
 	if known != null:
 		return known
-	if not Content.knows(key):
+	if not names.knows(key):
 		return null
 	var written: Array[Dictionary] = Drive.layers(key)
 	if written.is_empty() or (written.size() == 1 and not _is_thing_payload(written[0])):
@@ -334,7 +337,7 @@ func _resolve_type(key: String) -> Type:
 		var found: Dictionary = {}
 		for id: String in resolved.has + resolved.tags:
 			var q: String = _q(id, key)
-			if Content.knows(q) or _runtime_specs.has(q) or Drive.is_native(q):
+			if names.knows(q) or _runtime_specs.has(q) or Drive.is_native(q):
 				found[id] = q
 		resolved.found = found    # whole, in one step: a thread may read it
 		_resolved.keep(key, resolved)
@@ -417,7 +420,7 @@ func register_runtime_type(spec: Dictionary, replace: bool = true) -> Type:
 		raw[KEY_ANCESTOR] = above
 		type_id = above + Thing.ID_DOT + type_id
 	raw[KEY_ID] = type_id
-	Content.learn(type_id)
+	names.learn(type_id)
 	if _runtime_specs.has(type_id):
 		if not replace:
 			var kept: Type = _resolved.find(type_id) as Type
@@ -496,7 +499,7 @@ func lineage(id: String, root: String = "") -> Array[StringName]:
 	var chain: Array[StringName] = []
 	var whole: Array[String] = mro(id)
 	for q: String in whole:
-		chain.append(StringName(Content.name_of(q)))
+		chain.append(StringName(Id.name_of(q)))
 	if root != "" and (chain.is_empty() or chain.back() != StringName(root)):
 		chain = [StringName(Thing.name_of(id))] as Array[StringName]
 	if kept != null:
@@ -510,7 +513,7 @@ func qualname_of(id: String) -> String:
 	if known != null:
 		return known
 	var q: String = _q(id)
-	var out: String = q if Content.knows(q) or _runtime_specs.has(q) else id
+	var out: String = q if names.knows(q) or _runtime_specs.has(q) else id
 	_qualnames.keep(id, out)
 	return out
 
@@ -537,7 +540,7 @@ func mro(id: String, near: String = "") -> Array[String]:
 			up = q.substr(0, q.rfind(Thing.ID_DOT))    # the parent its id says, a Def of the game
 		first = false
 		q = up
-	if Content.knows(first_q):
+	if names.knows(first_q):
 		_mros.keep(first_q, out)
 	return out
 
@@ -568,10 +571,10 @@ func definition(id: String) -> Thing:
 # `thing.bola`, when a Thing has it (D70); else "".
 func _snake(ref: String) -> String:
 	var text: String = ref.strip_edges()
-	if not text.contains(Thing.ID_DOT) or Content.is_absolute(text):
+	if not text.contains(Thing.ID_DOT) or Id.is_absolute(text):
 		return ""
-	var meant: String = Content.with_capital(text)
-	return meant if Content.knows(meant) or _runtime_specs.has(meant) or Drive.is_native(meant) else ""
+	var meant: String = Id.with_capital(text)
+	return meant if names.knows(meant) or _runtime_specs.has(meant) or Drive.is_native(meant) else ""
 
 func get_type(type_id: String) -> Type:
 	return _get_type(_q(type_id))
@@ -590,8 +593,8 @@ func resolve_type(type_id: String, near: String = "") -> Type:
 func create(type_id: String, near: String = "") -> RefCounted:
 	var type: Type = resolve_type(type_id, near)
 	if type == null:
-		var found: Array[String] = Content.candidates(type_id)
-		if found.size() > 1 and not Content.knows(type_id):
+		var found: Array[String] = names.candidates(type_id)
+		if found.size() > 1 and not names.knows(type_id):
 			Log.log(self, "error", "ThingCatalog: '%s' is %s: write the path that tells them apart (D60)" % [
 				type_id, " or ".join(found.map(func(q: String) -> String: return "'%s'" % q))])
 		elif found.is_empty() and _snake(type_id) != "":
