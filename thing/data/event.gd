@@ -14,12 +14,10 @@
 #   - Who hears it may change its marks, send it on, `now(thing)`, next, or
 #     `later(thing)`, last, or stop it, `hold()`. It reaches each Thing once,
 #     and goes nowhere nothing listens.
-#   - It reaches who is still, at its turn, in a tree it went in by (D72,
-#     D81): one taken out before its turn, alone or inside a Thing that left,
-#     does not hear; one moved inside the tree hears, once, where it is now.
-#     Sent on to, `now` or `later`, a Thing hears wherever it is.
-#   - It goes into no Thing that is going, `self_destruct`, nor into what is
-#     inside one (D81): only the event that tells that going does.
+#   - It reaches who is still, at its turn, inside a Thing it went in by
+#     (D72, D81): one taken out before its turn does not hear, one moved
+#     inside the tree hears once. It goes into no Thing that is going,
+#     `self_destruct`, but to tell that going.
 #   - The telemetry sees it when it is sent, in the order the events are sent.
 #     When the walk ends, a fact that went down from a root is told on the
 #     root's channel, `Channel.of(root.proper_name)`, where a screen hears
@@ -94,18 +92,16 @@ var channel: StringName = &""
 
 # The Things it is still to reach, the next last: read it with `route()`.
 var _ahead: Array[Thing] = []
-# The Things it went in by, each sent on to, `now` or `later`.
+# The Things it went in by, `now` or `later` (D81); the top of the tree of the
+# first, and its `changes` when the walk began, -1 until then: while it counts
+# no other, every Thing ahead is where the walk found it.
 var _entered: Array[Thing] = []
-# The top of the tree of the first of them, and the changes it had counted
-# (D33) when the walk listed what is inside its first Thing, -1 until then:
-# while it counts no other, nothing came into that tree or left it, and every
-# Thing ahead is where the walk found it, for one comparison (D81).
 var _top: Thing = null
 var _top_at: int = -1
-# Whether the walk asks of each Thing ahead where it is: that tree counted
-# another change, or the event went in by a second tree.
+# Whether the walk asks each Thing ahead where it is: the tree changed, or
+# there is a second tree.
 var _ask: bool = false
-# The Thing whose going it tells (D81), the one going Thing it goes into.
+# The Thing whose going it tells, the one going Thing it goes into.
 var _exit_of: Thing = null
 # The Things it reached, each once.
 var _reached: Dictionary = {}
@@ -266,8 +262,7 @@ func _send() -> void:
 
 # Walks the route: each Thing it reaches hears it, after the Things inside it
 # that listen go in front; its definition, when reached, is where it lands. A
-# Thing ahead that is in no tree it went in by any more is not reached (D72,
-# D81).
+# Thing ahead that left where it went in is not reached (D81).
 func _walk(defined: Thing) -> void:
 	while not _ahead.is_empty() and not held:
 		var at: Thing = _ahead.pop_back()
@@ -290,9 +285,8 @@ func _walk(defined: Thing) -> void:
 				_ahead.append(below[n])
 		at._hear(self)
 
-# Goes in by `thing`, sent on to, and keeps the top of its tree: its definition
-# is in no tree. Whether it went in: not into a Thing that is going, nor into
-# one inside it (D81), but for the event that tells that going.
+# Goes in by `thing` and keeps the top of its tree. Whether it went in: not
+# into a Thing that is going, nor into one inside it, but to tell that going.
 func _enter(thing: Thing) -> bool:
 	if thing == _defined:
 		return true
@@ -314,9 +308,8 @@ func _enter(thing: Thing) -> bool:
 		_entered.append(thing)
 	return true
 
-# Whether `at`, at its turn, is one of the Things it went in by, or is inside
-# one, and neither is going nor is inside a Thing that is (D81), but for the
-# event that tells that going.
+# Whether `at` is still a Thing it went in by, or inside one, and inside no
+# Thing that is going.
 func _under(at: Thing) -> bool:
 	var up: Thing = at
 	var inside: bool = false

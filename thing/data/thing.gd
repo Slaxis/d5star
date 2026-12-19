@@ -152,9 +152,8 @@ var _union_ok: bool = false
 ## holds while this stays the same, `[proper_name, changes]`. It counts who
 ## came and went, not what a field holds; and each tree counts its own.
 var changes: int = 0
-## Whether it is going out of its host, or went, by `self_destruct` (D81): no
-## event goes into it, nor into what is inside it, but the one that tells its
-## going. A host that takes it in clears it.
+## Whether it is going, or went, by `self_destruct` (D81): no event goes into
+## it but the one that tells it. A host that takes it in clears it.
 var destructing: bool = false
 # What it listens to, read from `listens` once (D10b): the names, whether `*`
 # is one of them, and the place of each name a map gives (D27).
@@ -522,13 +521,11 @@ func remove(thing: Thing) -> void:
 	_changed_inside()
 	_below_changed()
 
-## Leaves its host for good, whole (D81). It marks itself, and from then on no
-## event under way goes into it, nor into what is inside it: who was still to
-## hear one does not. It tells its going, `Event.self_destruct`, about itself:
-## what is inside it hears, then its host and what is inside that, while it is
-## still there. Then it goes, with all it has. The going goes up no further by
-## itself: its host decides what follows, its own going among it. Inside
-## nothing, or going already, it does nothing.
+## Leaves its host for good, whole (D81): marks itself, so that no event under
+## way goes into it any more; tells its going, `Event.self_destruct`, to what
+## is inside it and then to its host, while still there; then goes, with all
+## it has. Its host decides what follows. Inside nothing, or going already, it
+## does nothing.
 func self_destruct() -> void:
 	var from: Thing = host
 	if destructing or from == null:
