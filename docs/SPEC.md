@@ -617,3 +617,20 @@ mede a direção, e ela está respeitada; ele não vê uma camada engordar.
 - [P] A camada do `Record`.
 - [P] A palavra `"type": "int"` dentro de um `Field` é um terceiro uso de "type".
 - [P] No conteúdo dos `Ref` já existe uma chave `"fields"`, com outro sentido da nova chave `"fields"` de uma Thing.
+
+## 27. A revisão da Thing, do Event e do Mechanic (P43, 2026-12-18)
+
+O autor trouxe uma revisão feita só por leitura, "sem rodar nada e sem ver ThingCatalog, Tag, Effect, Id nem Channel", com
+o método: "Trate cada item como hipótese: escreva primeiro um teste que falhe. Se ele não falhar, não mexa no código e me
+diga por quê. Um commit por item, rodando a suíte inteira a cada um." Os itens são o D72 a D78 e o T27 do roadmap. Uma
+sonda rodou os testes das seis hipóteses antes de qualquer conserto (`.flow/probes/test_review_probe.gd.txt`, fora do git,
+com outro nome que `.gd` para o teste de camadas não a ler como arquivo da lib): as seis falharam, a do D77 só com dois
+nomes iguais no mesmo módulo.
+
+| # | O quê |
+|:-:|---|
+| 1 | [D] 2026-12-18 (D72, "/f" ao plano): o host de cada entrada da rota fica numa lista ao lado da rota, não no dicionário `_via` que a revisão sugeria; o mecânico movido para um host por onde o evento já passou não ouve este evento ("o segundo não pode ouvir"); o caso mais fundo, o host do mecânico sair da árvore depois de já ter ouvido, fica de fora. |
+| 2 | [P] A regra (D72): um evento chega a uma Thing pelo host que a tinha quando ele passou por ali. Tirada desse host, ou movida, antes da vez dela, ela não ouve por esse caminho, e não fica marcada como alcançada, então ainda pode ouvir por outro. Mandada na mão, `now()` ou `later()`, ouve onde estiver. |
+| 3 | [P] Como funciona (D72, `feature/D72-fora-do-host-nao-ouve`, em cima do D67): `Event._via` é uma lista do tamanho de `_ahead`. O `_walk` põe o host ao lado de cada filho que empilha e, na vez de cada entrada, pula a que tem host e já não está nele (`at.host != via`); `now()` e `later()` empilham com `null`; `hold()` e o fim do `_send` esvaziam as duas listas, então um evento guardado segue sem segurar nenhuma Thing do caminho por elas. |
+| 4 | [P] Medido (D72): antes do conserto, os dois testes novos de `test_listens` deram `["sem host"]` (o removido ouviu com host nulo) e `["sala"]` (o movido ouviu com o host novo); depois, `[]` nos dois, com o controle (o mecânico deixado no lugar ouve) e a guarda (movido e avisado com `now`, ouve uma vez pelo host novo) passando antes e depois. Suíte 295/0. Bench, D67 e D72 alternados cinco vezes: o D72 ficou 2,6% a 3,0% acima em três pares, 4,4% abaixo num, e um par saiu com ruído; a máquina estava lenta na medição (o próprio D67 deu de 1,07× a 1,69× a mediana guardada), então o número absoluto não vale. |
+| 5 | [P] Aberto (D72): o custo por evento é uma escrita por filho empilhado e uma leitura de `host` por entrada. Dá para pagar a leitura só quando alguma Thing entrou ou saiu de um host durante o walk (um contador); não foi construído. |
