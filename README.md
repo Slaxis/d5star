@@ -332,10 +332,11 @@ dentro do `send`.
   próxima) ou `e.later(coisa)` (a última), ou parar, `e.hold()`, que esvazia
   a rota. O evento chega a cada coisa uma vez só, e não entra onde nada
   escuta: cada coisa sabe o que ela e as de dentro escutam, por nome.
-- **Quem saiu não ouve.** O evento chega a uma coisa pelo host que a tinha
-  quando ele passou por ali: tirada desse host, ou movida para outro, antes
-  da vez dela, ela não ouve por esse caminho. Mandada na mão, `e.now(coisa)`
-  ou `e.later(coisa)`, ela ouve onde estiver.
+- **Quem saiu não ouve.** O evento chega a quem, na sua vez, ainda está na
+  árvore por onde ele entrou: uma coisa tirada antes da vez dela, sozinha ou
+  dentro de outra que saiu, não ouve; uma movida para outro lugar da mesma
+  árvore ouve, uma vez, onde está agora. Mandada na mão, `e.now(coisa)` ou
+  `e.later(coisa)`, ela ouve onde estiver.
 - **Quando a rota acaba,** o fato que desceu de uma raiz é contado no canal
   dela, `Channel.of(universo.proper_name)`, onde uma tela ouve o que
   aconteceu, com as marcas como ficaram; um fato segurado não é. Nada guarda

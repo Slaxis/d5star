@@ -14,8 +14,9 @@
 #   - Who hears it may change its marks, send it on, `now(thing)`, next, or
 #     `later(thing)`, last, or stop it, `hold()`. It reaches each Thing once,
 #     and goes nowhere nothing listens.
-#   - It reaches a Thing by the host that had it when it went by (D72): one
-#     taken out of that host, or moved, before its turn does not hear by it.
+#   - It reaches who is still, at its turn, in a tree it went in by (D72,
+#     D81): one taken out before its turn, alone or inside a Thing that left,
+#     does not hear; one moved inside the tree hears, once, where it is now.
 #     Sent on to, `now` or `later`, a Thing hears wherever it is.
 #   - The telemetry sees it when it is sent, in the order the events are sent.
 #     When the walk ends, a fact that went down from a root is told on the
@@ -91,9 +92,17 @@ var channel: StringName = &""
 
 # The Things it is still to reach, the next last: read it with `route()`.
 var _ahead: Array[Thing] = []
-# Beside each Thing ahead, the host the walk went down from to put it there
-# (D72); null for one it was sent on to, `now` or `later`.
-var _via: Array[Thing] = []
+# The Things it went in by, each sent on to, `now` or `later`.
+var _entered: Array[Thing] = []
+# The top of the tree of the first of them, and the changes it had counted
+# (D33) when the walk listed what is inside its first Thing, -1 until then:
+# while it counts no other, nothing came into that tree or left it, and every
+# Thing ahead is where the walk found it, for one comparison (D81).
+var _top: Thing = null
+var _top_at: int = -1
+# Whether the walk asks of each Thing ahead where it is: that tree counted
+# another change, or the event went in by a second tree.
+var _ask: bool = false
 # The Things it reached, each once.
 var _reached: Dictionary = {}
 # The root it went down from, the first one, whose channel tells it.
@@ -160,23 +169,20 @@ static func marks_wrong(e: Event, marks: Dictionary) -> Array[String]:
 func hold() -> void:
 	held = true
 	_ahead.clear()
-	_via.clear()
 
 ## Sends it on to `thing` next, before every Thing still ahead (D27), when
 ## `thing` or a Thing inside it listens to it and it has not reached `thing`.
 func now(thing: Thing) -> void:
 	_mark_root(thing)
-	if _goes(thing):
+	if _goes(thing) and _enter(thing):
 		_ahead.append(thing)
-		_via.append(null)
 
 ## Sends it on to `thing` last, after every Thing still ahead (D27), when
 ## `thing` or a Thing inside it listens to it.
 func later(thing: Thing) -> void:
 	_mark_root(thing)
-	if _goes(thing):
+	if _goes(thing) and _enter(thing):
 		_ahead.push_front(thing)
-		_via.push_front(null)
 
 ## The Things it is still to reach, the next first.
 func route() -> Array[Thing]:
@@ -243,7 +249,10 @@ func _send() -> void:
 		Channel.told(channel, self)
 	_walk(defined)
 	_ahead.clear()
-	_via.clear()
+	_entered.clear()
+	_top = null
+	_top_at = -1
+	_ask = false
 	_reached.clear()
 	_place_of.clear()
 	_defined = null
@@ -252,16 +261,20 @@ func _send() -> void:
 
 # Walks the route: each Thing it reaches hears it, after the Things inside it
 # that listen go in front; its definition, when reached, is where it lands. A
-# Thing a host put ahead that is in that host no more is not reached (D72): it
-# may still be, by another way.
+# Thing ahead that is in no tree it went in by any more is not reached (D72,
+# D81).
 func _walk(defined: Thing) -> void:
 	while not _ahead.is_empty() and not held:
 		var at: Thing = _ahead.pop_back()
-		var via: Thing = _via.pop_back()
 		if at == null or _reached.has(at):
 			continue
-		if via != null and at.host != via:
-			continue
+		if at != defined and (_ask or _top.changes != _top_at):
+			if _top_at < 0 and not _ask:
+				_top_at = _top.changes
+			else:
+				_ask = true
+			if not _under(at):
+				continue
 		_reached[at] = true
 		if at == defined:
 			_land(defined)
@@ -270,8 +283,33 @@ func _walk(defined: Thing) -> void:
 		for n: int in range(below.size() - 1, -1, -1):
 			if not _reached.has(below[n]):
 				_ahead.append(below[n])
-				_via.append(at)
 		at._hear(self)
+
+# Goes in by `thing`, sent on to, and keeps the top of its tree: its definition
+# is in no tree. Whether it went in.
+func _enter(thing: Thing) -> bool:
+	if thing == _defined:
+		return true
+	var top: Thing = thing.top()
+	if _top == null:
+		_top = top
+	elif top != _top:
+		_ask = true
+	if not _entered.has(thing):
+		_entered.append(thing)
+	return true
+
+# Whether `at`, at its turn, is one of the Things it went in by, or is inside
+# one (D81).
+func _under(at: Thing) -> bool:
+	var up: Thing = at
+	var seen: int = 0
+	while up != null and seen < 256:
+		if _entered.has(up):
+			return true
+		up = up.host
+		seen += 1
+	return false
 
 # A root put in its route is the one it is told on, the first, even when nothing
 # in it listens: a screen hears the universe on its channel.

@@ -26,6 +26,8 @@ func tests() -> Array:
 		"test_an_event_reaches_each_thing_once",
 		"test_a_mechanic_taken_out_while_an_event_walks_does_not_hear_it",
 		"test_a_mechanic_moved_while_an_event_walks_does_not_hear_it_by_the_old_host",
+		"test_what_is_inside_a_thing_taken_out_hears_no_more_of_the_event",
+		"test_a_listener_moved_inside_the_tree_hears_once",
 		"test_a_branch_where_nothing_listens_is_skipped",
 		"test_an_event_starts_where_its_route_says",
 		"test_route_about_goes_down_inside_the_target_only",
@@ -198,6 +200,35 @@ func test_a_mechanic_moved_while_an_event_walks_does_not_hear_it_by_the_old_host
 	told.data["para"] = hall
 	told.data["avisa"] = true
 	h.assert_eq(told.send("Event.recado").data.get("viu", []), ["salao"], "sent on to its new host, `now`, it hears there, once")
+	_off(h)
+
+# D81: an event reaches who is still in the tree it went in by. The first mechanic of a pair has their Thing taken
+# out of its host as it hears: the second, inside a Thing that left, whole, hears no more of that event.
+func test_what_is_inside_a_thing_taken_out_hears_no_more_of_the_event(h: TestHelper) -> void:
+	if not _on(h):
+		return
+	var room: Thing = _named("sala", "sala")
+	var pair: Thing = _named("par", "par")
+	pair.data["sai"] = true
+	room.add(pair)
+	var sent: Event = room.send("Event.recado")
+	h.assert_true(pair.host == null and pair.has_("testemunha").size() == 1, "the pair leaves the room whole, as its first mechanic hears")
+	h.assert_eq(sent.data.get("viu", []), [], "and its second mechanic, inside a Thing that left, does not hear")
+	_off(h)
+
+# D81: one moved inside the tree the event walks is still in it: it hears, once, where it is now.
+func test_a_listener_moved_inside_the_tree_hears_once(h: TestHelper) -> void:
+	if not _on(h):
+		return
+	var building: Thing = _named("sala", "predio")
+	var pair: Thing = _named("par", "par")
+	var room: Thing = _named("sala", "quarto")
+	building.add(pair)
+	building.add(room)
+	pair.data["para"] = room
+	var sent: Event = building.send("Event.recado")
+	h.assert_eq(room.has_("testemunha").size(), 1, "the first moves the second into another Thing of the same tree")
+	h.assert_eq(sent.data.get("viu", []), ["quarto"], "still in the tree the event walks, it hears, once, where it is now")
 	_off(h)
 
 func test_a_branch_where_nothing_listens_is_skipped(h: TestHelper) -> void:
@@ -478,6 +509,9 @@ func _on(h: TestHelper, extra: Array = []) -> bool:
 		"func _on_received(e: Event) -> void:",
 		"	var mine: Thing = host",
 		"	if mine.data.get(\"fica\", false):",
+		"		return",
+		"	if mine.data.get(\"sai\", false):",
+		"		mine.host.remove(mine)",
 		"		return",
 		"	for one: Thing in mine.has_(\"testemunha\"):",
 		"		if mine.data.get(\"para\") is Thing:",
