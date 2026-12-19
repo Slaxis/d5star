@@ -24,6 +24,8 @@ func tests() -> Array:
 		"test_now_goes_in_front_and_later_goes_last",
 		"test_hold_empties_the_route",
 		"test_an_event_reaches_each_thing_once",
+		"test_a_mechanic_taken_out_while_an_event_walks_does_not_hear_it",
+		"test_a_mechanic_moved_while_an_event_walks_does_not_hear_it_by_the_old_host",
 		"test_a_branch_where_nothing_listens_is_skipped",
 		"test_an_event_starts_where_its_route_says",
 		"test_route_about_goes_down_inside_the_target_only",
@@ -166,6 +168,36 @@ func test_an_event_reaches_each_thing_once(h: TestHelper) -> void:
 	court.put(_named("desviador", "desvio"))
 	var again: Event = court.send("Event.recado", { "agora": one })
 	h.assert_eq(again.data.get("ordem"), ["um", "alvo", "desvio"], "a Thing it reached is no address any more")
+	_off(h)
+
+# D72: an event reaches a Thing by the host that had it when it went by. The first mechanic of a pair takes the
+# second out of their Thing as it hears; the second, a witness, writes on the event the name of the Thing it is in.
+func test_a_mechanic_taken_out_while_an_event_walks_does_not_hear_it(h: TestHelper) -> void:
+	if not _on(h):
+		return
+	var whole: Thing = _named("par", "inteiro")
+	whole.data["fica"] = true
+	h.assert_eq(whole.send("Event.recado").data.get("viu", []), ["inteiro"], "left where it is, the second mechanic hears after the first")
+	var pair: Thing = _named("par", "par")
+	var sent: Event = pair.send("Event.recado")
+	h.assert_eq(pair.has_("testemunha").size(), 0, "the first takes the second out of their Thing, as it hears")
+	h.assert_eq(sent.data.get("viu", []), [], "and the second, out before its turn, does not hear")
+	_off(h)
+
+func test_a_mechanic_moved_while_an_event_walks_does_not_hear_it_by_the_old_host(h: TestHelper) -> void:
+	if not _on(h):
+		return
+	var pair: Thing = _named("par", "par")
+	var room: Thing = _named("sala", "sala")
+	pair.data["para"] = room
+	var sent: Event = pair.send("Event.recado")
+	h.assert_eq(room.has_("testemunha").size(), 1, "the first moves the second into another Thing, as it hears")
+	h.assert_eq(sent.data.get("viu", []), [], "the event does not go there, and the old host has it no more: it does not hear")
+	var told: Thing = _named("par", "avisado")
+	var hall: Thing = _named("sala", "salao")
+	told.data["para"] = hall
+	told.data["avisa"] = true
+	h.assert_eq(told.send("Event.recado").data.get("viu", []), ["salao"], "sent on to its new host, `now`, it hears there, once")
 	_off(h)
 
 func test_a_branch_where_nothing_listens_is_skipped(h: TestHelper) -> void:
@@ -388,6 +420,10 @@ func _on(h: TestHelper, extra: Array = []) -> bool:
 		{ "id": "Mechanic.ouvido.tudo", "listens": { "*": 9, "Event.chegada": 2 } },
 		{ "id": "Mechanic.ouvido.atrasado", "listens": { "Event.ponto": 5, "Event.recado": 0, "Event.golpe": 0, "Event.aviso": 0 } },
 		{ "id": "Mechanic.route.lar" },
+		{ "id": "Mechanic.testemunha", "listens": ["Event.recado"] },
+		{ "id": "Mechanic.expulsa", "listens": ["Event.recado"] },
+		{ "id": "Thing.par", "has": ["expulsa", "testemunha"] },
+		{ "id": "Thing.sala" },
 		{ "id": "Thing.vigia", "has": ["tudo"] },
 		{ "id": "Thing.tardio", "has": ["atrasado"] },
 		{ "id": "Thing.dupla", "has": ["tudo", "atrasado"] },
@@ -425,6 +461,31 @@ func _on(h: TestHelper, extra: Array = []) -> bool:
 		"		e.now(e.data[\"agora\"])",
 		"	if e.data.get(\"depois\") is Thing:",
 		"		e.later(e.data[\"depois\"])",
+		"",
+	]))
+	_write(folder + "/content/things/testemunha.gd", "
+".join([
+		"extends Mechanic",
+		"func _on_received(e: Event) -> void:",
+		"	var seen: Array = e.data.get(\"viu\", [])",
+		"	seen.append(\"sem host\" if host == null else str(host.data.get(\"nome\", host.__name__)))",
+		"	e.data[\"viu\"] = seen",
+		"",
+	]))
+	_write(folder + "/content/things/expulsa.gd", "
+".join([
+		"extends Mechanic",
+		"func _on_received(e: Event) -> void:",
+		"	var mine: Thing = host",
+		"	if mine.data.get(\"fica\", false):",
+		"		return",
+		"	for one: Thing in mine.has_(\"testemunha\"):",
+		"		if mine.data.get(\"para\") is Thing:",
+		"			(mine.data[\"para\"] as Thing).add(one)",
+		"			if mine.data.get(\"avisa\", false):",
+		"				e.now(mine.data[\"para\"])",
+		"		else:",
+		"			mine.remove(one)",
 		"",
 	]))
 	_write(folder + "/content/things/porteiro.gd", "

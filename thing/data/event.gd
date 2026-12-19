@@ -14,6 +14,9 @@
 #   - Who hears it may change its marks, send it on, `now(thing)`, next, or
 #     `later(thing)`, last, or stop it, `hold()`. It reaches each Thing once,
 #     and goes nowhere nothing listens.
+#   - It reaches a Thing by the host that had it when it went by (D72): one
+#     taken out of that host, or moved, before its turn does not hear by it.
+#     Sent on to, `now` or `later`, a Thing hears wherever it is.
 #   - The telemetry sees it when it is sent, in the order the events are sent.
 #     When the walk ends, a fact that went down from a root is told on the
 #     root's channel, `Channel.of(root.proper_name)`, where a screen hears
@@ -88,6 +91,9 @@ var channel: StringName = &""
 
 # The Things it is still to reach, the next last: read it with `route()`.
 var _ahead: Array[Thing] = []
+# Beside each Thing ahead, the host the walk went down from to put it there
+# (D72); null for one it was sent on to, `now` or `later`.
+var _via: Array[Thing] = []
 # The Things it reached, each once.
 var _reached: Dictionary = {}
 # The root it went down from, the first one, whose channel tells it.
@@ -154,6 +160,7 @@ static func marks_wrong(e: Event, marks: Dictionary) -> Array[String]:
 func hold() -> void:
 	held = true
 	_ahead.clear()
+	_via.clear()
 
 ## Sends it on to `thing` next, before every Thing still ahead (D27), when
 ## `thing` or a Thing inside it listens to it and it has not reached `thing`.
@@ -161,6 +168,7 @@ func now(thing: Thing) -> void:
 	_mark_root(thing)
 	if _goes(thing):
 		_ahead.append(thing)
+		_via.append(null)
 
 ## Sends it on to `thing` last, after every Thing still ahead (D27), when
 ## `thing` or a Thing inside it listens to it.
@@ -168,6 +176,7 @@ func later(thing: Thing) -> void:
 	_mark_root(thing)
 	if _goes(thing):
 		_ahead.push_front(thing)
+		_via.push_front(null)
 
 ## The Things it is still to reach, the next first.
 func route() -> Array[Thing]:
@@ -234,6 +243,7 @@ func _send() -> void:
 		Channel.told(channel, self)
 	_walk(defined)
 	_ahead.clear()
+	_via.clear()
 	_reached.clear()
 	_place_of.clear()
 	_defined = null
@@ -241,11 +251,16 @@ func _send() -> void:
 		Channel.publish(channel, self)
 
 # Walks the route: each Thing it reaches hears it, after the Things inside it
-# that listen go in front; its definition, when reached, is where it lands.
+# that listen go in front; its definition, when reached, is where it lands. A
+# Thing a host put ahead that is in that host no more is not reached (D72): it
+# may still be, by another way.
 func _walk(defined: Thing) -> void:
 	while not _ahead.is_empty() and not held:
 		var at: Thing = _ahead.pop_back()
+		var via: Thing = _via.pop_back()
 		if at == null or _reached.has(at):
+			continue
+		if via != null and at.host != via:
 			continue
 		_reached[at] = true
 		if at == defined:
@@ -255,6 +270,7 @@ func _walk(defined: Thing) -> void:
 		for n: int in range(below.size() - 1, -1, -1):
 			if not _reached.has(below[n]):
 				_ahead.append(below[n])
+				_via.append(at)
 		at._hear(self)
 
 # A root put in its route is the one it is told on, the first, even when nothing
