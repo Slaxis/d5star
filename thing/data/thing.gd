@@ -60,6 +60,8 @@ const LISTENS := "listens"
 const PRIORITY := "priority"
 const ORDER_MAX := 100
 ## What a frozen Thing says when something would change it (D28).
+## The event a Thing tells its going with, `self_destruct` (D81).
+const EXIT := "Event.self_destruct"
 const FROZEN := "Thing '%s' is the definition of an event, shared by every time it happens: it %s no Thing (D28)"
 
 ## The catalog of the module, which God hands at boot (D14a): what a Thing
@@ -150,6 +152,10 @@ var _union_ok: bool = false
 ## holds while this stays the same, `[proper_name, changes]`. It counts who
 ## came and went, not what a field holds; and each tree counts its own.
 var changes: int = 0
+## Whether it is going out of its host, or went, by `self_destruct` (D81): no
+## event goes into it, nor into what is inside it, but the one that tells its
+## going. A host that takes it in clears it.
+var destructing: bool = false
 # What it listens to, read from `listens` once (D10b): the names, whether `*`
 # is one of them, and the place of each name a map gives (D27).
 var _listens: Array[StringName] = []
@@ -471,6 +477,7 @@ func add(thing: Thing) -> bool:
 	var was: Thing = thing.host
 	if was != null:
 		was.remove(thing)
+	thing.destructing = false
 	if thing is Tag:
 		_is.append(thing as Tag)
 		thing._host = weakref(self)
@@ -514,6 +521,28 @@ func remove(thing: Thing) -> void:
 	thing._tree_changed()
 	_changed_inside()
 	_below_changed()
+
+## Leaves its host for good, whole (D81). It marks itself, and from then on no
+## event under way goes into it, nor into what is inside it: who was still to
+## hear one does not. It tells its going, `Event.self_destruct`, about itself:
+## what is inside it hears, then its host and what is inside that, while it is
+## still there. Then it goes, with all it has. The going goes up no further by
+## itself: its host decides what follows, its own going among it. Inside
+## nothing, or going already, it does nothing.
+func self_destruct() -> void:
+	var from: Thing = host
+	if destructing or from == null:
+		return
+	if from._frozen:
+		push_error(FROZEN % [from.__name__, "loses"])
+		return
+	destructing = true
+	_changed_inside()
+	var notice: Event = Event.make(EXIT, {}, self, self)
+	notice._exit_of = self
+	notice._send()
+	if destructing and host == from:
+		from.remove(self)
 
 ## Sends `id` (D27): an event `about` a Thing, or about nobody, that finds its
 ## own way. Its `route` says where it starts: by default the root of the

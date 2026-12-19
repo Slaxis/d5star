@@ -337,6 +337,27 @@ dentro do `send`.
   dentro de outra que saiu, não ouve; uma movida para outro lugar da mesma
   árvore ouve, uma vez, onde está agora. Mandada na mão, `e.now(coisa)` ou
   `e.later(coisa)`, ela ouve onde estiver.
+- **A saída de uma coisa** é `coisa.self_destruct()`, em três passos. Ela se
+  marca, `destructing`, e daí em diante nenhum evento em curso entra nela nem
+  no que ela tem dentro: quem ainda ia ouvir não ouve. Ela avisa, com
+  `Event.self_destruct` sobre si mesma: ouve o que está dentro dela, depois o
+  host e o que está dentro dele, com ela ainda lá. E sai do host, inteira. O
+  aviso não sobe sozinho: o host que ouve decide o que faz, a própria saída
+  inclusive. Quem saiu assim fica surdo, mesmo a um evento mandado a ele, até
+  um host o receber de volta com `add`. Quem calcula o fim (a morte, no
+  lore do jogo) é quem chama, depois de enviar o fato e ver que ninguém o
+  segurou:
+
+  ```gdscript
+  func _on_received(e: Event) -> void:           # morte.gd, de um soldado
+      if e.target != host or host.attribute("hp", 1) > 0:
+          return
+      if not send("Event.died", {}, host).held:
+          host.self_destruct()
+  ```
+
+  Quem ouve o aviso confere de quem ele é: `e.target == host` dentro de quem
+  sai, `e.target.host == host` no host.
 - **Quando a rota acaba,** o fato que desceu de uma raiz é contado no canal
   dela, `Channel.of(universo.proper_name)`, onde uma tela ouve o que
   aconteceu, com as marcas como ficaram; um fato segurado não é. Nada guarda

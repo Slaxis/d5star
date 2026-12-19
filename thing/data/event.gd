@@ -18,6 +18,8 @@
 #     D81): one taken out before its turn, alone or inside a Thing that left,
 #     does not hear; one moved inside the tree hears, once, where it is now.
 #     Sent on to, `now` or `later`, a Thing hears wherever it is.
+#   - It goes into no Thing that is going, `self_destruct`, nor into what is
+#     inside one (D81): only the event that tells that going does.
 #   - The telemetry sees it when it is sent, in the order the events are sent.
 #     When the walk ends, a fact that went down from a root is told on the
 #     root's channel, `Channel.of(root.proper_name)`, where a screen hears
@@ -103,6 +105,8 @@ var _top_at: int = -1
 # Whether the walk asks of each Thing ahead where it is: that tree counted
 # another change, or the event went in by a second tree.
 var _ask: bool = false
+# The Thing whose going it tells (D81), the one going Thing it goes into.
+var _exit_of: Thing = null
 # The Things it reached, each once.
 var _reached: Dictionary = {}
 # The root it went down from, the first one, whose channel tells it.
@@ -253,6 +257,7 @@ func _send() -> void:
 	_top = null
 	_top_at = -1
 	_ask = false
+	_exit_of = null
 	_reached.clear()
 	_place_of.clear()
 	_defined = null
@@ -286,11 +291,21 @@ func _walk(defined: Thing) -> void:
 		at._hear(self)
 
 # Goes in by `thing`, sent on to, and keeps the top of its tree: its definition
-# is in no tree. Whether it went in.
+# is in no tree. Whether it went in: not into a Thing that is going, nor into
+# one inside it (D81), but for the event that tells that going.
 func _enter(thing: Thing) -> bool:
 	if thing == _defined:
 		return true
-	var top: Thing = thing.top()
+	var top: Thing = thing
+	var seen: int = 0
+	while seen < 256:
+		if top.destructing and top != _exit_of:
+			return false
+		var above: Thing = top.host
+		if above == null:
+			break
+		top = above
+		seen += 1
 	if _top == null:
 		_top = top
 	elif top != _top:
@@ -300,16 +315,19 @@ func _enter(thing: Thing) -> bool:
 	return true
 
 # Whether `at`, at its turn, is one of the Things it went in by, or is inside
-# one (D81).
+# one, and neither is going nor is inside a Thing that is (D81), but for the
+# event that tells that going.
 func _under(at: Thing) -> bool:
 	var up: Thing = at
+	var inside: bool = false
 	var seen: int = 0
 	while up != null and seen < 256:
-		if _entered.has(up):
-			return true
+		if up.destructing and up != _exit_of:
+			return false
+		inside = inside or _entered.has(up)
 		up = up.host
 		seen += 1
-	return false
+	return inside
 
 # A root put in its route is the one it is told on, the first, even when nothing
 # in it listens: a screen hears the universe on its channel.

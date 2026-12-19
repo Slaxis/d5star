@@ -28,6 +28,10 @@ func tests() -> Array:
 		"test_a_mechanic_moved_while_an_event_walks_does_not_hear_it_by_the_old_host",
 		"test_what_is_inside_a_thing_taken_out_hears_no_more_of_the_event",
 		"test_a_listener_moved_inside_the_tree_hears_once",
+		"test_what_is_inside_a_thing_that_self_destructs_hears_no_more_of_the_event_under_way",
+		"test_the_host_hears_the_exit_with_the_thing_still_in_it",
+		"test_the_exit_goes_up_one_host_at_a_time",
+		"test_a_thing_leaves_whole_and_hears_again_once_taken_back",
 		"test_a_branch_where_nothing_listens_is_skipped",
 		"test_an_event_starts_where_its_route_says",
 		"test_route_about_goes_down_inside_the_target_only",
@@ -229,6 +233,78 @@ func test_a_listener_moved_inside_the_tree_hears_once(h: TestHelper) -> void:
 	var sent: Event = building.send("Event.recado")
 	h.assert_eq(room.has_("testemunha").size(), 1, "the first moves the second into another Thing of the same tree")
 	h.assert_eq(sent.data.get("viu", []), ["quarto"], "still in the tree the event walks, it hears, once, where it is now")
+	_off(h)
+
+# D81, the going of a Thing: `self_destruct` marks it, tells its going to what is inside it and to its host, and
+# takes it out, whole. A fatal message goes to its target first: its first mechanic, `morte`, makes it go; the
+# second, a witness, was still to hear that message.
+func test_what_is_inside_a_thing_that_self_destructs_hears_no_more_of_the_event_under_way(h: TestHelper) -> void:
+	if not _on(h):
+		return
+	var ward: Thing = _named("ala", "ala")
+	var one: Thing = _named("vivo", "vivo")
+	ward.add(one)
+	one.data["fica"] = true
+	h.assert_eq(ward.send("Event.recado.fatal", {}, one).data.get("viu", []), ["vivo"], "one that stays: its second mechanic hears after the first")
+	one.data["fica"] = false
+	var sent: Event = ward.send("Event.recado.fatal", {}, one)
+	h.assert_true(one.destructing and one.host == null, "its first mechanic makes it go: it is marked, and out of its host")
+	h.assert_eq(sent.data.get("viu", []), [], "and its second mechanic, inside a Thing that is going, hears no more of the message, though it was sent to that Thing")
+	_off(h)
+
+func test_the_host_hears_the_exit_with_the_thing_still_in_it(h: TestHelper) -> void:
+	if not _on(h):
+		return
+	var ward: Thing = _named("ala", "ala")
+	var one: Thing = _named("vivo", "vivo")
+	var other: Thing = _named("vivo", "outro")
+	ward.add(one)
+	ward.add(other)
+	one.self_destruct()
+	h.assert_eq(one.data.get("ultimas"), "adeus, de dentro de ala", "what is inside it hears its going, with its host still set")
+	h.assert_eq(ward.data.get("saidas"), ["vivo"], "then its host hears, with the Thing still inside it")
+	h.assert_true(not other.data.has("ultimas") and other.host == ward and not other.destructing, "the one beside it hears the going and is not the one going")
+	h.assert_true(one.host == null and ward.has_("vivo") == [other], "and then it is out")
+	_off(h)
+
+# The heart and the body: a host that hears the going of a Thing of its own decides its own, which its host hears.
+func test_the_exit_goes_up_one_host_at_a_time(h: TestHelper) -> void:
+	if not _on(h):
+		return
+	var city: Thing = _named("ala", "cidade")
+	var ward: Thing = _named("ala", "ala")
+	var one: Thing = _named("vivo", "vivo")
+	city.add(ward)
+	ward.add(one)
+	one.self_destruct()
+	h.assert_eq(ward.data.get("saidas"), ["vivo"], "the host hears")
+	h.assert_true(not city.data.has("saidas") and ward.host == city, "and the host of the host does not: the going goes up no further by itself")
+	var next: Thing = _named("vivo", "seguinte")
+	ward.add(next)
+	ward.data["segue"] = true
+	next.self_destruct()
+	h.assert_eq(city.data.get("saidas"), ["ala"], "a host that decides to go as it hears tells its own going, to its own host")
+	h.assert_true(ward.host == null and ward.destructing and next.host == null, "and both are out, each by its own going")
+	_off(h)
+
+func test_a_thing_leaves_whole_and_hears_again_once_taken_back(h: TestHelper) -> void:
+	if not _on(h):
+		return
+	var ward: Thing = _named("ala", "ala")
+	var one: Thing = _named("vivo", "vivo")
+	ward.self_destruct()
+	h.assert_true(not ward.destructing, "a Thing inside nothing has no host to leave: it does nothing")
+	ward.add(one)
+	one.self_destruct()
+	one.self_destruct()
+	h.assert_eq(ward.data.get("saidas"), ["vivo"], "going already, it does not go twice")
+	h.assert_eq(one.has_("morte").size() + one.has_("testemunha").size() + one.has_("ultimo").size(), 3, "it leaves whole: what is inside it stays in it")
+	h.assert_eq(one.send("Event.recado").data.get("viu", []), [], "gone, it is deaf: an event of its own goes into it no more")
+	h.assert_eq(ward.send("Event.recado.fatal", { "fica": true }, one).data.get("viu", []), [], "nor one sent to it")
+	one.data["fica"] = true
+	ward.add(one)
+	h.assert_true(not one.destructing, "a host that takes it in clears the mark")
+	h.assert_eq(ward.send("Event.recado").data.get("viu", []), ["vivo"], "and it hears again")
 	_off(h)
 
 func test_a_branch_where_nothing_listens_is_skipped(h: TestHelper) -> void:
@@ -455,6 +531,12 @@ func _on(h: TestHelper, extra: Array = []) -> bool:
 		{ "id": "Mechanic.expulsa", "listens": ["Event.recado"] },
 		{ "id": "Thing.par", "has": ["expulsa", "testemunha"] },
 		{ "id": "Thing.sala" },
+		{ "id": "Event.recado.fatal", "route": ["Mechanic.route.other", "Mechanic.route"] },
+		{ "id": "Mechanic.morte", "listens": ["Event.recado.fatal"] },
+		{ "id": "Mechanic.ultimo", "listens": ["Event.self_destruct"] },
+		{ "id": "Mechanic.legista", "listens": ["Event.self_destruct"] },
+		{ "id": "Thing.vivo", "has": ["morte", "testemunha", "ultimo"] },
+		{ "id": "Thing.ala", "has": ["legista"] },
 		{ "id": "Thing.vigia", "has": ["tudo"] },
 		{ "id": "Thing.tardio", "has": ["atrasado"] },
 		{ "id": "Thing.dupla", "has": ["tudo", "atrasado"] },
@@ -520,6 +602,35 @@ func _on(h: TestHelper, extra: Array = []) -> bool:
 		"				e.now(mine.data[\"para\"])",
 		"		else:",
 		"			mine.remove(one)",
+		"",
+	]))
+	_write(folder + "/content/things/morte.gd", "
+".join([
+		"extends Mechanic",
+		"func _on_received(e: Event) -> void:",
+		"	if e.target == host and not host.data.get(\"fica\", false):",
+		"		host.self_destruct()",
+		"",
+	]))
+	_write(folder + "/content/things/ultimo.gd", "
+".join([
+		"extends Mechanic",
+		"func _on_received(e: Event) -> void:",
+		"	if e.target == host:",
+		"		host.data[\"ultimas\"] = \"adeus, de dentro de %s\" % host.host.data.get(\"nome\", \"\")",
+		"",
+	]))
+	_write(folder + "/content/things/legista.gd", "
+".join([
+		"extends Mechanic",
+		"func _on_received(e: Event) -> void:",
+		"	if e.target.host != host:",
+		"		return",
+		"	var seen: Array = host.data.get(\"saidas\", [])",
+		"	seen.append(e.target.data.get(\"nome\", \"\"))",
+		"	host.data[\"saidas\"] = seen",
+		"	if host.data.get(\"segue\", false):",
+		"		host.self_destruct()",
 		"",
 	]))
 	_write(folder + "/content/things/porteiro.gd", "

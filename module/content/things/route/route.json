@@ -1,5 +1,7 @@
 [
   { "id": "Mechanic.route" },
   { "id": "Mechanic.route.other" },
-  { "id": "Mechanic.route.source" }
+  { "id": "Mechanic.route.source" },
+  { "id": "Mechanic.route.host" },
+  { "id": "Event.self_destruct", "route": ["Mechanic.route.host"] }
 ]
